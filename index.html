@@ -1248,15 +1248,42 @@ const medalDisc = (cx, cy, i) => { const R = i === 0 ? 12.5 : 11; return `<g fil
 function podium(rs, k) { return rs.filter(r => r.e[k] != null).sort((a, b) => a.e[k] - b.e[k]).slice(0, 3); }
 function bests(rs) { return DISTS.map((_, k) => rs.reduce((b, r) => r.e[k] != null && (!b || r.e[k] < b.e[k]) ? r : b, null)); }
 
+// Run summaries live in IndexedDB, one record per run, so a save only writes the runs that changed.
+// Older installs kept them as one JSON string in localStorage: that copy is migrated once, and kept as pbl.runs.bak until a later start has loaded from IndexedDB.
+const RSIG = new Map();            // id -> JSON of what is stored, to find what changed
+let useIDB = false, loaded = false, saveWaiting = false;
+let READY_RES; const READY = new Promise(r => READY_RES = r);
+const lsRuns = () => { for (const k of ['pbl.runs', 'pbl.runs.bak']) { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) {} } return []; };
 function saveLocal() {
   S.listV = (S.listV || 0) + 1;
-  try { localStorage.setItem('pbl.runs', JSON.stringify([...runs.values()])); localStorage.setItem('pbl.set', JSON.stringify({ tread: S.tread })); } catch (e) {}
+  try { localStorage.setItem('pbl.set', JSON.stringify({ tread: S.tread })); } catch (e) {}
+  if (!loaded) { saveWaiting = true; return; }   // never write before the stored runs have been read
+  if (!useIDB) { try { localStorage.setItem('pbl.runs', JSON.stringify([...runs.values()])); } catch (e) {} return; }
+  const put = [], del = [];
+  for (const r of runs.values()) { const j = JSON.stringify(r); if (RSIG.get(r.id) !== j) { RSIG.set(r.id, j); put.push(r); } }
+  for (const id of [...RSIG.keys()]) if (!runs.has(id)) { RSIG.delete(id); del.push(id); }
+  if (put.length || del.length) IDB.writeRuns(put, del);
 }
-function loadLocal() {
-  try {
-    for (const r of JSON.parse(localStorage.getItem('pbl.runs') || '[]')) runs.set(r.id, r);
-    S.tread = !!JSON.parse(localStorage.getItem('pbl.set') || '{}').tread;
-  } catch (e) {}
+async function loadLocal() {
+  try { S.tread = !!JSON.parse(localStorage.getItem('pbl.set') || '{}').tread; } catch (e) {}
+  let rows = null;
+  try { rows = await IDB.allRuns(); } catch (e) {}
+  if (rows) {
+    useIDB = true;
+    if (!rows.length) {                                   // first start on this version, or the browser cleared IndexedDB
+      const old = lsRuns();
+      if (old.length && await IDB.writeRuns(old, [])) {
+        const back = await IDB.allRuns();
+        if (back && back.length === old.length) {
+          rows = back;
+          try { localStorage.setItem('pbl.runs.bak', JSON.stringify(old)); localStorage.removeItem('pbl.runs'); } catch (e) {}
+        } else { useIDB = false; rows = old; }           // could not verify: stay on the old storage
+      }
+    } else { try { localStorage.removeItem('pbl.runs'); localStorage.removeItem('pbl.runs.bak'); } catch (e) {} }
+  } else rows = lsRuns();
+  for (const r of rows || []) if (r && r.id && !runs.has(r.id)) { runs.set(r.id, r); if (useIDB) RSIG.set(r.id, JSON.stringify(r)); }
+  loaded = true; READY_RES();
+  if (saveWaiting) saveLocal();
 }
 
 function status(msg) {
@@ -1505,7 +1532,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('shee
 $('file').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); });
 $('tread').addEventListener('change', e => { S.tread = e.target.checked; saveLocal(); render(); });
 $('clearBtn').addEventListener('click', () => $('confirmRow').classList.remove('hide'));
-$('confirmClear').addEventListener('click', () => { runs.clear(); IDB.clear(); saveLocal(); $('confirmRow').classList.add('hide'); render(); });
+$('confirmClear').addEventListener('click', () => { runs.clear(); IDB.clear(); try { localStorage.removeItem('pbl.runs'); localStorage.removeItem('pbl.runs.bak'); } catch (e) {} saveLocal(); $('confirmRow').classList.add('hide'); render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.add('hide'); });
 
 // ---------- Full screen for charts and maps ----------
@@ -1534,8 +1561,8 @@ const IDB = {
     if (this.p) return this.p;
     this.p = new Promise(res => {
       try {
-        const rq = indexedDB.open('telos', 1);
-        rq.onupgradeneeded = () => rq.result.createObjectStore('det');
+        const rq = indexedDB.open('telos', 2);
+        rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('det')) db.createObjectStore('det'); if (!db.objectStoreNames.contains('runs')) db.createObjectStore('runs', { keyPath: 'id' }); };
         rq.onsuccess = () => res(rq.result);
         rq.onerror = () => res(null);
       } catch (e) { res(null); }
@@ -1554,8 +1581,18 @@ const IDB = {
     const d = await this.open(); if (!d) return;
     await new Promise(res => { try { const tx = d.transaction('det', 'readwrite'); tx.objectStore('det').delete(id); tx.oncomplete = tx.onerror = () => res(); } catch (e) { res(); } });
   },
+  // run summaries (one record per run, so a save only writes what changed)
+  async allRuns() {
+    const d = await this.open(); if (!d) return null;
+    return new Promise(res => { try { const rq = d.transaction('runs').objectStore('runs').getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => res(null); } catch (e) { res(null); } });
+  },
+  async writeRuns(put, del) {
+    const d = await this.open(); if (!d) return false;
+    return new Promise(res => { try { const tx = d.transaction('runs', 'readwrite'), st = tx.objectStore('runs'); for (const r of put) st.put(r); for (const id of del) st.delete(id); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } });
+  },
   async clear() {
     const d = await this.open(); if (!d) return;
+    try { d.transaction('runs', 'readwrite').objectStore('runs').clear(); } catch (e) {}
     await new Promise(res => { try { const tx = d.transaction('det', 'readwrite'); tx.objectStore('det').clear(); tx.oncomplete = tx.onerror = () => res(); } catch (e) { res(); } });
   },
 };
@@ -3087,7 +3124,6 @@ new MutationObserver(() => {});
 function garminHdr() { const h = $('garminRow').previousElementSibling; if (h) h.classList.toggle('hide', $('garminRow').classList.contains('hide') && $('namesRow').classList.contains('hide') && $('resyncRow').classList.contains('hide')); }
 
 $('resyncAll').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
-
 // ---------- Target race: date + distance, predicted with every model ----------
 const RACE_OPTS = [[5000, '5 km'], [10000, '10 km'], [15000, '15 km'], [21097.5, 'Half marathon'], [30000, '30 km'], [42195, 'Marathon'], [0, 'Other distance']];
 function parseGoal(v) {
@@ -3264,7 +3300,6 @@ $('raceFound').addEventListener('click', e => {
 });
 document.addEventListener('click', e => { const b = e.target.closest('#calUse'); if (!b) return; $('raceDate').value = b.dataset.d; saveRace(); });
 loadCalendar();
-
 // ---------- Telos 2.0 home (bento) and training heatmap ----------
 const HOME_PB = [2, 5, 7]; // 5 km, half, marathon
 const dayKey = t => { const d = new Date(t * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
@@ -3356,7 +3391,6 @@ $('tabSync').addEventListener('click', () => {
   else if ($('syncBar').classList.contains('hide')) openSheet();
 });
 new MutationObserver(() => { const b = $('syncBtn'); $('tabSync').classList.toggle('busy', b.disabled || /Syncing/.test(b.textContent)); }).observe($('syncBtn'), { attributes: true, childList: true, characterData: true, subtree: true });
-
 // ===================== Telos account + cloud sync (Supabase) =====================
 // One account, same data on every device. Runs: one row per run {r: summary, d: route/HR detail}.
 // Settings: one row per user {cfg, tread, segs}. Rows are private per user (row level security).
@@ -3405,6 +3439,7 @@ function cloudSoon(ms = 4000) { if (!sess || !CLOUD_OK) return; clearTimeout(clo
 
 async function cloudSync() {
   if (!sess || !CLOUD_OK) return;
+  await READY;
   if (cloudBusy) { cloudAgain = true; return; }
   cloudBusy = true; cloudMsg = 'Syncing…'; renderAccount();
   try {
@@ -3610,7 +3645,6 @@ function newPasswordForm(fromEmail) {
   });
   setTimeout(() => $('aNewPw') && $('aNewPw').focus(), 50);
 }
-
 // ---------- Android app: direct Garmin sync through the native bridge ----------
 const TA = window.TelosAndroid || null;
 let importing = false;
@@ -3740,18 +3774,16 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-
-const WEB_BUILD = '2026-12-06 10:22';
+const WEB_BUILD = '2026-12-06 10:30';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
   const line = v ? `Telos ${v} · Android app` : `Telos web version · ${WEB_BUILD}`;
   $('verLine').textContent = line; $('verFoot').textContent = line;
 }
-loadLocal();
-try { route(); } catch (e) { console.error(e); }
-initNative(); backfill();
+loadLocal().finally(() => { try { route(); } catch (e) { console.error(e); } initNative(); backfill(); });
 }
+
 </script>
 </body>
 </html>
