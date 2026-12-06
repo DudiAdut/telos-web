@@ -1409,17 +1409,17 @@ function draw() {
   const Y = v => T + (v - y0) / (y1 - y0) * (H - T - Bt); // faster (smaller) at top
   let g = '';
   const step = niceStep((y1 - y0) / 4);
-  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmtT(Math.round(v * 10) / 10, k < 2 && step < 1 && S.py !== 'pace')}</text>`;
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += CH.yLine(L, W - R, Y(v), fmtT(Math.round(v * 10) / 10, k < 2 && step < 1 && S.py !== 'pace'), 8);
   const ya = new Date(x0 * 1000).getFullYear(), yb = new Date(x1 * 1000).getFullYear();
   const span = yb - ya, every = W < 520 ? Math.max(1, Math.ceil(span / 4)) : Math.max(1, Math.ceil(span / 8));
-  if (span >= 1) for (let y = ya + 1; y <= yb; y += every) { const t = Date.UTC(y, 0, 1) / 1000; g += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - Bt}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`; }
+  if (span >= 1) for (let y = ya + 1; y <= yb; y += every) { const t = Date.UTC(y, 0, 1) / 1000; g += CH.vLine(X(t), T, H - Bt, '2 4', 'var(--line)') + CH.xText(X(t), H, y); }
   else {
     const months = [];
     for (let d0 = new Date(x0 * 1000), m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); m / 1000 <= x1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
     if (months.length >= 1) {
       const ev = Math.max(1, Math.ceil(months.length / (W < 520 ? 4 : 8)));
-      months.forEach((m, i) => { if (i % ev) return; const t = m / 1000; g += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - Bt}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(m.toLocaleDateString(undefined, { month: 'short' }))}</text>`; });
-    } else g += `<text x="${L}" y="${H - 8}" font-size="12" fill="var(--mute)">${esc(dfmt(x0))}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(dfmt(x1))}</text>`;
+      months.forEach((m, i) => { if (i % ev) return; const t = m / 1000; g += CH.vLine(X(t), T, H - Bt, '2 4', 'var(--line)') + CH.xText(X(t), H, esc(m.toLocaleDateString(undefined, { month: 'short' }))); });
+    } else g += CH.xText(L, H, esc(dfmt(x0)), 'start') + CH.xText(W - R, H, esc(dfmt(x1)), 'end');
   }
   // PB progression step line (starting from the PB you already had before this period)
   let best = S.before || Infinity, path = '', pbs = [];
@@ -1435,13 +1435,9 @@ function draw() {
   const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) ? medalDisc(X(r.start), Y(pv(r)), i) : '').join('');
   const pbd = pbd0.map(r => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="6" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`).join('') + medD;
   const sel = S.pick && pts.includes(S.pick) ? `<circle cx="${X(S.pick.start)}" cy="${Y(pv(S.pick))}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '';
-  svg.innerHTML = g + `<clipPath id="zc"><rect x="${L}" y="${T - 8}" width="${W - L - R}" height="${H - T - Bt + 16}"/></clipPath><g clip-path="url(#zc)">` + dots + (S.showPB !== false ? `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '') + pbd + trend + sel + `</g>` +
+  svg.innerHTML = g + CH.clip('zc', L, R, W, T - 8, H - T - Bt + 16) + dots + (S.showPB !== false ? `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '') + pbd + trend + sel + `</g>` +
     `<text x="${L}" y="${T - 2}" font-size="12" fill="var(--mute)">${S.py === 'pace' ? 'pace per km · ' : ''}faster ↑</text>`;
   S.geo = { X, Y, pv };
-}
-function niceStep(raw) {
-  const opts = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
-  return opts.find(o => o >= raw) || 3600;
 }
 svg.addEventListener('click', ev => {
   if (!S.geo || !S.pts || !S.pts.length) return;
@@ -1611,13 +1607,29 @@ function addRun(r) {
   return true;
 }
 
-// ---------- shared chart bits ----------
+// ---------- shared chart bits and the chart kit (CH) ----------
 const DAY = 86400;
 const hm = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
 const paceS = s => s == null || !isFinite(s) ? '–' : fmtT(Math.round(s)) + '/km';
 function niceMax(v) { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+// next "round" time step (seconds) at or above raw
+function niceStep(raw) {
+  const opts = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+  return opts.find(o => o >= raw) || 3600;
+}
 const noData = (s, W, H, msg) => { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mute)" font-size="15">${esc(msg)}</text>`; };
 
+
+// Pieces every chart draws the same way. Each returns an SVG string; the charts keep their own data and scales.
+// Zoom lives in core.js (zdom / zoomable); CH.clip opens the clipped group a zoomed chart draws its data in.
+const CH = {
+  yLine: (L, x2, y, label, pad = 6) => `<line x1="${L}" x2="${x2}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - pad}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${label}</text>`,
+  xText: (x, H, label, anchor = 'middle') => `<text x="${x}" y="${H - 8}"${anchor === 'start' ? '' : ` text-anchor="${anchor}"`} font-size="12" fill="var(--mute)">${label}</text>`,
+  vLine: (x, y1, y2, dash = '3 3', stroke = 'var(--ink)') => `<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="${stroke}" stroke-dasharray="${dash}"/>`,
+  clip: (id, L, R, W, y, h) => `<clipPath id="${id}"><rect x="${L}" y="${y}" width="${W - L - R}" height="${h}"/></clipPath><g clip-path="url(#${id})">`,
+  bar(x, y, bw, base, fill) { const r = Math.min(4, bw / 2, base - y); return `<path d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z" fill="${fill}"/>`; },
+  X: (svg, ev) => ev.clientX - svg.getBoundingClientRect().left,
+};
 // ---------- Training tab (Strava-style volume) ----------
 S.tm = 'dist'; S.tr = '12w'; S.tSel = null;
 const TM = {
@@ -1695,15 +1707,15 @@ function drawTrain() {
   const vals = bs.map(g => g.n ? m.val(g) : (S.tm === 'pace' ? null : 0));
   let g = '';
   const every = Math.max(1, Math.ceil((zb - za) / (W < 520 ? 5 : 10)));
-  bs.forEach((b, i) => { if ((n - 1 - i) % every === 0 && bx(i + .5) >= L && bx(i + .5) <= W - R) g += `<text x="${bx(i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(b.lab)}</text>`; });
+  bs.forEach((b, i) => { if ((n - 1 - i) % every === 0 && bx(i + .5) >= L && bx(i + .5) <= W - R) g += CH.xText(bx(i + .5), H, esc(b.lab)); });
   if (S.tm === 'pace') {
     const vs = vals.filter(v => v != null);
     if (!vs.length) return noData(tSvg, W, H, 'No runs in this period');
     let y0 = Math.min(...vs), y1 = Math.max(...vs); const pad = Math.max(10, (y1 - y0) * .15); y0 -= pad; y1 += pad;
     const Y = v => T + (v - y0) / (y1 - y0) * (H - T - B);
     const st = niceStep((y1 - y0) / 4);
-    for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${m.tick(v)}</text>`;
-    g += `<clipPath id="zt"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zt)">`;
+    for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += CH.yLine(L, W - R, Y(v), m.tick(v));
+    g += CH.clip('zt', L, R, W, 0, H);
     let path = '', pen = false;
     vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + (bx(i + .5)) + ',' + Y(v); pen = true; });
     g += `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2"/>`;
@@ -1713,13 +1725,12 @@ function drawTrain() {
   } else {
     const top = niceMax(Math.max(...vals, 0) * 1.05 || 1);
     const Y = v => H - B - v / top * (H - T - B);
-    for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${m.tick(v)}</text>`; }
-    g += `<clipPath id="zt"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zt)">`;
+    for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), m.tick(v)); }
+    g += CH.clip('zt', L, R, W, 0, H);
     const bw = Math.max(2, cw - Math.max(2, cw * .22));
     vals.forEach((v, i) => {
       if (!v) return;
-      const x = bx(i) + (cw - bw) / 2, y = Y(v), base = Y(0), r = Math.min(4, bw / 2, base - y);
-      g += `<path d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z" fill="${i === S.tSel ? 'var(--ink)' : 'var(--track)'}"/>`;
+      g += CH.bar(bx(i) + (cw - bw) / 2, Y(v), bw, Y(0), i === S.tSel ? 'var(--ink)' : 'var(--track)');
     });
     g += '</g>';
     const sv = vals[S.tSel];
@@ -1770,11 +1781,11 @@ function drawYTD() {
   const [za, zb] = zdom('ytd', 0, 366, 'ytd');
   const X = d => L + (d - za) / (zb - za) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
   let g = '';
-  for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v).toLocaleString()}</text>`; }
+  for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), Math.round(v).toLocaleString()); }
   const months = (W < 520 && zb - za > 200) ? [0, 3, 6, 9] : (W < 520 && zb - za > 100) ? [0, 2, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  for (const mI of months) { const d = (+new Date(2001, mI, 1) - +new Date(2001, 0, 1)) / 864e5; if (X(d) >= L - 2 && X(d) <= W - R) g += `<text x=\"${X(d)}\" y="${H - 8}" font-size="12" fill="var(--mute)">${esc(new Date(2001, mI, 1).toLocaleDateString(undefined, { month: 'short' }))}</text>`; }
+  for (const mI of months) { const d = (+new Date(2001, mI, 1) - +new Date(2001, 0, 1)) / 864e5; if (X(d) >= L - 2 && X(d) <= W - R) g += CH.xText(X(d), H, esc(new Date(2001, mI, 1).toLocaleDateString(undefined, { month: 'short' })), 'start'); }
   const ends = [];
-  g += `<clipPath id="zy"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zy)">`;
+  g += CH.clip('zy', L, R, W, 0, H);
   for (const s of [...ser].reverse()) {
     g += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${s.col[0]}" stroke-opacity="${s.col[1]}" stroke-width="${s.col[2]}" stroke-linejoin="round"/>`;
     const last = s.pts[s.pts.length - 1];
@@ -1784,7 +1795,7 @@ function drawYTD() {
   ends.sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
   for (const e of ends) g += `<text x="${W - R + 6}" y="${e.y + 4}" font-size="12" fill="var(--ink)">${e.s.y}</text>`;
-  if (S.ySel != null) g += `<line x1="${X(S.ySel)}" x2="${X(S.ySel)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  if (S.ySel != null) g += CH.vLine(X(S.ySel), T, H - B);
   ySvg.innerHTML = g;
   S.yX = { L, W: W - L - R, za, zb };
 }
@@ -1939,27 +1950,27 @@ function drawRunChart() {
   if (inv) { const sorted = [...vs].sort((a, b) => a - b); y0 = sorted[Math.floor(sorted.length * .02)]; y1 = sorted[Math.floor(sorted.length * .98)]; }
   const pad = Math.max((y1 - y0) * .1, inv ? 10 : 2); y0 -= pad; y1 += pad;
   const L = 46, R = 10, T = 12, B = 28, xmax = xs[xs.length - 1];
-  const [za, zb] = zdom('run', 0, xmax, String(S.runId)), zs = zb - za;
+  const za = va, zb = vb, zs = vb - va;   // same zoom window as above (xmax === xmax0)
   const X = d => L + (d - za) / zs * (W - L - R);
   const Y = v => inv ? T + (Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0) * (H - T - B) : H - B - (v - y0) / (y1 - y0) * (H - T - B);
   let g = '';
   const st = inv ? niceStep((y1 - y0) / 4) : niceMax((y1 - y0) / 4);
-  for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${inv ? fmtT(Math.round(v)) : Math.round(v)}</text>`;
+  for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += CH.yLine(L, W - R, Y(v), inv ? fmtT(Math.round(v)) : Math.round(v));
   const kst = niceMax(zs / 1000 / (W < 520 ? 5 : 10)), kd = kst < 1 ? 2 : 0;
-  for (let k = Math.ceil(za / 1000 / kst) * kst; k <= zb / 1000 + 1e-9; k += kst) g += `<text x="${X(k * 1000)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${+k.toFixed(kd)}</text>`;
-  g += `<text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="12" fill="var(--mute)">km</text>`;
+  for (let k = Math.ceil(za / 1000 / kst) * kst; k <= zb / 1000 + 1e-9; k += kst) g += CH.xText(X(k * 1000), H, +k.toFixed(kd));
+  g += CH.xText(W - R, H, 'km', 'end');
   let path = '', pen = false, area = '';
   ser.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1); pen = true; });
   if (!inv) area = `<path d="${path}L${X(xmax)},${H - B}L${X(xs[0])},${H - B}Z" fill="var(--track)" opacity=".12"/>`;
-  g += `<clipPath id="zr"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zr)">` + area + `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2" stroke-linejoin="round"/></g>`;
+  g += CH.clip('zr', L, R, W, 0, H) + area + `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2" stroke-linejoin="round"/></g>`;
   if (inv) g += `<text x="${L}" y="${T - 2}" font-size="12" fill="var(--mute)">faster ↑</text>`;
-  if (S.rPick != null) { const i = S.rPick; if (ser[i] != null) g += `<line x1="${X(xs[i])}" x2="${X(xs[i])}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${X(xs[i])}" cy="${Y(ser[i])}" r="5" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`; }
+  if (S.rPick != null) { const i = S.rPick; if (ser[i] != null) g += CH.vLine(X(xs[i]), T, H - B) + `<circle cx="${X(xs[i])}" cy="${Y(ser[i])}" r="5" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`; }
   rSvg.innerHTML = g;
   S.rGeo = { X, L, W: W - L - R, xmax, ser, za, zs };
 }
 function scrubAt(clientX) {
   const det = curDet, G = S.rGeo; if (!det || !G) return;
-  const x = clientX - rSvg.getBoundingClientRect().left;
+  const x = CH.X(rSvg, { clientX });
   const dist = Math.max(0, Math.min(G.xmax, G.za + (x - G.L) / G.W * G.zs));
   let lo = 0, hi = det.d.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (det.d[m] < dist) lo = m; else hi = m; }
@@ -2504,26 +2515,27 @@ function drawPredChart() {
   const X = t => L + (t - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = v => T + (v - y0) / (y1 - y0) * (H - T - B);
   let g = '';
   const st = niceStep((y1 - y0) / 4);
-  for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmtT(Math.round(v))}</text>`;
+  for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += CH.yLine(L, W - R, Y(v), fmtT(Math.round(v)));
   const spanDays = (x1 - x0) / DAY, marks = [];
   for (let d = new Date(x0 * 1000), m = new Date(d.getFullYear(), d.getMonth() + 1, 1); m / 1000 <= x1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) marks.push(m);
   const yearsOnly = spanDays > 730;
   const tk = yearsOnly ? marks.filter(m => m.getMonth() === 0) : marks;
   const ev = Math.max(1, Math.ceil(tk.length / (W < 520 ? 4 : 8)));
-  tk.forEach((m, i) => { if (i % ev) return; g += `<text x="${X(m / 1000)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(yearsOnly ? String(m.getFullYear()) : m.toLocaleDateString(undefined, { month: 'short' }) + (m.getMonth() === 0 ? ' ' + m.getFullYear() : ''))}</text>`; });
+  tk.forEach((m, i) => { if (i % ev) return; g += CH.xText(X(m / 1000), H, esc(yearsOnly ? String(m.getFullYear()) : m.toLocaleDateString(undefined, { month: 'short' }) + (m.getMonth() === 0 ? ' ' + m.getFullYear() : ''))); });
   const line = ph.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
+  g += CH.clip('zp', L, R, W, T - 8, H - T - B + 16);
   g += `<path d="${line}L${X(x1)},${H - B}L${X(x0)},${H - B}Z" fill="var(--track)" opacity=".1"/><path d="${line}" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (ph.some(p => p.pot && p.pot < p.v - 1)) { const pl = ph.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.pot || p.v).toFixed(1)).join(''); g += `<path d="${pl}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>`; }
   const lp = ph[ph.length - 1];
   g += `<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="6" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`;
-  if (S.pSel != null && ph[S.pSel]) { const p = ph[S.pSel]; g += `<line x1="${X(p.t)}" x2="${X(p.t)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${X(p.t)}" cy="${Y(p.v)}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`; }
+  if (S.pSel != null && ph[S.pSel]) { const p = ph[S.pSel]; g += CH.vLine(X(p.t), T, H - B) + `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`; }
   g += `<text x="${L}" y="${T - 3}" font-size="12" fill="var(--mute)">faster ↑</text>`;
-  pSvg.innerHTML = g.replace('<path d="M', `<clipPath id="zp"><rect x="${L}" y="${T - 8}" width="${W - L - R}" height="${H - T - B + 16}"/></clipPath><g clip-path="url(#zp)"><path d="M`) + '</g>';
+  pSvg.innerHTML = g + '</g>';
   S.pGeo = { X, L, W: W - L - R, x0, x1 };
 }
 pSvg.addEventListener('click', ev => {
   const G = S.pGeo, ph = S.ph; if (!G || !ph || ph.length < 2) return;
-  const x = ev.clientX - pSvg.getBoundingClientRect().left, t = G.x0 + (x - G.L) / G.W * (G.x1 - G.x0);
+  const x = CH.X(pSvg, ev), t = G.x0 + (x - G.L) / G.W * (G.x1 - G.x0);
   let i = 0; for (let j = 0; j < ph.length; j++) if (Math.abs(ph[j].t - t) < Math.abs(ph[i].t - t)) i = j;
   S.pSel = i; const p = ph[i], src = p.s;
   $('predPick').innerHTML = `<b>${esc(new Date(p.t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}: Proven ${fmtT(Math.round(p.v))}</b>${p.pot && p.pot < p.v - 1 ? ` · Potential ${fmtT(Math.round(p.pot))}` : ''} (${paceS(p.v / (DISTS[S.pk].m / 1000))})` + (src ? `<br><span class="muted">Fastest input: your ${esc(DISTS[src.k].label)} of ${fmtT(Math.round(src.t))} in ${esc(src.r.name || 'a run')} on ${esc(dfmt(src.r.start))}</span><br><a class="back" href="#run-${esc(src.r.id)}">Open that run ›</a>` : '');
@@ -2592,25 +2604,25 @@ function drawFitness() {
   const [za, zb] = zdom('fit', 0, ser.length - 1, S.fr + '|' + ser.length);
   const X = i => L + (i - za) / (zb - za) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
   let g = '';
-  for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`; }
+  for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), Math.round(v)); }
   const months = []; let lastM = -1;
   ser.forEach((s, i) => { const dt = new Date(s.day * DAY * 1000); const m = dt.getFullYear() * 12 + dt.getMonth(); if (m !== lastM) { months.push([i, dt]); lastM = m; } });
   const every = Math.max(1, Math.ceil(months.filter(([i]) => i >= za && i <= zb).length / (W < 520 ? 4 : 8)));
-  months.forEach(([i, dt], j) => { if (j % every === 0 && i > 0 && X(i) >= L && X(i) <= W - R) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(dt.toLocaleDateString(undefined, { month: 'short' }) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : ''))}</text>`; });
+  months.forEach(([i, dt], j) => { if (j % every === 0 && i > 0 && X(i) >= L && X(i) <= W - R) g += CH.xText(X(i), H, esc(dt.toLocaleDateString(undefined, { month: 'short' }) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : ''))); });
   const line = key => ser.map((s, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(s[key]).toFixed(1)).join('');
-  g += `<clipPath id="zf"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zf)">`;
+  g += CH.clip('zf', L, R, W, 0, H);
   g += `<path d="${line('ctl')}L${X(ser.length - 1)},${H - B}L${X(0)},${H - B}Z" fill="var(--track)" opacity=".12"/><path d="${line('ctl')}" fill="none" stroke="var(--track)" stroke-width="2.5"/><path d="${line('atl')}" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/>`;
-  if (S.fSel != null && ser[S.fSel]) g += `<line x1="${X(S.fSel)}" x2="${X(S.fSel)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  if (S.fSel != null && ser[S.fSel]) g += CH.vLine(X(S.fSel), T, H - B);
   g += '</g>';
   fSvg.innerHTML = g;
   // form: separate chart, same days, zero line
   const FW = formSvg.clientWidth, FH = formSvg.clientHeight;
   const fm = Math.max(10, ...ser.map(s => Math.abs(s.form)));
   const FY = v => FH / 2 - v / fm * (FH / 2 - 10);
-  let f = `<line x1="${L}" x2="${FW - R}" y1="${FY(0)}" y2="${FY(0)}" stroke="var(--line)"/><text x="${L - 6}" y="${FY(0) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">0</text><text x="${L}" y="12" font-size="12" fill="var(--mute)">Form: fresh ↑ · tired ↓</text>`;
+  let f = CH.yLine(L, FW - R, FY(0), 0) + `<text x="${L}" y="12" font-size="12" fill="var(--mute)">Form: fresh ↑ · tired ↓</text>` + CH.clip('zf2', L, R, FW, 0, FH);
   const fx = i => L + (i - za) / (zb - za) * (FW - L - R);
-  f += `<path d="M${fx(0)},${FY(0)}${ser.map((s, i) => 'L' + fx(i).toFixed(1) + ',' + FY(s.form).toFixed(1)).join('')}L${fx(ser.length - 1)},${FY(0)}Z" fill="var(--volt)" opacity=".55" stroke="var(--ink)" stroke-width="1"/>`;
-  formSvg.innerHTML = f.replace(/(<path d="M[^>]*>)/, `<clipPath id="zf2"><rect x="${L}" y="0" width="${FW - L - R}" height="${FH}"/></clipPath><g clip-path="url(#zf2)">$1</g>`);
+  f += `<path d="M${fx(0)},${FY(0)}${ser.map((s, i) => 'L' + fx(i).toFixed(1) + ',' + FY(s.form).toFixed(1)).join('')}L${fx(ser.length - 1)},${FY(0)}Z" fill="var(--volt)" opacity=".55" stroke="var(--ink)" stroke-width="1"/></g>`;
+  formSvg.innerHTML = f;
   S.fGeo = { L, W: W - L - R, ser, za, zb };
 }
 function fPick(i) {
@@ -2675,17 +2687,16 @@ function drawEffort() {
   const top = niceMax(Math.max(...wk.map(b => b.e), S.eBand[1], 1) * 1.05);
   const Y = v => H - B - v / top * (H - T - B);
   let g = '';
-  for (let k = 0; k <= 4; k += 2) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`; }
-  g += `<clipPath id="ze"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#ze)">`;
+  for (let k = 0; k <= 4; k += 2) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), Math.round(v)); }
+  g += CH.clip('ze', L, R, W, 0, H);
   if (S.eBand[1]) g += `<rect x="${bx(n - 1)}" width="${cw}" y="${Y(S.eBand[1])}" height="${Y(S.eBand[0]) - Y(S.eBand[1])}" fill="var(--volt)" opacity=".45"/>`;
   const bw = Math.max(2, cw * 0.7);
   wk.forEach((b, i) => {
     if (!b.e) return;
-    const x = bx(i) + (cw - bw) / 2, y = Y(b.e), base = Y(0), r = Math.min(4, bw / 2, base - y);
-    g += `<path d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z" fill="${i === n - 1 ? 'var(--ink)' : 'var(--track)'}"/>`;
+    g += CH.bar(bx(i) + (cw - bw) / 2, Y(b.e), bw, Y(0), i === n - 1 ? 'var(--ink)' : 'var(--track)');
   });
   g += '</g>';
-  [0, Math.floor(n / 2), n - 1].filter(i => bx(i + .5) >= L && bx(i + .5) <= W - R).forEach(i => g += `<text x="${bx(i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(i === n - 1 ? 'This week' : wk[i].lab)}</text>`);
+  [0, Math.floor(n / 2), n - 1].filter(i => bx(i + .5) >= L && bx(i + .5) <= W - R).forEach(i => g += CH.xText(bx(i + .5), H, esc(i === n - 1 ? 'This week' : wk[i].lab)));
   eSvg.innerHTML = g;
 }
 zoomable(eSvg, 'ef', drawEffort, 40, 8);
@@ -3792,7 +3803,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 10:39';
+const WEB_BUILD = '2026-12-06 11:19';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
