@@ -896,6 +896,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <label class="big">Choose files<input id="file" type="file" multiple accept=".zip,.fit,.gpx,.tcx,.gz,application/zip,application/octet-stream"></label>
   <div id="prog" class="hide"><div class="bar"><i id="barI"></i></div><p id="progT" class="muted" style="margin:0"></p></div>
   <p class="ver" id="verLine"></p>
+  <button type="button" class="ghost hide" id="updCheck" style="margin:4px 0 8px">Check for updates</button>
 </div></div>
 
 </main>
@@ -4028,7 +4029,7 @@ window.telosNative = {
   async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
   refresh(err) { nRefresh(err); },
   // Over-the-air updates (WebUpdate.kt): new screens downloaded, or a newer app version to install.
-  updates(u) { updBar(u); },
+  updates(u) { if (S.updAsked && u && !u.webReady && !u.apk) { S.updAsked = false; updBar(null, 'You have the latest version.'); setTimeout(() => updBar(null, ''), 3000); return; } S.updAsked = false; updBar(u); },
   updMsg(m) { updBar(null, m); },
   async resume() {
     if (!TA) return;
@@ -4068,12 +4069,17 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-07 00:02';
+const WEB_BUILD = '2026-12-07 00:08';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
-  const line = v ? `Telos ${v} · Android app` : `Telos web version · ${WEB_BUILD}`;
+  const line = v ? `Telos ${v} · screens ${WEB_BUILD}` : `Telos web version · ${WEB_BUILD}`;
   $('verLine').textContent = line; $('verFoot').textContent = line;
+  // Android app: check for new screens or a new app version right now, instead of waiting for the next automatic check.
+  if (window.TelosAndroid && TelosAndroid.checkUpdates) {
+    $('updCheck').classList.remove('hide');
+    $('updCheck').addEventListener('click', () => { S.updAsked = true; updBar(null, 'Checking for updates…'); TelosAndroid.checkUpdates(); });
+  }
 }
 loadLocal().finally(() => { try { route(); } catch (e) { console.error(e); } initNative(); backfill(); });
 }
