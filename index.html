@@ -1456,6 +1456,7 @@ function renderSeasons(rs) {
   const per = years.map(y => bests(rs.filter(r => new Date(r.start * 1000).getFullYear() === y)));
   $('seasons').innerHTML = `<thead><tr><th>Distance</th>${years.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>` +
     DISTS.map((d, k) => `<tr><td>${d.label}</td>${per.map(B => { const r = B[k]; return r ? `<td class="num${all[k] === r ? ' pb' : ''}">${timeOf(r, k)}</td>` : '<td class="nil">–</td>'; }).join('')}</tr>`).join('') +
+    `<tr><td>Longest run</td>${years.map(y => { const L = rs.filter(r => new Date(r.start * 1000).getFullYear() === y).reduce((m, r) => (!m || r.dist > m.dist ? r : m), null); const top = rs.reduce((m, r) => (!m || r.dist > m.dist ? r : m), null); return L ? `<td class="num${L === top ? ' pb' : ''}">${(L.dist / 1000).toFixed(1)} km</td>` : '<td class="nil">–</td>'; }).join('')}</tr>` +
     `<tr><td class="muted">Runs</td>${years.map(y => `<td class="muted">${rs.filter(r => new Date(r.start * 1000).getFullYear() === y).length}</td>`).join('')}</tr></tbody>`;
   requestAnimationFrame(() => { $('seasons').parentElement.scrollLeft = 0; });
 }
@@ -3803,7 +3804,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 11:19';
+const WEB_BUILD = '2026-12-06 11:47';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
