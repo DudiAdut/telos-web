@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:light-dark(#F4F4F1,#0D0E11);--card:light-dark(#FFFFFF,#17191E);--card2:light-dark(#ECECE7,#20232A);--ink:light-dark(#101318,#F3F4F6);--mute:light-dark(#5B6270,#9CA3AF);--line:light-dark(#E3E3DD,#2A2E36);--track:light-dark(#3F6212,#B5F23D);--track2:light-dark(#365314,#9BD12E);--onacc:light-dark(#FFFFFF,#0D0E11);--volt:#B5F23D;--voltink:#0D0E11}
+:root{color-scheme:dark;--bg:light-dark(#F4F4F1,#0E1014);--card:light-dark(#FFFFFF,#181B21);--card2:light-dark(#ECECE7,#20232A);--ink:light-dark(#101318,#F3F4F6);--mute:light-dark(#5B6270,#9CA3AF);--line:light-dark(#E3E3DD,#2A2E36);--track:light-dark(#3F6212,#B5F23D);--track2:light-dark(#365314,#9BD12E);--onacc:light-dark(#FFFFFF,#0D0E11);--volt:#B5F23D;--voltink:#0D0E11}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -117,10 +117,6 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .list li.tap{cursor:pointer}
 .pname{display:block;font-size:17px;line-height:1.3}
 .tpill{display:inline-block;font:600 12px "Inter Tight",sans-serif;padding:2px 8px;border-radius:9px;background:var(--line);color:var(--ink);vertical-align:2px}
-.t-race{background:var(--ink);color:var(--bg)}
-.t-intervals{background:var(--track);color:var(--onacc)}
-.t-tempo{background:color-mix(in srgb,var(--track) 55%,var(--card));color:var(--ink)}
-.t-long{background:var(--volt);color:var(--voltink)}
 .tbtn{border:0;min-height:32px;padding:4px 12px;font-size:14px;cursor:pointer}
 .tmenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .run .tpill{cursor:pointer}
@@ -541,6 +537,82 @@ html.authon,html.authon body{overflow:hidden}
   body.split .rstats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 
+/* ---------- 2.3: warmer look, run-type colours, motion, native feel ---------- */
+:root{--c-race:light-dark(#4D7C0F,#B5F23D);--c-tempo:light-dark(#C2410C,#FF9F5A);--c-long:light-dark(#6D28D9,#B99CFF);--c-easy:light-dark(#0369A1,#62B8FF);--c-intervals:light-dark(#BE123C,#FF7A9A);--ease-out:cubic-bezier(.23,1,.32,1)}
+.t-race{--c:var(--c-race)}.t-tempo{--c:var(--c-tempo)}.t-long{--c:var(--c-long)}.t-easy{--c:var(--c-easy)}.t-intervals{--c:var(--c-intervals)}
+.tpill[class*=" t-"]{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.tint{background:color-mix(in srgb,var(--c,var(--track)) 13%,var(--card))!important}
+button,a,.chip,.tabs a{touch-action:manipulation}
+button,.tabs a,.chip,.tpill{-webkit-user-select:none;user-select:none}
+html,body{overscroll-behavior-y:none}
+/* press feedback */
+.bt,.chip,.press,.tabs a,.tsync,.add,.hchip{transition:transform .12s ease-out}
+.bt:active,.chip:active,.press:active,.tabs a:active,.hchip:active{transform:scale(.97)}
+/* entrance: only the first time Home opens in a session (body.intro) */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fillring{from{stroke-dashoffset:var(--len)}}
+@keyframes fadein{from{opacity:0}}
+body.intro .bento>*{animation:rise .45s var(--ease-out) both}
+body.intro .bento>*:nth-child(2){animation-delay:50ms}body.intro .bento>*:nth-child(3){animation-delay:100ms}body.intro .bento>*:nth-child(4){animation-delay:150ms}body.intro .bento>*:nth-child(5){animation-delay:200ms}
+body.intro .ring .arc{animation:fillring .9s var(--ease-out) .15s both}
+main>section:not(.hide){animation:fadein .2s ease-out}
+/* home */
+.hello{grid-column:1/-1;margin:2px 2px 2px}
+.hello small{display:block;font-size:13px;color:var(--mute)}
+.hello b{display:block;font:800 24px/1.15 "Inter Tight",sans-serif;letter-spacing:-.6px}
+.bt.rt{align-items:center;text-align:center;gap:6px;min-height:0;padding:16px 12px;border-radius:28px}
+.bt.rt .ring{width:112px;height:112px;margin:0}
+.bt.rt .ring b{font-size:32px}
+.bt.rt .rl{font-size:14px;font-weight:700;color:var(--ink)}
+.bt.rt .ts{margin-top:-4px}
+.bt.rt.race .ring b{color:var(--c-race)}
+.bt.rt.norace{background:transparent;border:2px dashed var(--line);justify-content:center}
+.bt.rt.norace .plus{width:52px;height:52px;border-radius:26px;display:grid;place-items:center;background:color-mix(in srgb,var(--c-race) 16%,transparent);color:var(--c-race);font:600 30px/1 "Inter Tight",sans-serif}
+.room{grid-column:1/-1;background:var(--card);border-radius:28px;padding:14px 6px 8px}
+.room .rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 12px 6px}
+.room .rh b{font-size:17px;font-weight:800}.room .rh span{font-size:12px;color:var(--mute)}
+.room button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:10px 12px;border:0;border-radius:16px;background:transparent;text-align:left;color:var(--ink);min-height:44px}
+.room button.best{background:color-mix(in srgb,var(--c-race) 14%,transparent)}
+.room button b{font-size:15px;font-weight:800}
+.room button .rs{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room button .gap{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.room button.best .gap{color:var(--c-race)}
+.room button .gap.even{color:var(--mute);font-weight:600}
+.hchips{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 36px 2px 16px;scrollbar-width:none}
+.hchip{flex:none;border:0;border-radius:22px;padding:12px 16px;text-align:left;background:var(--card);color:var(--ink);min-height:44px}
+.hchip span{display:block;font-size:12px;font-weight:700;color:var(--c,var(--mute))}
+.hchip b{font-size:17px;font-weight:800;white-space:nowrap}
+.welcome{grid-column:1/-1;border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.welcome b.h{font:800 24px/1.15 "Inter Tight",sans-serif;letter-spacing:-.6px}
+.welcome p{margin:0;font-size:15px;color:var(--mute)}
+.welcome .add{min-height:52px;border-radius:26px;font-weight:800;font-size:16px;margin-top:6px}
+/* compare bars (Training) */
+.cmp{display:flex;flex-direction:column;gap:14px}
+.cmp .cr .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cmp .cr .ch span{font-size:14px;font-weight:700}
+.cmp .cr .ch em{font-style:normal;font-size:13px;color:var(--mute)}
+.cmp .cr .ch em b{font-size:17px;color:var(--ink)}
+.cmp .bar{position:relative;height:10px;border-radius:5px;background:var(--card2);margin-top:6px}
+.cmp .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ink)}
+.cmp .bar u{position:absolute;top:-3px;width:3px;height:16px;border-radius:2px;background:var(--track);margin-left:-1px}
+.cmp .note{font-size:12px;color:var(--mute)}
+.tlegend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin:6px 0 0}
+.tlegend i{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--c);margin-right:5px}
+.pgain{display:inline-block;margin-left:8px;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--c-race) 16%,transparent);color:var(--c-race);vertical-align:4px}
+/* runs as tinted cards */
+#runList .run{border-top:0;margin:0 0 8px;padding:12px 10px 12px 14px;border-radius:18px;background:color-mix(in srgb,var(--c,var(--card)) 9%,var(--card))}
+@media (min-width:600px) and (max-width:1023px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:600px){
+  .bt.rt .ring{width:140px;height:140px}.bt.rt .ring b{font-size:40px}
+  .hchips{margin:0;padding:0;flex-wrap:wrap;align-content:flex-start}
+}
+@media (min-width:1024px){
+  .bento{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr)}
+  .room{grid-column:3;grid-row:2/span 2}
+  .hchips{grid-column:1/span 2}
+}
+@media (prefers-reduced-motion:reduce){.bt:active,.chip:active,.press:active,.tabs a:active,.hchip:active{transform:none}}
+
 </style>
 </head>
 <body>
@@ -630,13 +702,14 @@ html.authon,html.authon body{overflow:hidden}
   <div class="blk">
   <div class="panel heatp" id="heatTile"></div>
   <p class="sub" id="tSub"></p>
-  <div class="stats" id="tStats"></div>
+  <div id="tStats" style="margin:14px 0"></div>
   </div>
   <div class="blk">
   <div class="panel">
     <div class="chips" id="tMetric" role="group" aria-label="Measure"></div>
     <div class="chips" id="tRange" role="group" aria-label="Period"></div>
     <div class="fig" id="tFig"><svg id="tChart" role="img" aria-label="Training volume by period"></svg></div>
+    <div class="tlegend" id="tLegend"><span class="t-easy"><i></i>Easy</span><span class="t-long"><i></i>Long run</span><span class="t-tempo"><i></i>Tempo</span><span class="t-intervals"><i></i>Intervals</span><span class="t-race"><i></i>Race</span></div>
     <div class="pick" id="tPick"></div>
   </div>
   </div>
@@ -1439,6 +1512,11 @@ function renderProgress(rs) {
   const B = bests(rs)[k];
   $('pTitle').textContent = d.label;
   $('pBest').textContent = B ? timeOf(B, k) : '';
+  { // gain over the last 12 months: best before a year ago vs best now
+    const yAgo = Date.now() / 1000 - 365 * DAY, old = rs.filter(r => r.e[k] != null && r.start < yAgo).reduce((m, r) => Math.min(m, r.e[k]), Infinity);
+    const g = B && old < Infinity ? old - B.e[k] : 0;
+    if (g >= 1) $('pBest').insertAdjacentHTML('beforeend', `<span class="pgain">${fmtT(Math.round(g), k < 2)} faster than a year ago</span>`);
+  }
   $('podium').innerHTML = ''; if (0) { const P = podium(rs, k); $('podium').innerHTML = P.length ? `<h3 style="margin:14px 0 4px">Podium · ${d.label}</h3>` + P.map((r, i) => `<a class="pod" href="#run-${esc(r.id)}">${medalSvg(i, 26)}<span><b>${esc(runLabel(r))}</b><small>${esc(dfmt(r.start))} · ${pace(r.e[k], d.m)}</small></span><span class="num">${timeOf(r, k)}</span></a>`).join('') : ''; }
   $('lgDots').lastChild.textContent = `Best ${d.label} inside a run`;
   $('cbPB').checked = S.showPB !== false; $('cbTrend').checked = S.showTrend !== false;
@@ -1548,7 +1626,7 @@ function renderRuns() {
     const pbs = DISTS.filter((_, k) => B[k] === r).map(d => `<span class="pill">PB ${esc(d.label)}</span>`).join('');
     const off = !ok(r);
     const ty = runType(r).k;
-    return `<div class="run${off ? ' off' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}"><a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b> <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
+    return `<div class="run t-${ty}${off ? ' off' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}"><a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b> <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
       <a class="num rl" href="#run-${esc(r.id)}">${fmtT(r.time)}</a><button class="eye" type="button" data-id="${esc(r.id)}" aria-label="${r.x ? 'Count this run again' : 'Hide this run from PBs'}">${r.x ? 'Show' : 'Hide'}</button></div>`;
   }).join('') : '<p class="muted">No runs yet.</p>';
   $('moreBtn').classList.toggle('hide', all.length <= S.shown);
@@ -1747,12 +1825,25 @@ function buckets(range) {
 }
 function aggregate(bs) {
   const rs = [...runs.values()].filter(r => !r.x);
-  for (const b of bs) { b.d = 0; b.mt = 0; b.n = 0; }
+  for (const b of bs) { b.d = 0; b.mt = 0; b.n = 0; b.ty = {}; }
   for (const r of rs) {
     const b = bs.find(x => r.start >= x.a && r.start < x.b);
-    if (b) { b.d += r.dist; b.mt += r.mt || r.time; b.n++; }
+    if (b) { b.d += r.dist; b.mt += r.mt || r.time; b.n++; const k = runType(r).k, t = b.ty[k] || (b.ty[k] = { d: 0, mt: 0 }); t.d += r.dist; t.mt += r.mt || r.time; }
   }
   return bs;
+}
+// Week, month and year so far, each against the same point last time (week: your usual week).
+function compareCard(wk, mo, yr) {
+  const now = new Date(), kmIn = (a, b) => [...runs.values()].filter(r => !r.x && r.start >= a && r.start < b).reduce((s, r) => s + r.dist, 0) / 1000;
+  const tw = wk[wk.length - 1].d / 1000, usual = wk.slice(0, -1).filter(g => g.d > 0).reduce((s, g, _, A) => s + g.d / 1000 / A.length, 0);
+  const m0 = +new Date(now.getFullYear(), now.getMonth() - 1, 1) / 1000, m1 = +new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), 28), now.getHours()) / 1000;
+  const tm = mo[mo.length - 1].d / 1000, lm = kmIn(m0, m1);
+  const y0 = +new Date(now.getFullYear() - 1, 0, 1) / 1000, y1 = +new Date(now.getFullYear() - 1, now.getMonth(), now.getDate(), now.getHours()) / 1000;
+  const ty = yr[yr.length - 1].d / 1000, ly = kmIn(y0, y1);
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(undefined, { month: 'short' });
+  const f = v => v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1);
+  const row = (l, v, ref, sub) => { const mx = Math.max(v, ref, 0.1) * 1.08; return `<div class="cr"><div class="ch"><span>${l}</span><em><b class="num">${f(v)} km</b>${ref ? ' · ' + sub : ''}</em></div><div class="bar" role="img" aria-label="${l}: ${f(v)} km${ref ? ', ' + sub : ''}"><i style="width:${(v / mx * 100).toFixed(1)}%"></i>${ref ? `<u style="left:${(ref / mx * 100).toFixed(1)}%"></u>` : ''}</div></div>`; };
+  return `<div class="panel cmp">${row('This week', tw, usual, 'usual ' + f(usual))}${row('This month', tm, lm, lastMonth + ' at this point ' + f(lm))}${row('This year', ty, ly, (now.getFullYear() - 1) + ' at this point ' + f(ly))}<span class="note"><i style="display:inline-block;width:3px;height:10px;border-radius:2px;background:var(--track);vertical-align:-1px;margin-right:6px"></i>where you were last time, at the same point</span></div>`;
 }
 function renderTrain() {
   $('tMetric').innerHTML = Object.entries(TM).map(([k, m]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.tm}">${m.label}</button>`).join('');
@@ -1760,12 +1851,13 @@ function renderTrain() {
   const now = Date.now() / 1000;
   const wk = aggregate(buckets('12w')), mo = aggregate(buckets('1y')), yr = aggregate(buckets('all'));
   const tile = (g, l) => `<div class="stat"><span class="num">${g ? (g.d / 1000).toFixed(g.d >= 100000 ? 0 : 1) : 0}</span><span>km ${l}<br>${g ? g.n : 0} runs · ${g ? hm(g.mt / 3600) : '0h'}</span></div>`;
-  $('tStats').innerHTML = tile(wk[wk.length - 1], 'this week') + tile(mo[mo.length - 1], 'this month') + tile(yr[yr.length - 1], 'this year');
+  $('tStats').innerHTML = compareCard(wk, mo, yr);
   const lw = wk[wk.length - 2], tw = wk[wk.length - 1];
   const avg = wk.slice(0, -1).reduce((s, g) => s + g.d, 0) / 11 / 1000;
   $('tSub').textContent = `Last week: ${(lw.d / 1000).toFixed(1)} km in ${lw.n} runs. Your 11-week average is ${avg.toFixed(1)} km a week${tw.d / 1000 > avg ? ', and this week is already above it.' : '.'}`;
   S.tB = aggregate(buckets(S.tr));
   if (S.tSel == null || S.tSel >= S.tB.length) S.tSel = S.tB.length - 1;
+  $('tLegend').classList.toggle('hide', !(S.tm === 'dist' || S.tm === 'time'));
   tPickInfo(); drawTrain(); drawYTD();
 }
 // One compact run row: tag, name, date · distance · pace · type · heart rate, time. Used by week lists and the heatmap.
@@ -1783,6 +1875,7 @@ function tPickInfo() {
 }
 $('tPick').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
 const tSvg = $('tChart');
+const TSTACK = ['easy', 'long', 'tempo', 'intervals', 'race'];
 function drawTrain() {
   const W = tSvg.clientWidth, H = tSvg.clientHeight, bs = S.tB || [], m = TM[S.tm];
   if (!W || !H || !bs.length) return;
@@ -1812,9 +1905,20 @@ function drawTrain() {
     for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), m.tick(v)); }
     g += CH.clip('zt', L, R, W, 0, H);
     const bw = Math.max(2, cw - Math.max(2, cw * .22));
+    const stack = S.tm === 'dist' || S.tm === 'time';
     vals.forEach((v, i) => {
       if (!v) return;
-      g += CH.bar(bx(i) + (cw - bw) / 2, Y(v), bw, Y(0), i === S.tSel ? 'var(--ink)' : 'var(--track)');
+      const x = bx(i) + (cw - bw) / 2;
+      if (!stack) { g += CH.bar(x, Y(v), bw, Y(0), i === S.tSel ? 'var(--ink)' : 'var(--track)'); return; }
+      // stacked by run type, easy at the bottom; the top segment keeps the rounded cap
+      let base = 0; const parts = TSTACK.map(k => { const t = S.tB[i].ty[k]; return [k, t ? (S.tm === 'dist' ? t.d / 1000 : t.mt / 3600) : 0]; }).filter(p => p[1] > 0);
+      parts.forEach(([k, pv], j) => {
+        const y0 = Y(base), y1 = Y(base + pv); base += pv;
+        const fill = `var(--c-${k})`;
+        if (j === parts.length - 1) g += CH.bar(x, y1, bw, y0, fill);
+        else g += `<rect x="${x}" y="${y1 + 1}" width="${bw}" height="${Math.max(0, y0 - y1 - 1)}" fill="${fill}"/>`;
+      });
+      if (i === S.tSel) g += `<rect x="${x - 2}" y="${Y(v) - 2}" width="${bw + 4}" height="${Y(0) - Y(v) + 2}" rx="5" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
     });
     g += '</g>';
     const sv = vals[S.tSel];
@@ -3424,41 +3528,81 @@ function nextRace() {
   return raceList().filter(x => x.date >= today).sort((a, b) => a.date < b.date ? -1 : 1)[0] || null;
 }
 
+const ROOM = [1, 2, 3, 5, 7]; // 1 km, 5 km, 10 km, half, marathon
+function ringSvg(frac, cls) {
+  const C = 2 * Math.PI * 56, L = Math.max(0, Math.min(1, frac)) * C;
+  return `<svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" fill="none" stroke="color-mix(in srgb,var(--ink) 10%,transparent)" stroke-width="13"/>${L > 0 ? `<circle class="arc" cx="66" cy="66" r="56" fill="none" stroke="var(${cls})" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L.toFixed(1)} ${C.toFixed(1)}" style="--len:${L.toFixed(1)}" transform="rotate(-90 66 66)"/>` : ''}</svg>`;
+}
+function greeting() {
+  const h = new Date().getHours(), part = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const first = (S.runner || '').trim().split(/\s+/)[0];
+  return `<div class="hello"><small>${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><b>${part}${first ? ', ' + esc(first) : ''}</b></div>`;
+}
+function weekKm(rs) {
+  const ws = weekStart(Date.now()), W = new Array(9).fill(0);
+  for (const r of rs) { const i = Math.round((ws - weekStart(r.start * 1000)) / (7 * DAY * 1000)); if (i >= 0 && i < 9) W[8 - i] += r.dist / 1000; }
+  const past = W.slice(0, 8).filter(x => x > 0), usual = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 0;
+  return { now: W[8], usual };
+}
 function renderHome(rs) {
   const el = $('bento');
-  if (!rs.length) { el.innerHTML = ''; return; }
+  if (!rs.length) {
+    el.innerHTML = `<div class="welcome tint t-race"><b class="h">Bring in your running history</b><p>Telos reads every run and finds your fastest 400 m, 1 km, 5 km, 10 km, half and marathon inside them.</p><button type="button" class="add" data-go="add">Add your runs</button></div>`;
+    return;
+  }
   const now = Date.now() / 1000, R = nextRace();
-  const m = R ? R.m : 10000;
-  const pr = raceModels(m, now);
   const days = R ? Math.max(0, Math.ceil((new Date(R.date + 'T23:59:59').getTime() / 1000 - now) / DAY)) : null;
-  const C = 2 * Math.PI * 56, frac = days == null ? 0 : Math.max(0.04, Math.min(1, 1 - days / 120));
-  const ring = days == null ? '' : `<div class="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="66" cy="66" r="56" fill="none" stroke="var(--track)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - frac)).toFixed(1)}" transform="rotate(-90 66 66)"/></svg><div><b class="num">${days}</b><small>${days === 1 ? 'day' : 'days'}</small></div></div>`;
-  const rlabel = R ? `${esc(R.name || 'Race')} · ${new Date(R.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '';
-  const raceTile = R
-    ? `<button type="button" class="bt big" data-go="race"><span class="tl">${rlabel}</span>${ring}</button>`
-    : `<button type="button" class="bt big" data-go="race"><span class="tl">No race planned</span><span class="tv" style="font-size:22px;white-space:normal">Add your next race</span><span class="ts">Get a countdown and predictions for it</span></button>`;
-  const pk = (t) => t ? pace(t, m).replace('/km', ' /km') : '';
-  const dlab = R ? '' : ' · 10 km';
-  const proven = `<button type="button" class="bt" data-go="race"><span class="tl">Proven${dlab}</span><span class="tv num">${pr && pr.telos ? fmtT(Math.round(pr.telos)) : '–'}</span><span class="ts">${pr && pr.telos ? pk(pr.telos) : 'Not enough recent runs'}</span></button>`;
-  const pot = `<button type="button" class="bt acc" data-go="race"><span class="tl">Potential${dlab}</span><span class="tv num">${pr && pr.pot ? fmtT(Math.round(pr.pot)) : '–'}</span><span class="ts">${pr && pr.pot ? pk(pr.pot) : ''}</span></button>`;
-  // weekly km, last 8 weeks
-  const ws = weekStart(Date.now()), W = new Array(8).fill(0);
-  for (const r of rs) { const i = Math.round((ws - weekStart(r.start * 1000)) / (7 * DAY * 1000)); if (i >= 0 && i < 8) W[7 - i] += r.dist / 1000; }
-  const mx = Math.max(...W, 1);
-  const wk = `<div class="bt wide" style="cursor:default"><div style="display:flex;justify-content:space-between"><span class="tl">Weekly km · last 8 weeks</span><span class="num" style="font-size:14px">${W[7].toFixed(W[7] < 10 ? 1 : 0)} km this week</span></div><div class="wk" role="img" aria-label="Weekly distance, last 8 weeks: ${W.map(x => Math.round(x)).join(', ')} km">${W.map((x, i) => `<i class="${i === 7 ? 'on' : ''}" style="height:${Math.max(4, x / mx * 100).toFixed(0)}%"></i>`).join('')}</div></div>`;
-  const B = bests(rs);
-  const pbs = `<div class="pbs">${HOME_PB.map(k => { const r = B[k]; return `<button type="button" class="bt" data-k="${k}"><span class="tl">${DISTS[k].label.replace(' marathon', '').replace('Half', 'Half')}</span>${r ? '<span class="dot" aria-hidden="true"></span>' : ''}<span class="tv num">${r ? timeOf(r, k) : '–'}</span></button>`; }).join('')}</div>`;
-  el.innerHTML = raceTile + proven + pot + wk + pbs;
+  let raceTile;
+  if (R) {
+    const pr = raceModels(R.m, now);
+    raceTile = `<button type="button" class="bt rt race tint t-race" data-go="race">${'<div class="ring">' + ringSvg(Math.max(0.04, 1 - days / 120), '--c-race') + `<div><b class="num" data-count="${days}">${days}</b><small>${days === 1 ? 'day to go' : 'days to go'}</small></div></div>`}<span class="rl">${esc(R.name || 'Your race')}</span><span class="ts">${pr && pr.telos ? 'On track for ' + fmtT(Math.round(pr.telos)) : new Date(R.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></button>`;
+  } else raceTile = `<button type="button" class="bt rt norace" data-go="race"><span class="plus" aria-hidden="true">+</span><span class="rl">Set your next race</span><span class="ts">Get a countdown and predicted time</span></button>`;
+  const wk = weekKm(rs), wv = wk.now;
+  const weekTile = `<button type="button" class="bt rt" data-go="train"><div class="ring">${ringSvg(wk.usual ? wv / wk.usual : 0, '--ink')}<div><b class="num" data-count="${Math.round(wv)}">${Math.round(wv)}</b><small>${wk.usual ? 'of ' + Math.round(wk.usual) + ' km' : 'km'}</small></div></div><span class="rl">This week</span><span class="ts">${wk.usual ? 'Your usual is ' + Math.round(wk.usual) + ' km' : 'km so far'}</span></button>`;
+  // room to improve: best vs today's prediction
+  const B = bests(rs), rows = [];
+  for (const k of ROOM) {
+    const r = B[k]; if (!r) continue;
+    const pr = raceModels(DISTS[k].m, now), p = pr && pr.telos ? Math.round(pr.telos) : null, b = r.e[k];
+    rows.push({ k, b, p, gap: p ? b - p : 0, rel: p ? (b - p) / b : 0 });
+  }
+  const topK = rows.filter(x => x.gap > 0).sort((a, b) => b.rel - a.rel)[0];
+  const room = rows.length ? `<div class="room"><div class="rh"><b>Room to improve</b><span>best vs today's prediction</span></div>${rows.map(x => `<button type="button" data-k="${x.k}" class="${topK && topK.k === x.k ? 'best' : ''}"><b>${DISTS[x.k].label.replace(' marathon', '')}</b><span class="rs">best ${timeOf(B[x.k], x.k)}${x.p ? ' · today ' + fmtT(x.p) : ''}</span><span class="gap${x.gap > 0 ? '' : ' even'}">${x.gap > 0 ? '−' + fmtT(Math.round(x.gap)) : x.p ? 'at your best' : ''}</span></button>`).join('')}</div>` : '';
+  // chips: last run, last long run, fitness
+  const last = rs[rs.length - 1], lt = runType(last).k;
+  let chips = `<button type="button" class="hchip tint t-${lt}" data-run="${esc(last.id)}"><span>Last run · ${RT[lt]}</span><b>${(last.dist / 1000).toFixed(1)} km · ${pace(last.time, last.dist).replace('/km', '')}/km</b></button>`;
+  const lg = [...rs].reverse().find(r => runType(r).k === 'long');
+  if (lg) { const d = Math.floor((now - lg.start) / DAY); chips += `<button type="button" class="hchip tint t-long" data-run="${esc(lg.id)}"><span>Last long run</span><b>${d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}</b></button>`; }
+  const fs = typeof fitnessSeries === 'function' ? fitnessSeries() : [];
+  if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
+  el.innerHTML = greeting() + raceTile + weekTile + room + `<div class="hchips">${chips}</div>`;
+  if (!S.homeIntro) { S.homeIntro = true; intro(el); }
+}
+// First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
+function intro(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.body.classList.add('intro');
+  setTimeout(() => document.body.classList.remove('intro'), 1300);
+  el.querySelectorAll('[data-count]').forEach(n => {
+    const to = +n.dataset.count; if (!(to > 1)) return;
+    const t0 = performance.now() + 150, ease = x => 1 - Math.pow(1 - x, 3);
+    const step = t => { const x = Math.max(0, Math.min(1, (t - t0) / 900)); n.textContent = Math.round(to * ease(x)); if (x < 1) requestAnimationFrame(step); };
+    n.textContent = '0'; requestAnimationFrame(step);
+  });
 }
 
 $('bento').addEventListener('click', e => {
-  const b = e.target.closest('[data-k],[data-go]');
+  const b = e.target.closest('[data-k],[data-go],[data-run]');
   if (!b) return;
   if (b.dataset.k) { S.k = +b.dataset.k; location.hash = 'progress'; return; }
+  if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; }
+  if (b.dataset.go === 'add') { $('addBtn').click(); return; }
+  if (b.dataset.go === 'train') { location.hash = 'train'; return; }
   const R = nextRace();
   if (R) S.raceSel = R.id; else S.raceSel = null;
   if (typeof renderRace === 'function') renderRace();
   const bx = $('raceBox'); if (bx) bx.scrollIntoView({ behavior: 'smooth' });
+  if (!R) { const n = $('raceNew'); if (n) n.click(); }
 });
 
 function renderHeat() {
@@ -3888,7 +4032,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 12:16';
+const WEB_BUILD = '2026-12-06 14:49';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
