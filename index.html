@@ -875,7 +875,7 @@ function handleMsg(g, m, out) {
     if (m[7] == null) return;
     out.laps.push({ t0: m[2] != null ? m[2] + FIT_EPOCH : null, el: m[7] / 1000, tm: m[8] != null ? m[8] / 1000 : null, d: m[9] != null ? m[9] / 100 : null, hr: m[15], mhr: m[16], asc: m[21], int: m[23] });
   } else if (g === 18) { // session
-    if (!out.sess) out.sess = { tm: m[8] != null ? m[8] / 1000 : null, cal: m[11], hr: m[16], mhr: m[17], asc: m[22], desc: m[23] };
+    if (!out.sess) out.sess = { dist: m[9] != null ? m[9] / 100 : null, tm: m[8] != null ? m[8] / 1000 : null, cal: m[11], hr: m[16], mhr: m[17], asc: m[22], desc: m[23] };
     if (m[5] != null && out.sport == null) out.sport = m[5];
     if (m[6] != null && out.subSport == null) out.subSport = m[6];
     if (m[2] != null && out.start == null) out.start = m[2] + FIT_EPOCH;
@@ -929,7 +929,19 @@ function hav(a, b, c, d) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
 }
 // Returns {T, D}: elapsed seconds and cleaned cumulative metres.
-function buildStream(recs) {
+// total = the watch's own total distance (FIT session). If cleaning leaves us more than 0.1% short of it, the filter was too strict
+// for this run, so it is repeated trusting the watch and dropping only impossible steps. out.cut = metres we threw away.
+function buildStream(recs, total) {
+  const a = buildStream1(recs, false);
+  if (!a || !total || !(total > 1000)) return a;
+  a.cut = Math.max(0, total - a.D[a.D.length - 1]);
+  if (a.cut > total * 0.001) {
+    const b = buildStream1(recs, true);
+    if (b) { b.cut = Math.max(0, total - b.D[b.D.length - 1]); return b; }
+  }
+  return a;
+}
+function buildStream1(recs, relaxed) {
   recs = recs.filter(r => isFinite(r.t)).sort((a, b) => a.t - b.t);
   if (recs.length < 2) return null;
   const withD = recs.filter(r => r.d != null).length;
@@ -954,7 +966,7 @@ function buildStream(recs) {
       // can look like 12 m/s. Judge the speed over the last 10 s instead: a catch-up passes, a real GPS jump does not.
       while (T[w + 1] !== undefined && T[w + 1] < r.t - 10) w++;
       const wt = r.t - T[w];
-      if (step / dt > HARD_SPEED || (wt >= 3 && (cum + step - D[w]) / wt > MAX_SPEED)) step = 0; // glitch / jump: don't credit the distance
+      if (step / dt > HARD_SPEED || (!relaxed && wt >= 3 && (cum + step - D[w]) / wt > MAX_SPEED)) step = 0; // glitch / jump: don't credit the distance
       cum += step;
     }
     T.push(r.t); D.push(cum); R.push(r);
@@ -1021,7 +1033,7 @@ function analyze(name, bytes) {
 }
 // Shared by file imports and Strava sync. p = {records, start, name, subSport, tread?}
 function summarize(p, name) {
-  const s = buildStream(p.records);
+  const s = buildStream(p.records, (p.sess || {}).dist);
   if (!s) return { skip: 'empty' };
   const { T, D, R } = s;
   const dist = D[D.length - 1];
@@ -1046,6 +1058,7 @@ function summarize(p, name) {
     id: Math.round(start / 60).toString(36), // same run from two sources dedupes by start minute
     start,
     dist: Math.round(dist),
+    cut: s.cut > 5 ? Math.round(s.cut) : undefined,
     time: Math.round(T[T.length - 1] - T[0]),
     name: p.name || null,
     file: name ? name.split('/').pop() : null,
@@ -1875,6 +1888,7 @@ async function renderRun() {
   const avg = a => { const v = (a || []).filter(x => x); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
   const st = [
     ['Distance', (r.dist / 1000).toFixed(2) + ' km'],
+    ['Distance not counted', r.cut ? r.cut + ' m (glitch filter)' : null],
     ['Time', fmtT(r.time)],
     ['Moving time', fmtT(mt)],
     ['Avg pace', paceS(mt / (r.dist / 1000))],
@@ -3809,7 +3823,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 11:52';
+const WEB_BUILD = '2026-12-06 11:59';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
