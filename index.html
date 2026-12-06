@@ -59,7 +59,7 @@ h2{font:700 32px/1.05 "Inter Tight",sans-serif;margin:4px 0 4px;text-wrap:balanc
 .sync button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
 .sync button:disabled{opacity:.5}
 </style>
-<div class="sync hide" id="syncBar" aria-live="polite"><span id="syncT">Strava</span><button id="syncBtn" type="button">Sync now</button></div>
+<div class="sync hide" id="syncBar" aria-live="polite"><span id="syncT">Garmin</span><button id="syncBtn" type="button">Sync now</button></div>
 
 <style>
 .track{background:var(--track);border-radius:18px;padding:10px 0;box-shadow:inset 0 -6px 0 var(--track2);overflow:hidden}
@@ -236,7 +236,6 @@ h3{font:700 22px/1.1 "Inter Tight",sans-serif;margin:20px 0 8px}
     <div class="frow"><label>Weekly goal <span><input id="goalW" type="number" inputmode="numeric" min="1" placeholder="e.g. 40"> km</span></label><label>Yearly goal <span><input id="goalY" type="number" inputmode="numeric" min="1" placeholder="e.g. 2000"> km</span></label></div>
   </div>
   </div>
-  <div class="hide"><div id="shoeList"></div><form id="shoeAdd"></form></div>
 </section>
 
 <section id="v-routes" class="hide">
@@ -355,7 +354,7 @@ select{width:100%}input.sin{width:5.5em}
 .cday:disabled{cursor:default;color:inherit}
 .cwk{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center}
 .calrun{display:block;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.calrun small{display:block;color:var(--mute)}
-.shoe{padding:10px 0;border-top:1px solid var(--line)}.shoe:first-child{border-top:0}.shoe.off{opacity:.55}
+
 .shead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.shead .num{font-size:22px}
 .sbtns{display:flex;gap:8px;margin-top:8px}
 .mapv{position:relative;height:min(62vh,480px);border-radius:16px;overflow:hidden;margin:8px 0 14px;border:1px solid var(--line);background:var(--card);touch-action:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px}
@@ -416,7 +415,6 @@ select{width:100%}input.sin{width:5.5em}
   <div id="rLapsW" class="hide"><h3>Laps &amp; intervals</h3><p class="lapsum" id="rLapSum"></p><div class="panel scroll" style="padding:6px 0"><table id="rLaps"></table></div></div>
   <div id="rSegsW" class="hide"><h3>Segments</h3><div class="panel"><ul class="list" id="rSegs"></ul></div></div>
   <div id="rMatchW" class="hide"><h3>Same route</h3><p class="sub" id="rMatchInfo"></p><div class="panel"><ul class="list" id="rMatch"></ul></div></div>
-  <div id="rShoeW" class="hide" data-off="1"><h3>Shoes</h3><div class="panel"><select id="rShoe" aria-label="Shoes for this run"></select></div></div>
   <h3>Best efforts in this run</h3>
   <div class="panel"><ul class="list" id="rEff"></ul></div>
 
@@ -442,7 +440,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600;min-height:44px;disp
   <p>Everything is processed on your phone. Add any of these:</p>
   <ol>
     <li><b>All your history:</b> on garmin.com sign in, go to Account › Data Management › Export Your Data. Garmin emails a link to a .zip. Download it and add that .zip here as is.</li>
-    <li><b>New runs, automatically:</b> if your Garmin uploads to Strava, Telos picks up new runs from Strava each time you open it.</li>
+    <li><b>New runs, automatically:</b> in the Android app, sign in to Garmin once and Telos syncs new runs for you.</li>
     <li><b>Sync script:</b> the Telos sync script signs in to Garmin Connect and downloads every run as .fit files, plus a zip of just the new ones to add here.</li>
     <li><b>Single runs:</b> any .fit, .gpx or .tcx file (Garmin Connect › activity › ⚙ › Export Original).</li>
   </ol>
@@ -953,7 +951,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const { DISTS } = Core;
 const runs = new Map();
 const S = { view: 'bests', k: 2, range: 'all', py: 'time', tread: false, shown: 60, pick: null };
-let db = null, col = null;
 
 // ---------- formatting ----------
 function fmtT(s, tenths) {
@@ -994,56 +991,9 @@ function loadLocal() {
   } catch (e) {}
 }
 
-// ---------- cloud sync (private to this viewer) ----------
-const chunkKey = r => 'y' + new Date(r.start * 1000).getUTCFullYear();
-function chunks() {
-  const g = {};
-  for (const r of runs.values()) (g[chunkKey(r)] ||= []).push(r);
-  const out = {};
-  for (const [y, arr] of Object.entries(g)) for (let i = 0; i * 300 < arr.length; i++) out[`${y}-${i}`] = arr.slice(i * 300, i * 300 + 300);
-  return out;
-}
-let syncing = Promise.resolve(), known = new Set();
-function push() {
-  if (!col) return;
-  syncing = syncing.then(async () => {
-    status('Saving…');
-    const c = chunks();
-    try {
-      for (const [id, arr] of Object.entries(c)) await col.doc(id).set({ runs: arr });
-      for (const id of known) if (!c[id] && id !== 'segments') await col.doc(id).delete();
-      known = new Set(Object.keys(c));
-      await col.doc('settings').set({ tread: S.tread, cfg: S.cfg });
-      await col.doc('segments').set({ list: SEGS });
-      status();
-    } catch (e) { status(e && e.code === 'quota_exceeded' ? 'Cloud storage full; saved on this device' : 'Saved on this device; cloud save failed'); }
-  });
-}
-async function connect() {
-  try {
-    if (!window.claude || !claude.use) return status();
-    const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
-    const uid = u && await u.id();
-    if (!d || !uid) return status();
-    db = d; col = db.collection('data/users/' + uid);
-    const timer = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000));
-    const snap = await Promise.race([col.get(), timer]);
-    let added = 0;
-    for (const doc of snap.docs) {
-      const v = doc.data();
-      if (doc.id === 'settings') { if (v && typeof v.tread === 'boolean') S.tread = v.tread; if (v && v.cfg && typeof v.cfg === 'object') { Object.assign(S.cfg, v.cfg); if (!Array.isArray(S.cfg.shoes)) S.cfg.shoes = []; } continue; }
-      if (doc.id === 'segments') { if (v && Array.isArray(v.list) && !SEGS.length) SEGS = v.list.filter(x => x && x.id && Array.isArray(x.pts)); continue; }
-      known.add(doc.id);
-      for (const r of (v && v.runs) || []) if (r && r.id && Array.isArray(r.e) && !runs.has(r.id)) { runs.set(r.id, r); added++; }
-    }
-    const remoteCount = snap.docs.reduce((n, d) => n + (((d.data() || {}).runs) || []).length, 0);
-    saveLocal(); render();
-    if (runs.size > remoteCount) push(); else status();
-  } catch (e) { col = null; status(); }
-}
 function status(msg) {
-  $('status').textContent = (S.runner && !msg ? S.runner + ' · ' : '') + (msg || (runs.size ? `${runs.size} run${runs.size === 1 ? '' : 's'} · ${window.__tAcct ? 'synced to your Telos account' : col ? 'synced to your Claude account' : 'saved on this device'}` : 'Your fastest efforts at every distance'));
-  $('syncNote').textContent = `${runs.size} runs, ${window.__tAcct ? 'kept in your Telos account so they show on every device' : col ? 'kept privately in your Claude account so they show on every device' : 'kept in this browser only'}`;
+    $('status').textContent = (S.runner && !msg ? S.runner + ' · ' : '') + (msg || (runs.size ? `${runs.size} run${runs.size === 1 ? '' : 's'} · ${window.__tAcct ? 'synced to your Telos account' : 'saved on this device'}` : 'Your fastest efforts at every distance'));
+    $('syncNote').textContent = `${runs.size} runs, ${window.__tAcct ? 'kept in your Telos account so they show on every device' : 'kept in this browser only'}`;
 }
 
 // ---------- import ----------
@@ -1071,7 +1021,7 @@ async function importFiles(files) {
   const after = bests(list());
   const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
   tick(newPB.length ? `. New PBs: ${newPB.join(', ')}` : '. Done.');
-  saveLocal(); render(); if (added) push();
+  saveLocal(); render();
 }
 
 // ---------- views ----------
@@ -1274,7 +1224,7 @@ $('yChips').addEventListener('click', e => { const b = e.target.closest('[data-y
 $('top10').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
 $('rangeChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.range = b.dataset.r; render(); } });
 $('runList').addEventListener('click', e => { const ed = e.target.closest('[data-edit]'); if (ed) { e.preventDefault(); S.openTypeMenu = true; location.hash = 'run-' + ed.dataset.edit; return; } }, true);
-$('runList').addEventListener('click', e => { const b = e.target.closest('.eye'); if (!b) return; const r = runs.get(b.dataset.id); if (!r) return; r.x = r.x ? 0 : 1; saveLocal(); render(); push(); });
+$('runList').addEventListener('click', e => { const b = e.target.closest('.eye'); if (!b) return; const r = runs.get(b.dataset.id); if (!r) return; r.x = r.x ? 0 : 1; saveLocal(); render(); });
 $('q').addEventListener('input', () => { S.shown = 60; renderRuns(); });
 $('rtFilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.rtf = b.dataset.f; S.shown = 60; renderRuns(); } });
 $('moreBtn').addEventListener('click', () => { S.shown += 100; renderRuns(); });
@@ -1285,9 +1235,9 @@ $('addBtn').addEventListener('click', openSheet);
 $('closeSheet').addEventListener('click', () => $('sheet').classList.add('hide'));
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.add('hide'); });
 $('file').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); });
-$('tread').addEventListener('change', e => { S.tread = e.target.checked; saveLocal(); render(); push(); });
+$('tread').addEventListener('change', e => { S.tread = e.target.checked; saveLocal(); render(); });
 $('clearBtn').addEventListener('click', () => $('confirmRow').classList.remove('hide'));
-$('confirmClear').addEventListener('click', () => { runs.clear(); IDB.clear(); saveLocal(); $('confirmRow').classList.add('hide'); render(); push(); });
+$('confirmClear').addEventListener('click', () => { runs.clear(); IDB.clear(); saveLocal(); $('confirmRow').classList.add('hide'); render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.add('hide'); });
 
 // ---------- Full screen for charts and maps ----------
@@ -1859,15 +1809,14 @@ themeUI();
 
 // ===================== Strava-style features =====================
 // Settings that sync with the runs: HR limits, goals, shoes. Segments are kept separately.
-S.cfg = { hrMax: null, hrRest: 55, goalW: null, goalY: null, shoes: [], pf: 'riegel' };
+S.cfg = { hrMax: null, hrRest: 55, goalW: null, goalY: null, pf: 'riegel' };
 let SEGS = [];
 function loadCfg() {
   try { Object.assign(S.cfg, JSON.parse(localStorage.getItem('pbl.cfg') || '{}')); } catch (e) {}
   try { SEGS = JSON.parse(localStorage.getItem('pbl.segs') || '[]'); } catch (e) {}
 }
-function saveCfg(cloud = true) {
+function saveCfg() {
   try { localStorage.setItem('pbl.cfg', JSON.stringify(S.cfg)); localStorage.setItem('pbl.segs', JSON.stringify(SEGS)); } catch (e) {}
-  if (cloud) push();
 }
 loadCfg();
 if (!S.cfg.pfSet) S.cfg.pf = 'telos'; // the Telos model is the default until the runner picks a formula
@@ -1938,7 +1887,7 @@ async function backfill() {
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
   }
   backfilling = false;
-  if (n) { saveLocal(); render(); push(); }
+  if (n) { saveLocal(); render(); }
   if (n && SEGS.length) rescanSegments();
 }
 
@@ -2489,41 +2438,6 @@ function renderGoals() {
 }
 for (const id of ['goalW', 'goalY']) $(id).addEventListener('change', e => { const v = Math.round(+e.target.value); S.cfg[id] = v > 0 ? v : null; saveCfg(); renderGoals(); });
 
-// ---------- Shoes ----------
-function shoeFor(r) {
-  if (r.shoe === '-') return null;
-  if (r.shoe) return S.cfg.shoes.find(s => s.id === r.shoe) || null;
-  const cand = S.cfg.shoes.filter(s => s.from <= r.start && (!s.to || s.to >= r.start)).sort((a, b) => b.from - a.from);
-  return cand[0] || null;
-}
-function shoeKm(s) { let km = s.init || 0; for (const r of runs.values()) if (!r.x && shoeFor(r) === s) km += r.dist / 1000; return km; }
-function renderShoes() {
-  const sh = S.cfg.shoes;
-  $('shoeList').innerHTML = sh.length ? [...sh].sort((a, b) => (!!a.to - !!b.to) || b.from - a.from).map(s => {
-    const km = shoeKm(s), lim = s.limit || 700, f = Math.min(1, km / lim);
-    return `<div class="shoe${s.to ? ' off' : ''}"><div class="shead"><b>${esc(s.name)}</b><span class="num">${Math.round(km)} km</span></div>
-      <div class="zbar"><i style="width:${(f * 100).toFixed(0)}%;${km >= lim ? 'background:var(--volt);box-shadow:0 0 0 1.5px var(--ink)' : ''}"></i></div>
-      <small class="muted">Since ${esc(dfmt(s.from))}${s.to ? ` · retired ${esc(dfmt(s.to))}` : ''} · ${km >= lim ? `past ${lim} km, time to think about a new pair` : `${Math.round(lim - km)} km until ${lim} km`}</small>
-      <div class="sbtns"><button class="ghost" type="button" data-act="${s.to ? 'unretire' : 'retire'}" data-id="${esc(s.id)}">${s.to ? 'Back in use' : 'Retire'}</button><button class="ghost" type="button" data-act="del" data-id="${esc(s.id)}">Delete</button></div></div>`;
-  }).join('') : '<p class="muted" style="margin:0 0 8px">Add your shoes. Runs count toward the pair you were using on that date; you can change it on any run.</p>';
-  const d = new Date(); $('shoeFrom').value ||= `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-$('shoeAdd').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('shoeName').value.trim(); if (!name) return;
-  const from = Date.parse($('shoeFrom').value + 'T00:00:00') / 1000;
-  S.cfg.shoes.push({ id: 's' + Date.now().toString(36), name: name.slice(0, 60), from: isFinite(from) ? from : Date.now() / 1000, limit: Math.round(+$('shoeLim').value) || 700, init: Math.max(0, +$('shoeInit').value || 0) });
-  $('shoeName').value = ''; $('shoeInit').value = '';
-  saveCfg(); renderShoes();
-});
-$('shoeList').addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  const s = S.cfg.shoes.find(x => x.id === b.dataset.id); if (!s) return;
-  if (b.dataset.act === 'retire') s.to = Date.now() / 1000;
-  if (b.dataset.act === 'unretire') delete s.to;
-  if (b.dataset.act === 'del') { if (b.dataset.sure) { S.cfg.shoes = S.cfg.shoes.filter(x => x !== s); for (const r of runs.values()) if (r.shoe === s.id) delete r.shoe; saveLocal(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; } }
-  saveCfg(); renderShoes();
-});
 
 // ---------- Matched runs (same route) ----------
 const mDist = (a, b) => { const dy = (a[0] - b[0]) * 111195, dx = (a[1] - b[1]) * 111195 * Math.cos(a[0] * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); };
@@ -2718,13 +2632,6 @@ function runExtras(r, det) {
   $('rEffort').innerHTML = `<div class="head"><span><b>Effort</b><small class="muted"> ${ef.est ? 'estimated from pace (no heart rate)' : 'from heart rate'}</small></span><span class="num" style="font-size:32px">${ef.v}</span></div>` +
     (z ? `<h4>Heart rate zones</h4>${zoneBars(z, ZN, zoneRangesHR())}` : '') + (r.ph ? `<h4>Pace zones</h4>${zoneBars(pz, PZN, zoneRangesPace(thresholdAt(r.start).T))}<p style="margin:6px 0 0">${infoBtn('paceRun', "How this run's pace zones are set")}</p>` : '');
   $('rEffort').classList.toggle('hide', !r.ph && !z && !ef.v);
-  // shoes
-  const sh = S.cfg.shoes;
-  $('rShoeW').classList.add('hide');
-  if (sh.length) {
-    const cur = shoeFor(r);
-    $('rShoe').innerHTML = `<option value="">Automatic (${esc(cur && !r.shoe ? cur.name : 'by date')})</option>` + sh.map(s => `<option value="${esc(s.id)}"${r.shoe === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('') + `<option value="-"${r.shoe === '-' ? ' selected' : ''}>No shoes counted</option>`;
-  }
   // matched runs
   const M = matches(r);
   $('rMatchW').classList.toggle('hide', M.length < 2);
@@ -2749,9 +2656,8 @@ $('rType').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
   const r = runs.get(S.runId); if (!r) return;
   if (b.dataset.t) r.rt = b.dataset.t; else delete r.rt;
-  saveLocal(); push(); renderRun();
+  saveLocal(); renderRun();
 });
-$('rShoe').addEventListener('change', e => { const r = runs.get(S.runId); if (!r) return; if (e.target.value) r.shoe = e.target.value; else delete r.shoe; saveLocal(); push(); });
 $('rMatch').addEventListener('click', e => { const li = e.target.closest('[data-id]'); if (li && li.dataset.id !== S.runId) location.hash = 'run-' + li.dataset.id; });
 $('rSegs').addEventListener('click', e => { const li = e.target.closest('[data-seg]'); if (li) { S.rt = 'seg'; S.segOpen = li.dataset.seg; location.hash = 'routes'; } });
 
@@ -2895,7 +2801,7 @@ async function restoreBackup(file) {
   }
   if (Array.isArray(j.segs)) { const have = new Set(SEGS.map(x => x.id || x.name)); for (const sg of j.segs) if (!have.has(sg.id || sg.name)) SEGS.push(sg); }
   if (typeof j.tread === 'boolean' && !S.tread) S.tread = j.tread;
-  TRACKS = null; saveLocal(); saveCfg(); render(); push(); renderBackup();
+  TRACKS = null; saveLocal(); saveCfg(); render(); renderBackup();
   bkMsg(`Restored: ${added} new runs added, ${merged} existing runs updated with your labels and notes.`);
 }
 $('bkBtn').addEventListener('click', makeBackup);
@@ -3535,7 +3441,7 @@ async function nNames() {
     }
     const sh = Object.entries(shifts).map(([h, c]) => `${c} by ${h > 0 ? '+' : ''}${h} h`).join(', ');
     nameStats = `Names from Garmin: ${total}, matched to runs here: ${matched}.${fixed ? ` Start times corrected: ${sh}.` : ''}`;
-    if (changed) { saveLocal(); saveCfg(false); render(); push(); }
+    if (changed) { saveLocal(); saveCfg(); render(); }
     return changed;
   } finally { naming = false; }
 }
@@ -3562,138 +3468,12 @@ function initNative() {
 function resyncAll() { if (TA && TA.resync) TA.resync(); }
 function refreshNames() { if (TA && TA.refreshNames) { TA.refreshNames(); syncMsg('Reading run names from Garmin…', 'Syncing…'); } }
 function syncClick() {
-  if (!TA) return stravaSync();
+  if (!TA) return typeof cloudSync === 'function' ? cloudSync() : undefined;
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
 
-// ---------- Strava sync (through the viewer's own Strava connector in Claude) ----------
-const SV = 'Strava';
-let mcp = null, schemas = {}, syncBusy = false, lastSync = 0;
-function syncMsg(t, btn) { $('syncT').textContent = t; $('syncBtn').textContent = btn || 'Sync now'; }
-function arrIn(p) {
-  if (Array.isArray(p)) return p;
-  if (p && typeof p === 'object') {
-    for (const k of ['activities', 'items', 'data', 'results']) if (Array.isArray(p[k])) return p[k];
-    for (const v of Object.values(p)) if (Array.isArray(v)) return v;
-  }
-  return [];
-}
-const propsOf = n => (schemas[n] && schemas[n].inputSchema && schemas[n].inputSchema.properties) || {};
-const findKey = (pr, re) => Object.keys(pr).find(k => re.test(k));
-function listInput(after, page) {
-  const pr = propsOf('list_activities'), inp = {};
-  const ka = findKey(pr, /after/i); if (ka && after) inp[ka] = pr[ka].type === 'string' ? new Date(after * 1000).toISOString() : Math.floor(after);
-  const kp = findKey(pr, /per_?page|limit|count/i); if (kp) inp[kp] = Math.min(50, pr[kp].maximum || 50);
-  const kg = findKey(pr, /^page$/i); if (kg) inp[kg] = page;
-  return inp;
-}
-function streamInput(id) {
-  const pr = propsOf('get_activity_streams'), inp = {};
-  const ki = findKey(pr, /activity_?id/i) || findKey(pr, /^id$/i) || 'activity_id';
-  inp[ki] = pr[ki] && pr[ki].type === 'string' ? String(id) : Number(id);
-  const kk = findKey(pr, /keys|types|streams?$/i);
-  const keys = ['time', 'distance', 'latlng', 'heartrate', 'altitude', 'cadence'];
-  if (kk) inp[kk] = pr[kk].type === 'array' ? keys : keys.join(',');
-  const kb = findKey(pr, /key_?by_?type/i); if (kb) inp[kb] = true;
-  return inp;
-}
-function getStream(p, name, depth = 0) {
-  if (!p || depth > 3) return null;
-  if (Array.isArray(p)) { const s = p.find(x => x && (x.type === name || x.key === name || x.name === name)); return s && Array.isArray(s.data) ? s.data : null; }
-  if (typeof p !== 'object') return null;
-  const v = p[name];
-  if (Array.isArray(v)) return v;
-  if (v && Array.isArray(v.data)) return v.data;
-  for (const k of ['streams', 'data', 'result']) if (p[k] && typeof p[k] === 'object') { const r = getStream(p[k], name, depth + 1); if (r) return r; }
-  return null;
-}
-const aStart = a => { const t = Date.parse(a.start_date || a.start_date_local || a.startDate || a.start_time || ''); return isFinite(t) ? t / 1000 : null; };
-const aType = a => String(a.sport_type || a.type || a.activity_type || '');
-const aId = a => a.id ?? a.activity_id ?? a.activityId;
-
-async function stravaSync() {
-  if (!mcp || syncBusy) return;
-  syncBusy = true; $('syncBtn').disabled = true;
-  const before = bests(list());
-  let added = 0, failed = 0, lastErr = null;
-  try {
-    syncMsg('Checking Strava…');
-    if (!schemas.list_activities) {
-      await mcp.callTool(SV, 'list_activities', {}); // first call asks you to allow Strava for Telos
-      for (const t of ['list_activities', 'get_activity_streams']) { try { schemas[t] = await mcp.describeTool(SV, t); } catch (e) {} }
-    }
-    let latest = 0; for (const r of runs.values()) if (r.start > latest) latest = r.start;
-    const after = latest ? latest - 3 * 86400 : Date.now() / 1000 - 60 * 86400;
-    const canAfter = !!findKey(propsOf('list_activities'), /after/i), canPage = !!findKey(propsOf('list_activities'), /^page$/i);
-    const queue = [];
-    for (let page = 1; page <= 10; page++) {
-      const res = await mcp.callTool(SV, 'list_activities', listInput(after, page), { cache: false });
-      const acts = arrIn(res.payload);
-      for (const a of acts) {
-        const st = aStart(a);
-        if (!st || st <= after || !/run/i.test(aType(a)) || aId(a) == null) continue;
-        if (!runs.has(Math.round(st / 60).toString(36))) queue.push(a);
-      }
-      if (!canAfter || !canPage || acts.length < 30) break;
-    }
-    queue.sort((x, y) => aStart(x) - aStart(y));
-    const todo = queue.slice(0, 30);
-    for (let i = 0; i < todo.length; i++) {
-      const a = todo[i], st = aStart(a);
-      syncMsg(`Syncing run ${i + 1} of ${todo.length}…`);
-      try {
-        const res = await mcp.callTool(SV, 'get_activity_streams', streamInput(aId(a)));
-        const tm = getStream(res.payload, 'time'), ds = getStream(res.payload, 'distance');
-        if (!tm || !ds) { failed++; lastErr = 'no time/distance streams'; continue; }
-        const ll = getStream(res.payload, 'latlng'), hr = getStream(res.payload, 'heartrate'), al = getStream(res.payload, 'altitude'), ca = getStream(res.payload, 'cadence');
-        const records = tm.map((t, j) => ({
-          t: st + Number(t), d: ds[j] == null ? null : Number(ds[j]),
-          lat: ll && ll[j] ? Number(ll[j][0]) : null, lon: ll && ll[j] ? Number(ll[j][1]) : null,
-          hr: hr && hr[j] ? Number(hr[j]) : null, alt: al && al[j] != null ? Number(al[j]) : null, cad: ca && ca[j] ? Number(ca[j]) * 2 : null,
-        }));
-        const r = Core.summarize({ records, start: st, name: a.name || null, src: 'strava', tread: !!a.trainer || /virtual|treadmill/i.test(aType(a)), sess: { tm: a.moving_time || null, cal: a.calories || null, hr: a.average_heartrate ? Math.round(a.average_heartrate) : null, mhr: a.max_heartrate || null, asc: a.total_elevation_gain != null ? Math.round(a.total_elevation_gain) : null } }, null);
-        if (!r.skip) { r.src = 'strava'; if (addRun(r)) added++; }
-      } catch (e) { failed++; lastErr = (e && (e.code + ': ' + (e.message || ''))) || 'error'; }
-    }
-    lastSync = Date.now();
-    try { localStorage.setItem('pbl.lastSync', String(lastSync)); } catch (e) {}
-    if (added) { saveLocal(); render(); push(); }
-    const after2 = bests(list());
-    const newPB = DISTS.filter((_, k) => after2[k] && (!before[k] || after2[k].e[k] < before[k].e[k])).map(d => d.label);
-    let msg = added ? `Strava: ${added} new run${added > 1 ? 's' : ''} added` : 'Strava: up to date';
-    if (newPB.length) msg += ` · New PB: ${newPB.join(', ')}`;
-    if (queue.length > todo.length) msg += ` · ${queue.length - todo.length} more, tap Sync again`;
-    if (failed) msg += ` · ${failed} couldn't be read (${String(lastErr).slice(0, 80)})`;
-    if (failed && !added) msg += ` · Strava tool expects: ${Object.keys(propsOf('get_activity_streams')).join(', ') || 'unknown'}`;
-    syncMsg(msg);
-  } catch (e) {
-    const c = e && e.code;
-    const m = {
-      server_not_connected: "Strava isn't connected to your Claude account. Add it in claude.ai › Settings › Connectors.",
-      needs_reauth: 'Strava needs reconnecting in claude.ai › Settings › Connectors.',
-      not_in_manifest: 'Strava is turned off for Telos. Tap Sync now to allow it.',
-      approval_required: 'Telos needs your OK to read Strava. Tap Sync now and allow it.',
-      selection_required: 'You have more than one Strava connection. Pick one when Claude asks, then tap Sync now.',
-      server_unavailable: "Strava isn't answering right now. Try again in a minute.",
-      tool_error: 'Strava returned an error: ' + String((e && e.message) || '').slice(0, 160),
-    }[c];
-    syncMsg(m || `Sync failed (${c || 'error'}): ${String((e && e.message) || '').slice(0, 120)}`, 'Try again');
-  } finally { syncBusy = false; $('syncBtn').disabled = false; }
-}
-async function initStrava() {
-  try { mcp = window.claude && claude.use ? await claude.use('mcp') : null; } catch (e) { mcp = null; }
-  if (!mcp) return;
-  $('syncBar').classList.remove('hide');
-  try { lastSync = Number(localStorage.getItem('pbl.lastSync')) || 0; } catch (e) {}
-  stravaSync();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 15 * 60 * 1000) stravaSync(); });
-}
-$('syncBtn').addEventListener('click', () => syncClick());
-$('garminOut').addEventListener('click', () => { if (TA) { TA.logout(); nRefresh(); } });
-$('namesBtn').addEventListener('click', () => { refreshNames(); $('sheet').classList.add('hide'); });
-
-const WEB_BUILD = '2026-12-06 09:48';
+const WEB_BUILD = '2026-12-06 10:16';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
@@ -3702,7 +3482,7 @@ const WEB_BUILD = '2026-12-06 09:48';
 }
 loadLocal();
 try { route(); } catch (e) { console.error(e); }
-connect().finally(() => { if (!initNative()) initStrava(); backfill(); });
+initNative(); backfill();
 }
 </script>
 <style id="v2">
