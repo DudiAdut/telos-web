@@ -613,6 +613,13 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 }
 @media (prefers-reduced-motion:reduce){.bt:active,.chip:active,.press:active,.tabs a:active,.hchip:active{transform:none}}
 
+/* update banner (Android app) */
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:20px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;font-weight:600;animation:rise .35s var(--ease-out) both}
+.updbar span{flex:1}
+.updbar button{min-height:40px;padding:0 16px;border:0;border-radius:14px;background:var(--track);color:#0D0E11;font:800 14px "Inter Tight",sans-serif}
+.updbar button.x{background:transparent;color:var(--bg);padding:0 10px;font-size:20px}
+@media (min-width:600px){.updbar{left:auto;right:24px;bottom:24px;max-width:420px}}
+
 </style>
 </head>
 <body>
@@ -4016,6 +4023,9 @@ window.telosNative = {
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
   async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
   refresh(err) { nRefresh(err); },
+  // Over-the-air updates (WebUpdate.kt): new screens downloaded, or a newer app version to install.
+  updates(u) { updBar(u); },
+  updMsg(m) { updBar(null, m); },
   async resume() {
     if (!TA) return;
     const n = await nImport();
@@ -4025,10 +4035,26 @@ window.telosNative = {
     else if (!n) nRefresh();
   },
 };
+function updBar(u, msg) {
+  let el = $('updBar');
+  if (!el) { el = document.createElement('div'); el.id = 'updBar'; el.className = 'updbar hide'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  if (msg != null) { if (!msg) { el.classList.add('hide'); return; } el.innerHTML = `<span>${esc(msg)}</span>`; el.classList.remove('hide'); return; }
+  if (u && u.webReady) el.innerHTML = '<span>Telos has been updated.</span><button type="button" data-u="reload">Reload</button>';
+  else if (u && u.apk) el.innerHTML = `<span>Telos ${esc(u.apk)} is available.</span><button type="button" data-u="install">Install</button><button type="button" class="x" data-u="later" aria-label="Later">×</button>`;
+  else { el.classList.add('hide'); return; }
+  el.classList.remove('hide');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#updBar [data-u]'); if (!b || !TA) return;
+  if (b.dataset.u === 'reload') TA.reload();
+  else if (b.dataset.u === 'install') TA.installUpdate();
+  else $('updBar').classList.add('hide');
+});
 function initNative() {
   if (!TA) return false;
   $('syncBar').classList.remove('hide');
   nRefresh();
+  try { if (TA.updates) updBar(JSON.parse(TA.updates())); } catch (e) {}
   return true;
 }
 function resyncAll() { if (TA && TA.resync) TA.resync(); }
@@ -4038,7 +4064,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 15:37';
+const WEB_BUILD = '2026-12-06 17:13';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
