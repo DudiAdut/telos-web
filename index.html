@@ -3746,9 +3746,13 @@ async function cloudSync() {
     // 3) push local runs that are new or edited (with route detail the first time)
     const todo = [...runs.values()].filter(r => sg[r.id] !== sig(r));
     const gone = Object.keys(sg).filter(id => !runs.has(id));
-    const up = (rows) => sbFetch('/rest/v1/runs?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
-    for (let i = 0; i < todo.length; i += 10) {
-      const batch = todo.slice(i, i + 10), now = new Date().toISOString(), fresh = [], edits = [];
+    // Upload a batch; if the server refuses it as too big (or hiccups), split it in half and try again, down to one run.
+    const up = async rows => {
+      try { await sbFetch('/rest/v1/runs?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) }); }
+      catch (e) { if (rows.length > 1 && (e.status === 413 || e.status >= 500 || /too large|payload|timeout/i.test(e.message))) { const h = rows.length >> 1; await up(rows.slice(0, h)); await up(rows.slice(h)); } else throw e; }
+    };
+    for (let i = 0; i < todo.length; i += 5) {
+      const batch = todo.slice(i, i + 5), now = new Date().toISOString(), fresh = [], edits = [];
       for (const r of batch) {
         if (r.id in sg) edits.push({ id: r.id, data: r, deleted: false, updated_at: now }); // route already stored: summary only
         else fresh.push({ id: r.id, data: r, det: r.dt ? await IDB.get(r.id) : null, deleted: false, updated_at: now });
@@ -3757,7 +3761,7 @@ async function cloudSync() {
       if (edits.length) await up(edits);
       for (const r of batch) sg[r.id] = sig(r);
       ls.set(SBK.sig, sg);
-      if (todo.length > 10) { cloudMsg = `Uploading runs ${Math.min(i + 10, todo.length)} of ${todo.length}…`; renderAccount(); }
+      if (todo.length > 5) { cloudMsg = `Uploading runs ${Math.min(i + 5, todo.length)} of ${todo.length}…`; renderAccount(); }
     }
     for (let i = 0; i < gone.length; i += 50) {
       const ids = gone.slice(i, i + 50);
@@ -3864,6 +3868,8 @@ $('accPw').addEventListener('click', () => { $('setSheet').classList.add('hide')
 window.addEventListener('online', () => cloudSoon(500));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cloudSoon(1500); });
 renderAccount();
+// Opening Telos while signed in syncs right away (before 2.3.1 it waited for a save or a tab switch).
+if (sess && CLOUD_OK) READY.then(() => cloudSoon(600));
 if (CLOUD_OK) { if (sess) cloudSoon(800); else if (!ls.get(SBK.skip, 0)) openAuth('start'); }
 
 // ---------- Links from Supabase emails (password reset) land on the website with tokens in the address ----------
@@ -4032,7 +4038,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 14:49';
+const WEB_BUILD = '2026-12-06 15:37';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
