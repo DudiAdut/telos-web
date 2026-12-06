@@ -782,6 +782,7 @@ const DISTS = [
 // Slightly under world records (seconds): anything faster is a GPS glitch or not running.
 const FLOOR = [42, 128, 740, 1550, 2430, 3400, 5150, 7150];
 const FIT_EPOCH = 631065600; // 1989-12-31T00:00:00Z in unix seconds
+const HARD_SPEED = 25; // m/s in a single second: never real
 const MAX_SPEED = 11; // m/s; faster jumps between samples are treated as GPS/sensor glitches
 
 // ---------- FIT ----------
@@ -934,7 +935,7 @@ function buildStream(recs) {
   const withD = recs.filter(r => r.d != null).length;
   const useD = withD > recs.length * 0.8;
   const T = [], D = [], R = [];
-  let cum = 0, prev = null, prevLL = null;
+  let cum = 0, prev = null, prevLL = null, w = 0;
   for (const r of recs) {
     let step = 0;
     if (useD) {
@@ -949,7 +950,11 @@ function buildStream(recs) {
       const dt = r.t - prev.t;
       if (dt <= 0) { prev = r; continue; }
       if (step < 0) step = 0;
-      if (step / dt > MAX_SPEED) step = 0; // glitch / jump: don't credit the distance
+      // A watch can freeze its distance for a few seconds (bridge, trees) and then credit the missing metres in a burst, so one second
+      // can look like 12 m/s. Judge the speed over the last 10 s instead: a catch-up passes, a real GPS jump does not.
+      while (T[w + 1] !== undefined && T[w + 1] < r.t - 10) w++;
+      const wt = r.t - T[w];
+      if (step / dt > HARD_SPEED || (wt >= 3 && (cum + step - D[w]) / wt > MAX_SPEED)) step = 0; // glitch / jump: don't credit the distance
       cum += step;
     }
     T.push(r.t); D.push(cum); R.push(r);
@@ -3804,7 +3809,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 11:47';
+const WEB_BUILD = '2026-12-06 11:52';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
