@@ -620,6 +620,10 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 .updbar button.x{background:transparent;color:var(--bg);padding:0 10px;font-size:20px}
 @media (min-width:600px){.updbar{left:auto;right:24px;bottom:24px;max-width:420px}}
 
+/* 2.4.1: nothing hides under the full-screen button; header line may wrap (large system text) */
+.panel.fsable>:first-child{margin-right:48px}
+@media (max-width:599px){.top h1 small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+
 </style>
 </head>
 <body>
@@ -1592,7 +1596,7 @@ function draw() {
   const dots = pts.map((r, i) => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="4.5" fill="var(--track)" stroke="var(--card)" stroke-width="2" opacity=".8"/>`).join('');
   const podIds = podium(list(), k).map(r => r.id);
   const pbd0 = pbs.filter(r => !podIds.includes(r.id));
-  const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) ? medalDisc(X(r.start), Y(pv(r)), i) : '').join('');
+  const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) && r.start >= x0 && r.start <= x1 ? medalDisc(Math.min(Math.max(X(r.start), L + 15), W - R - 15), Math.min(Math.max(Y(pv(r)), T + 15), H - Bt - 15), i) : '').join('');
   const pbd = pbd0.map(r => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="6" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`).join('') + medD;
   const sel = S.pick && pts.includes(S.pick) ? `<circle cx="${X(S.pick.start)}" cy="${Y(pv(S.pick))}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '';
   svg.innerHTML = g + CH.clip('zc', L, R, W, T - 8, H - T - Bt + 16) + dots + (S.showPB !== false ? `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '') + pbd + trend + sel + `</g>` +
@@ -4064,7 +4068,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 17:13';
+const WEB_BUILD = '2026-12-07 00:02';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
