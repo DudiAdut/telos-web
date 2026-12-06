@@ -1690,11 +1690,12 @@ const tSvg = $('tChart');
 function drawTrain() {
   const W = tSvg.clientWidth, H = tSvg.clientHeight, bs = S.tB || [], m = TM[S.tm];
   if (!W || !H || !bs.length) return;
-  const L = 46, R = 8, T = 16, B = 28, n = bs.length, cw = (W - L - R) / n;
+  const L = 46, R = 8, T = 16, B = 28, n = bs.length;
+  const [za, zb] = zdom('tr', 0, n, S.tm + '|' + S.tr + '|' + n), cw = (W - L - R) / (zb - za), bx = i => L + cw * (i - za);
   const vals = bs.map(g => g.n ? m.val(g) : (S.tm === 'pace' ? null : 0));
   let g = '';
-  const every = Math.max(1, Math.ceil(n / (W < 520 ? 5 : 10)));
-  bs.forEach((b, i) => { if ((n - 1 - i) % every === 0) g += `<text x="${L + cw * (i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(b.lab)}</text>`; });
+  const every = Math.max(1, Math.ceil((zb - za) / (W < 520 ? 5 : 10)));
+  bs.forEach((b, i) => { if ((n - 1 - i) % every === 0 && bx(i + .5) >= L && bx(i + .5) <= W - R) g += `<text x="${bx(i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(b.lab)}</text>`; });
   if (S.tm === 'pace') {
     const vs = vals.filter(v => v != null);
     if (!vs.length) return noData(tSvg, W, H, 'No runs in this period');
@@ -1702,31 +1703,36 @@ function drawTrain() {
     const Y = v => T + (v - y0) / (y1 - y0) * (H - T - B);
     const st = niceStep((y1 - y0) / 4);
     for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${m.tick(v)}</text>`;
+    g += `<clipPath id="zt"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zt)">`;
     let path = '', pen = false;
-    vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + (L + cw * (i + .5)) + ',' + Y(v); pen = true; });
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + (bx(i + .5)) + ',' + Y(v); pen = true; });
     g += `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2"/>`;
-    vals.forEach((v, i) => { if (v != null) g += `<circle cx="${L + cw * (i + .5)}" cy="${Y(v)}" r="${i === S.tSel ? 7 : 4.5}" fill="${i === S.tSel ? 'var(--volt)' : 'var(--track)'}" stroke="${i === S.tSel ? 'var(--ink)' : 'var(--card)'}" stroke-width="2"/>`; });
+    vals.forEach((v, i) => { if (v != null) g += `<circle cx="${bx(i + .5)}" cy="${Y(v)}" r="${i === S.tSel ? 7 : 4.5}" fill="${i === S.tSel ? 'var(--volt)' : 'var(--track)'}" stroke="${i === S.tSel ? 'var(--ink)' : 'var(--card)'}" stroke-width="2"/>`; });
+    g += '</g>';
     g += `<text x="${L}" y="${T - 4}" font-size="12" fill="var(--mute)">faster ↑</text>`;
   } else {
     const top = niceMax(Math.max(...vals, 0) * 1.05 || 1);
     const Y = v => H - B - v / top * (H - T - B);
     for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${m.tick(v)}</text>`; }
+    g += `<clipPath id="zt"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zt)">`;
     const bw = Math.max(2, cw - Math.max(2, cw * .22));
     vals.forEach((v, i) => {
       if (!v) return;
-      const x = L + cw * i + (cw - bw) / 2, y = Y(v), base = Y(0), r = Math.min(4, bw / 2, base - y);
+      const x = bx(i) + (cw - bw) / 2, y = Y(v), base = Y(0), r = Math.min(4, bw / 2, base - y);
       g += `<path d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z" fill="${i === S.tSel ? 'var(--ink)' : 'var(--track)'}"/>`;
     });
+    g += '</g>';
     const sv = vals[S.tSel];
-    if (sv) g += `<text x="${Math.min(W - R - 4, Math.max(L + 4, L + cw * (S.tSel + .5)))}" y="${Y(sv) - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(m.fmt(sv))}</text>`;
+    if (sv) g += `<text x="${Math.min(W - R - 4, Math.max(L + 4, bx(S.tSel + .5)))}" y="${Y(sv) - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(m.fmt(sv))}</text>`;
   }
   tSvg.innerHTML = g;
-  S.tGeo = { L, cw };
+  S.tGeo = { L, cw, za };
 }
+zoomable(tSvg, 'tr', drawTrain, 46, 8);
 tSvg.addEventListener('click', ev => {
   if (!S.tGeo) return;
   const x = ev.clientX - tSvg.getBoundingClientRect().left;
-  const i = Math.floor((x - S.tGeo.L) / S.tGeo.cw);
+  const i = Math.floor(S.tGeo.za + (x - S.tGeo.L) / S.tGeo.cw);
   if (i >= 0 && i < S.tB.length) { S.tSel = i; tPickInfo(); drawTrain(); }
 });
 $('tMetric').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.tm = b.dataset.m; renderTrain(); } });
@@ -1761,33 +1767,37 @@ function drawYTD() {
   $('yLegend').innerHTML = ser.map(s => `<span><i class="l" style="background:${s.col[0]};opacity:${s.col[1]};height:${s.col[2]}px"></i>${s.y}</span>`).join('');
   const L = 46, R = 44, T = 12, B = 28;
   const top = niceMax(Math.max(...ser.map(s => s.total), 1) * 1.05);
-  const X = d => L + d / 366 * (W - L - R), Y = v => H - B - v / top * (H - T - B);
+  const [za, zb] = zdom('ytd', 0, 366, 'ytd');
+  const X = d => L + (d - za) / (zb - za) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v).toLocaleString()}</text>`; }
-  const months = W < 520 ? [0, 3, 6, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  for (const mI of months) { const d = (+new Date(2001, mI, 1) - +new Date(2001, 0, 1)) / 864e5; g += `<text x="${X(d)}" y="${H - 8}" font-size="12" fill="var(--mute)">${esc(new Date(2001, mI, 1).toLocaleDateString(undefined, { month: 'short' }))}</text>`; }
+  const months = (W < 520 && zb - za > 200) ? [0, 3, 6, 9] : (W < 520 && zb - za > 100) ? [0, 2, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  for (const mI of months) { const d = (+new Date(2001, mI, 1) - +new Date(2001, 0, 1)) / 864e5; if (X(d) >= L - 2 && X(d) <= W - R) g += `<text x=\"${X(d)}\" y="${H - 8}" font-size="12" fill="var(--mute)">${esc(new Date(2001, mI, 1).toLocaleDateString(undefined, { month: 'short' }))}</text>`; }
   const ends = [];
+  g += `<clipPath id="zy"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zy)">`;
   for (const s of [...ser].reverse()) {
     g += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${s.col[0]}" stroke-opacity="${s.col[1]}" stroke-width="${s.col[2]}" stroke-linejoin="round"/>`;
     const last = s.pts[s.pts.length - 1];
     ends.push({ s, x: X(last[0]), y: Y(last[1]) });
   }
+  g += '</g>';
   ends.sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
   for (const e of ends) g += `<text x="${W - R + 6}" y="${e.y + 4}" font-size="12" fill="var(--ink)">${e.s.y}</text>`;
   if (S.ySel != null) g += `<line x1="${X(S.ySel)}" x2="${X(S.ySel)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
   ySvg.innerHTML = g;
-  S.yX = { L, W: W - L - R };
+  S.yX = { L, W: W - L - R, za, zb };
 }
 ySvg.addEventListener('click', ev => {
   if (!S.yX || !S.yser) return;
   const x = ev.clientX - ySvg.getBoundingClientRect().left;
-  const day = Math.max(0, Math.min(365, (x - S.yX.L) / S.yX.W * 366));
+  const day = Math.max(0, Math.min(365, S.yX.za + (x - S.yX.L) / S.yX.W * (S.yX.zb - S.yX.za)));
   S.ySel = day;
   const date = new Date(2001, 0, 1 + Math.floor(day)).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   $('yPick').innerHTML = `<b>By ${esc(date)}</b><br><span class="muted">${S.yser.map(s => `${s.y}: ${Math.round(cumAt(s, day)).toLocaleString()} km`).join(' · ')}</span>`;
   drawYTD();
 });
+zoomable(ySvg, 'ytd', drawYTD, 46, 44);
 const trainRO = new ResizeObserver(() => { if (S.view === 'train') { drawTrain(); drawYTD(); } });
 trainRO.observe(tSvg); trainRO.observe(ySvg);
 
@@ -2579,26 +2589,29 @@ function drawFitness() {
   if (ser.length < 2) { noData(fSvg, W, H, 'Not enough runs yet'); formSvg.innerHTML = ''; return; }
   const L = 40, R = 10, T = 10, B = 26;
   const top = niceMax(Math.max(...ser.map(s => Math.max(s.ctl, s.atl))) * 1.05);
-  const X = i => L + i / (ser.length - 1) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
+  const [za, zb] = zdom('fit', 0, ser.length - 1, S.fr + '|' + ser.length);
+  const X = i => L + (i - za) / (zb - za) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`; }
   const months = []; let lastM = -1;
   ser.forEach((s, i) => { const dt = new Date(s.day * DAY * 1000); const m = dt.getFullYear() * 12 + dt.getMonth(); if (m !== lastM) { months.push([i, dt]); lastM = m; } });
-  const every = Math.max(1, Math.ceil(months.length / (W < 520 ? 4 : 8)));
-  months.forEach(([i, dt], j) => { if (j % every === 0 && i > 0) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(dt.toLocaleDateString(undefined, { month: 'short' }) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : ''))}</text>`; });
+  const every = Math.max(1, Math.ceil(months.filter(([i]) => i >= za && i <= zb).length / (W < 520 ? 4 : 8)));
+  months.forEach(([i, dt], j) => { if (j % every === 0 && i > 0 && X(i) >= L && X(i) <= W - R) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(dt.toLocaleDateString(undefined, { month: 'short' }) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : ''))}</text>`; });
   const line = key => ser.map((s, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(s[key]).toFixed(1)).join('');
+  g += `<clipPath id="zf"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#zf)">`;
   g += `<path d="${line('ctl')}L${X(ser.length - 1)},${H - B}L${X(0)},${H - B}Z" fill="var(--track)" opacity=".12"/><path d="${line('ctl')}" fill="none" stroke="var(--track)" stroke-width="2.5"/><path d="${line('atl')}" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/>`;
   if (S.fSel != null && ser[S.fSel]) g += `<line x1="${X(S.fSel)}" x2="${X(S.fSel)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  g += '</g>';
   fSvg.innerHTML = g;
   // form: separate chart, same days, zero line
   const FW = formSvg.clientWidth, FH = formSvg.clientHeight;
   const fm = Math.max(10, ...ser.map(s => Math.abs(s.form)));
   const FY = v => FH / 2 - v / fm * (FH / 2 - 10);
   let f = `<line x1="${L}" x2="${FW - R}" y1="${FY(0)}" y2="${FY(0)}" stroke="var(--line)"/><text x="${L - 6}" y="${FY(0) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">0</text><text x="${L}" y="12" font-size="12" fill="var(--mute)">Form: fresh ↑ · tired ↓</text>`;
-  const fx = i => L + i / (ser.length - 1) * (FW - L - R);
+  const fx = i => L + (i - za) / (zb - za) * (FW - L - R);
   f += `<path d="M${fx(0)},${FY(0)}${ser.map((s, i) => 'L' + fx(i).toFixed(1) + ',' + FY(s.form).toFixed(1)).join('')}L${fx(ser.length - 1)},${FY(0)}Z" fill="var(--volt)" opacity=".55" stroke="var(--ink)" stroke-width="1"/>`;
-  formSvg.innerHTML = f;
-  S.fGeo = { L, W: W - L - R, ser };
+  formSvg.innerHTML = f.replace(/(<path d="M[^>]*>)/, `<clipPath id="zf2"><rect x="${L}" y="0" width="${FW - L - R}" height="${FH}"/></clipPath><g clip-path="url(#zf2)">$1</g>`);
+  S.fGeo = { L, W: W - L - R, ser, za, zb };
 }
 function fPick(i) {
   const s = S.fGeo && S.fGeo.ser[i]; if (!s) return;
@@ -2606,7 +2619,8 @@ function fPick(i) {
   $('fPick').innerHTML = `<b>${esc(new Date(s.day * DAY * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</b><br><span class="muted">Fitness ${Math.round(s.ctl)} · Fatigue ${Math.round(s.atl)} · Form ${Math.round(s.form)}${s.load ? ` · that day's effort ${Math.round(s.load)}` : ''}</span>`;
   drawFitness();
 }
-fSvg.addEventListener('click', ev => { if (!S.fGeo) return; const x = ev.clientX - fSvg.getBoundingClientRect().left; fPick(Math.round(Math.max(0, Math.min(1, (x - S.fGeo.L) / S.fGeo.W)) * (S.fGeo.ser.length - 1))); });
+fSvg.addEventListener('click', ev => { if (!S.fGeo) return; const x = ev.clientX - fSvg.getBoundingClientRect().left; fPick(Math.round(S.fGeo.za + Math.max(0, Math.min(1, (x - S.fGeo.L) / S.fGeo.W)) * (S.fGeo.zb - S.fGeo.za))); });
+zoomable(fSvg, 'fit', drawFitness, 40, 10);
 $('fRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.fr = b.dataset.r; S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); } });
 function renderFitness() {
   $('fRange').innerHTML = [['3m', '3 months'], ['6m', '6 months'], ['1y', '12 months'], ['all', 'All']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.fr}">${l}</button>`).join('');
@@ -2656,21 +2670,25 @@ function zoneBars(z, names, ranges) {
 }
 function drawEffort() {
   const W = eSvg.clientWidth, H = eSvg.clientHeight, wk = S.eW || []; if (!W || !H || !wk.length) return;
-  const L = 40, R = 8, T = 10, B = 26, n = wk.length, cw = (W - L - R) / n;
+  const L = 40, R = 8, T = 10, B = 26, n = wk.length;
+  const [za, zb] = zdom('ef', 0, n, S.zk + '|' + n), cw = (W - L - R) / (zb - za), bx = i => L + cw * (i - za);
   const top = niceMax(Math.max(...wk.map(b => b.e), S.eBand[1], 1) * 1.05);
   const Y = v => H - B - v / top * (H - T - B);
   let g = '';
   for (let k = 0; k <= 4; k += 2) { const v = top * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`; }
-  if (S.eBand[1]) g += `<rect x="${L + cw * (n - 1)}" width="${cw}" y="${Y(S.eBand[1])}" height="${Y(S.eBand[0]) - Y(S.eBand[1])}" fill="var(--volt)" opacity=".45"/>`;
+  g += `<clipPath id="ze"><rect x="${L}" y="0" width="${W - L - R}" height="${H}"/></clipPath><g clip-path="url(#ze)">`;
+  if (S.eBand[1]) g += `<rect x="${bx(n - 1)}" width="${cw}" y="${Y(S.eBand[1])}" height="${Y(S.eBand[0]) - Y(S.eBand[1])}" fill="var(--volt)" opacity=".45"/>`;
   const bw = Math.max(2, cw * 0.7);
   wk.forEach((b, i) => {
     if (!b.e) return;
-    const x = L + cw * i + (cw - bw) / 2, y = Y(b.e), base = Y(0), r = Math.min(4, bw / 2, base - y);
+    const x = bx(i) + (cw - bw) / 2, y = Y(b.e), base = Y(0), r = Math.min(4, bw / 2, base - y);
     g += `<path d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z" fill="${i === n - 1 ? 'var(--ink)' : 'var(--track)'}"/>`;
   });
-  [0, Math.floor(n / 2), n - 1].forEach(i => g += `<text x="${L + cw * (i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(i === n - 1 ? 'This week' : wk[i].lab)}</text>`);
+  g += '</g>';
+  [0, Math.floor(n / 2), n - 1].filter(i => bx(i + .5) >= L && bx(i + .5) <= W - R).forEach(i => g += `<text x="${bx(i + .5)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(i === n - 1 ? 'This week' : wk[i].lab)}</text>`);
   eSvg.innerHTML = g;
 }
+zoomable(eSvg, 'ef', drawEffort, 40, 8);
 $('zKind').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) { S.zk = b.dataset.z; renderEffort(); } });
 
 // ---------- Calendar ----------
@@ -3774,7 +3792,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 10:30';
+const WEB_BUILD = '2026-12-06 10:34';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
