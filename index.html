@@ -384,7 +384,7 @@ button.bt:active{background:var(--card2)}
   #addBtn{left:calc(20px + 128px)}
   .tabs{position:fixed;left:0;right:auto;top:118px;bottom:auto;width:var(--sb);max-width:none;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:0 14px;z-index:6;box-sizing:border-box;transform:none}
   .tabs a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px;font-weight:600;color:var(--mute)}
-  .tabs a:hover{background:var(--card);color:var(--ink)}
+  @media (hover:hover){.tabs a:hover{background:var(--card);color:var(--ink)}}
   .tabs a[aria-current=page]{background:var(--card);color:var(--ink)}
   .tabs a[aria-current=page] span::after{display:none}
   .tabs a[aria-current=page] svg{color:var(--track)}
@@ -417,10 +417,12 @@ button.bt:active{background:var(--card2)}
   .sub{max-width:72ch}
   .panel{padding:20px}
   button,a,.lane,.list li{transition:background-color .15s}
+  @media (hover:hover){
   .lane:hover{background:rgba(0,0,0,.08)}
   button.bt:hover{background:var(--card2)}
   button.bt.acc:hover{filter:brightness(1.06);background:var(--track)}
   .list li:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  }
   .sheet{align-items:center}
   .sheet>*{max-width:560px;border-radius:24px!important}
   .zmb{max-width:none}
@@ -483,6 +485,61 @@ html.authon,html.authon body{overflow:hidden}
 .arem input{width:20px!important;height:20px!important;padding:0!important;accent-color:var(--track)}
 .aform label:focus-within{outline:none}
 .aform .arem:focus-within{outline:2px solid var(--track);outline-offset:2px;border-radius:6px}
+
+/* ---------- Tablets ----------
+   Portrait (600-1023 px): slim icon rail on the left instead of the floating bottom bar.
+   Touch-only landscape (>=1024 px, no hover): the desktop sidebar with bigger targets, settings as a side panel,
+   and the runs list beside the open run. Phones (<600 px) and mouse screens keep their layouts. */
+@media (min-width:600px) and (max-width:1023px){
+  :root{--sb:96px}
+  body{padding-left:var(--sb)}
+  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--sb);background:light-dark(#F3F4F1,#121317);border-right:1px solid var(--line);z-index:4}
+  .top{position:fixed;top:0;left:0;width:var(--sb);z-index:6;background:transparent;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 0 0;box-sizing:border-box}
+  .top .tau{width:40px;height:40px}
+  .top h1{display:none}
+  #themeBtn,#setBtn,#addBtn{position:fixed;left:calc((var(--sb) - 52px) / 2);width:52px;height:52px;border-radius:16px}
+  #addBtn{bottom:calc(18px + env(safe-area-inset-bottom))}
+  #setBtn{bottom:calc(18px + 60px + env(safe-area-inset-bottom))}
+  #themeBtn{bottom:calc(18px + 120px + env(safe-area-inset-bottom))}
+  .tabs{position:fixed;left:0;right:auto;top:calc(env(safe-area-inset-top) + 78px);bottom:auto;width:var(--sb);max-width:none;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:0 8px;z-index:6;box-sizing:border-box;transform:none}
+  .tabs a{width:100%;min-width:0;min-height:68px;border-radius:16px;font-size:12px;gap:3px}
+  .tabs a[aria-current=page]{background:var(--card);color:var(--ink)}
+  .tabs a[aria-current=page] span::after{display:none}
+  .tabs a[aria-current=page] svg{color:var(--track)}
+  .tabs a svg{width:26px;height:26px}
+  .tsync{order:-1;width:56px;height:56px;border-radius:18px;margin:0 0 10px;box-shadow:none}
+  main{max-width:none;padding:28px 32px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
+  h2{font-size:36px}
+  .bento{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .bt{padding:20px;border-radius:26px}
+  .bt .tv{font-size:36px}
+  .pbs{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .pbs .tv{font-size:24px}
+  .fig{height:380px}
+  section[data-d~=prog] .fig{height:420px}
+  .rstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sheet{align-items:center}
+  .sheet>*{max-width:600px;border-radius:24px!important}
+  #setSheet{align-items:stretch;justify-content:flex-end}
+  #setSheet>div{max-width:460px;max-height:none;height:100%;border-radius:28px 0 0 28px!important;padding-top:calc(18px + env(safe-area-inset-top))}
+  #v-run .map,#v-run .mapv{min-height:360px}
+}
+@media (min-width:1024px) and (hover:none) and (pointer:coarse){
+  .tabs a{min-height:52px}
+  #themeBtn,#setBtn,#addBtn{height:48px}
+  .chip,.seg button,.eye,.more,summary{min-height:48px}
+  #setSheet{align-items:stretch;justify-content:flex-end}
+  #setSheet>div{max-width:480px;max-height:none;height:100%;border-radius:28px 0 0 28px!important;padding-top:calc(18px + env(safe-area-inset-top))}
+  /* runs list beside the open run */
+  body.split main{max-width:none;padding:24px 28px 24px;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:0 28px;align-items:start}
+  body.split main>*{grid-column:1/-1}
+  body.split #v-runs,body.split #v-run{grid-column:auto;height:calc(100vh - 48px);overflow:auto;position:sticky;top:24px;scrollbar-width:thin;padding-right:6px;box-sizing:border-box}
+  body.split #v-run{display:block!important}
+  body.split #v-run .back{display:none}
+  body.split #v-runs .vhead h2{font-size:30px}
+  body.split .run.cur{background:color-mix(in srgb,var(--volt) 28%,transparent);border-radius:12px;padding-left:8px;padding-right:8px}
+  body.split .rstats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
 
 </style>
 </head>
@@ -1491,16 +1548,22 @@ function renderRuns() {
     const pbs = DISTS.filter((_, k) => B[k] === r).map(d => `<span class="pill">PB ${esc(d.label)}</span>`).join('');
     const off = !ok(r);
     const ty = runType(r).k;
-    return `<div class="run${off ? ' off' : ''}"><a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b> <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
+    return `<div class="run${off ? ' off' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}"><a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b> <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
       <a class="num rl" href="#run-${esc(r.id)}">${fmtT(r.time)}</a><button class="eye" type="button" data-id="${esc(r.id)}" aria-label="${r.x ? 'Count this run again' : 'Hide this run from PBs'}">${r.x ? 'Show' : 'Hide'}</button></div>`;
   }).join('') : '<p class="muted">No runs yet.</p>';
   $('moreBtn').classList.toggle('hide', all.length <= S.shown);
 }
 
+// Touch-only landscape tablets show the runs list and the open run side by side.
+const SPLIT = window.matchMedia('(min-width:1024px) and (hover:none) and (pointer:coarse)');
+function latestRun() { let m = null; for (const r of runs.values()) if (!m || r.start > m.start) m = r; return m; }
 function render() {
   const rs = list();
+  if (SPLIT.matches && runs.size && S.view === 'runs') { const l = latestRun(); if (l) { S.view = 'run'; S.runId = l.id; } }
+  const split = SPLIT.matches && runs.size > 0 && S.view === 'run';
+  document.body.classList.toggle('split', split);
   $('emptyState').classList.toggle('hide', runs.size > 0);
-  for (const v of ['bests', 'progress', 'train', 'seasons', 'routes', 'runs', 'run']) $('v-' + v).classList.toggle('hide', (v === 'seasons' ? S.view !== 'progress' : v !== S.view) || (!runs.size && v !== 'bests'));
+  for (const v of ['bests', 'progress', 'train', 'seasons', 'routes', 'runs', 'run']) $('v-' + v).classList.toggle('hide', (v === 'seasons' ? S.view !== 'progress' : (v !== S.view && !(split && v === 'runs'))) || (!runs.size && v !== 'bests'));
   $('predW').classList.toggle('hide', !runs.size);
   const tabV = S.view === 'run' || S.view === 'routes' ? 'runs' : S.view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.v === tabV) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -1509,19 +1572,21 @@ function render() {
   if (S.view === 'bests') { renderHome(rs); renderBests(rs); renderPreds(); renderRace(); backupReminder(); }
   if (S.view === 'progress') { renderProgress(rs); renderSeasons(rs); }
   if (S.view === 'routes') renderRoutes();
-  if (S.view === 'runs') renderRuns();
+  if (S.view === 'runs' || split) renderRuns();
   if (S.view === 'train') { renderHeat(); renderTrain(); renderFitness(); renderEffort(); renderCal(); renderGoals(); }
   renderHRSet();
   if (S.view === 'run') renderRun();
   status();
 }
+if (SPLIT.addEventListener) SPLIT.addEventListener('change', () => { try { route(); } catch (e) {} });
 
 // ---------- events ----------
 function route() {
   const h = location.hash.slice(1);
   if (h.startsWith('run-') && runs.has(h.slice(4))) { S.view = 'run'; S.runId = h.slice(4); }
   else S.view = h === 'seasons' ? 'progress' : ['bests', 'progress', 'train', 'routes', 'runs'].includes(h) ? h : 'bests';
-  render(); window.scrollTo(0, 0);
+  render();
+  if (document.body.classList.contains('split')) { $('v-run').scrollTop = 0; } else window.scrollTo(0, 0);
   if (h === 'seasons') $('v-seasons').scrollIntoView();
 }
 window.addEventListener('hashchange', route);
@@ -3823,7 +3888,7 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-06 11:59';
+const WEB_BUILD = '2026-12-06 12:16';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
