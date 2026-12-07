@@ -2729,7 +2729,14 @@ function derive(r, det) {
   const ls = laps.filter(l => l.d > 50 && (l.el || l.tm) > 0).map(l => ({ v: l.d / (l.el || l.tm), d: l.d, e: l.el || l.tm }));
   const auto = ls.filter(l => Math.abs(l.d - 1000) < 30 || Math.abs(l.d - 1609) < 40).length >= ls.length * 0.7; // automatic km/mile laps: hills, not a workout
   if (!r.iv && !auto && ls.length >= 6) {
-    const med = [...ls].sort((a, b) => a.v - b.v)[ls.length >> 1].v, fast = l => l.v > med * 1.1;
+    // split the laps into a fast and a slow group where the gap between the two groups is clearest (two-means on speed)
+    const vs = ls.map(l => l.v).sort((a, b) => a - b); let cut = null, best = -1;
+    for (let i = 1; i < vs.length; i++) {
+      const lo = vs.slice(0, i), hi = vs.slice(i), ml = lo.reduce((a, b) => a + b, 0) / lo.length, mh = hi.reduce((a, b) => a + b, 0) / hi.length;
+      const sep = lo.length * hi.length * (mh - ml) ** 2;
+      if (sep > best && mh >= ml * 1.06) { best = sep; cut = (vs[i - 1] + vs[i]) / 2; }
+    }
+    const fast = l => cut != null && l.v > cut;
     let turns = 0, nf = 0, sd = 0, se = 0;
     for (let i = 1; i < ls.length; i++) {
       if (fast(ls[i]) !== fast(ls[i - 1])) turns++;
@@ -2738,7 +2745,7 @@ function derive(r, det) {
     }
     if (nf >= 3 && turns >= 5) { r.alt = nf; r.altr = se ? Math.round(sd / se * 100) / 100 : null; }
   }
-  r.v = 5;
+  r.v = 6;
 }
 // Sufficient statistics [n, Σhr, Σv, Σhr², Σhr·v] of steady 60-s blocks (after 10 min, flat, no stops),
 // so runs can be pooled into one heart-rate → speed regression.
@@ -2768,13 +2775,13 @@ let backfilling = false;
 async function backfill() {
   if (backfilling) return;
   backfilling = true;
-  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 5 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
+  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 6 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
   let n = 0;
   for (const r of todo) {
     try {
       const det = await IDB.get(r.id);
-      if (det) { if (r.v !== 5) derive(r, det); else fixEfforts(r, det); n++; }
-      else { r.v = 5; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
+      if (det) { if (r.v !== 6) derive(r, det); else fixEfforts(r, det); n++; }
+      else { r.v = 6; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     } catch (e) { report('re-measure run ' + r.id, e); if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
   }
