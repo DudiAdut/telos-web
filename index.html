@@ -11,6 +11,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:light-dark(#F4F4F1,#0E1014);--card:light-dark(#FFFFFF,#181B21);--card2:light-dark(#ECECE7,#20232A);--ink:light-dark(#101318,#F3F4F6);--mute:light-dark(#5B6270,#9CA3AF);--line:light-dark(#E3E3DD,#2A2E36);--track:light-dark(#3F6212,#B5F23D);--track2:light-dark(#365314,#9BD12E);--onacc:light-dark(#FFFFFF,#0D0E11);--volt:#B5F23D;--voltink:#0D0E11}
+/* Colours by meaning. Lime (--track/--volt) is the brand and the main buttons only. */
+:root{
+  --sel:var(--ink);                                   /* selected row / day */
+  --best:light-dark(#B7791F,#F5C542);--best-fill:#F5C542;  /* records, PB, fastest */
+  --good:light-dark(#0F766E,#2DD4BF);                 /* better than expected */
+  --pred:light-dark(#6D28D9,#B99CFF);                 /* predictions */
+  --vol:light-dark(#0369A1,#62B8FF);                  /* distance / volume */
+  --fit:light-dark(#0369A1,#62B8FF);--fat:light-dark(#BE123C,#FF7A9A);--form:light-dark(#0F766E,#2DD4BF);
+  --eff:light-dark(#C2410C,#FF9F5A);                  /* effort */
+  --heat:light-dark(#0369A1,#62B8FF);                 /* training heatmap */
+  --z0:light-dark(#0369A1,#62B8FF);--z1:light-dark(#0F766E,#2DD4BF);--z2:light-dark(#047857,#34D399);
+  --z3:light-dark(#B45309,#FBBF24);--z4:light-dark(#C2410C,#FF9F5A);--z5:light-dark(#B91C1C,#F87171);  /* zones, cool to hot */
+  --m-pace:light-dark(#0F766E,#2DD4BF);--m-hr:light-dark(#DC2626,#F87171);--m-al:light-dark(#78716C,#B8A99A);--m-ca:light-dark(#6D28D9,#B99CFF);  /* run chart metrics */
+}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -52,7 +66,7 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .pod b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod small{color:var(--mute);font-size:13px}
 .pod .num{font-size:24px;text-align:right}
-.pill{display:inline-block;background:var(--volt);color:var(--voltink);font:600 12px "Inter Tight",sans-serif;padding:1px 7px;border-radius:9px;vertical-align:2px;margin-left:4px}
+.pill{display:inline-block;background:var(--best-fill);color:#0D0E11;font:600 12px "Inter Tight",sans-serif;padding:1px 7px;border-radius:9px;vertical-align:2px;margin-left:4px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .stat{border-radius:14px}
 .stat .num{line-height:1.1;display:block}
@@ -62,14 +76,14 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .rgrid input,.rgrid select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
 .rgrid .hide{display:none}
 #raceListBox .list li{cursor:pointer}
-#raceListBox .list li.cur{background:color-mix(in srgb,var(--volt) 28%,transparent);border-radius:8px}
+#raceListBox .list li.cur{background:color-mix(in srgb,var(--sel) 12%,transparent);border-radius:8px}
 #raceListBox .num small{display:block;font-size:12px;color:var(--mute)}
 .gt{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);min-width:0}
 .gtr{display:flex;align-items:center;gap:3px}
 .gtr input{width:100%;min-width:0;font:inherit;font-size:16px;padding:10px 4px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .gtr b{color:var(--mute)}
 .rv{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4;background:color-mix(in srgb,var(--mute) 14%,transparent)}
-.rv-ok{background:color-mix(in srgb,var(--volt) 30%,transparent)}
+.rv-ok{background:color-mix(in srgb,var(--good) 22%,transparent)}
 .rv-bad{background:color-mix(in srgb,var(--track) 22%,transparent)}
 .rv a{color:inherit;text-decoration:underline}
 .rf{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:4px}
@@ -87,6 +101,25 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px}
+.lrmode>.head,.lrmode>#pSub,.lrmode>.dc{display:none!important}
+#v-progress:not(.lrmode)>#lrView{display:none}
+.antb{width:100%;min-width:0}
+.antb{font-size:14px}
+.antb th.num{text-align:right}
+@media(min-width:600px){.panel.fsable>.chips{flex-wrap:wrap;overflow:visible}}
+@media(max-width:440px){.antb .upc{display:none}}
+.antb th{position:sticky;top:0;background:var(--card);z-index:1;text-align:left;font-weight:600;font-size:12px;color:var(--mute);padding:8px 5px;cursor:pointer;white-space:nowrap}
+.antb th.on{color:var(--ink)}
+.antb td{padding:10px 5px;white-space:nowrap;border-top:1px solid var(--line)}
+.antb tr[data-i]{cursor:pointer}
+.antb tr.sel td{background:color-mix(in srgb,var(--sel) 10%,transparent)}
+.antb tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--sel)}
+.antb tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+.zc{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:600;color:var(--ink)}
+.wnav{display:flex;align-items:center;gap:8px;padding:0 0 10px}
+.wnav[hidden]{display:none}
+.wnav .wl{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.wnav .chip:disabled{opacity:.35}
 .chip[aria-pressed=true]{border-color:var(--ink)}
 .panel{border-radius:16px;padding:14px}
 .fig{position:relative;height:300px}
@@ -107,7 +140,7 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .checks i.dash{background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 9px)}
 .legend .lgm i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:2px;box-shadow:0 0 0 1.5px var(--ink)}
 .legend .lgm{display:inline-flex;align-items:center;gap:2px}
-.legend i.p{background:var(--volt);box-shadow:0 0 0 1.5px var(--ink)}
+.legend i.p{background:var(--best-fill);box-shadow:0 0 0 1.5px var(--ink)}
 .pick{margin-top:10px;min-height:52px;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .head .num{font-size:40px;line-height:1}
@@ -131,7 +164,7 @@ th,td{min-width:max-content;padding:10px 8px;text-align:right;border-bottom:1px 
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
 thead th{font-weight:600;color:var(--mute);font-size:13px}
 td.num{font-size:18px;font-weight:600}
-td.pb{background:color-mix(in srgb,var(--volt) 55%,var(--card));color:var(--voltink)}
+td.pb{background:color-mix(in srgb,var(--best-fill) 55%,var(--card));color:#0D0E11}
 td.nil{color:var(--mute)}
 .search{width:100%;min-height:48px;font-size:16px;padding:0 14px;color:var(--ink);margin-bottom:12px}
 .run{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -158,9 +191,9 @@ td.nil{color:var(--mute)}
   :root:not([data-theme=light]) .map img.tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 }
 td.barc,th.barc{width:30%;min-width:70px}
-td.barc i{display:block;height:10px;border-radius:5px;background:var(--track)}
+td.barc i{display:block;height:10px;border-radius:5px;background:var(--m-pace)}
 tr.best td{font-weight:700}
-tr.best td.barc i{background:var(--volt);box-shadow:0 0 0 1.5px var(--ink)}
+tr.best td.barc i{background:var(--best-fill);box-shadow:0 0 0 1.5px var(--ink)}
 tr.work td{background:color-mix(in srgb,var(--track) 9%,var(--card))}
 #rSplits td:first-child,#rLaps td:first-child,#rSplits th:first-child,#rLaps th:first-child{position:static}
 .lapsum{font-weight:600;margin:0 0 8px}
@@ -198,7 +231,7 @@ h4{font:600 15px/1.3 "Inter Tight",sans-serif;margin:14px 0 6px;color:var(--mute
 .zrow .num{text-align:right;font-size:17px}
 .zbar{display:block;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 .zbar i{display:block;height:100%;background:var(--track);border-radius:6px}
-.list li.cur{background:color-mix(in srgb,var(--volt) 30%,transparent)}
+.list li.cur{background:color-mix(in srgb,var(--pred) 14%,transparent);box-shadow:inset 3px 0 0 var(--pred)}
 select,input.sin,.frow input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 select{width:100%}
 input.sin{width:5.5em}
@@ -215,18 +248,20 @@ input.sin{width:5.5em}
 .cdn{font-size:12px;color:var(--mute);padding:4px 0}
 .cday{position:relative;min-height:56px;border:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0}
 .cday .cn{position:absolute;top:2px;left:4px;font-size:11px;color:var(--mute)}
-.cday i{display:block;border-radius:50%;background:var(--track);opacity:.85}
+.cday i{display:block;border-radius:50%;background:var(--c,var(--vol));opacity:.9}
 .cday small{font-size:11px;font-weight:600;margin-top:1px}
 .cday .cflag{position:absolute;top:3px;right:4px}
 .cday.race{box-shadow:inset 0 0 0 2px var(--track)}
 .calrace{display:block;width:100%;text-align:left;border:1px solid var(--track);background:color-mix(in srgb,var(--track) 12%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 8px;color:inherit}
 .calrace small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .cday.today{box-shadow:inset 0 0 0 2px var(--ink)}
-.cday.sel{background:color-mix(in srgb,var(--volt) 40%,transparent)}
+.cday.sel{background:color-mix(in srgb,var(--sel) 14%,transparent)}
 .cday:disabled{cursor:default;color:inherit}
 .cwk{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center}
-.calrun{display:block;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.calrun{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.calrun .crl{display:block;color:inherit;text-decoration:none;min-height:44px}
 .calrun small{display:block;color:var(--mute)}
+.calrun .tmenu{grid-column:1/-1;margin-top:2px}
 .shead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .shead .num{font-size:22px}
 .sbtns{display:flex;gap:8px;margin-top:8px}
@@ -350,9 +385,9 @@ button.bt:active{background:var(--card2)}
 .lane .t{max-width:46vw}
 .lane .t small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hm .c{aspect-ratio:1;border:0;padding:0;border-radius:6px;background:var(--card2);cursor:pointer;min-width:0}
-.hm .c.l1{background:color-mix(in srgb,var(--track) 30%,var(--card2))}
-.hm .c.l2{background:color-mix(in srgb,var(--track) 62%,var(--card2))}
-.hm .c.l3{background:var(--track)}
+.hm .c.l1{background:color-mix(in srgb,var(--heat) 30%,var(--card2))}
+.hm .c.l2{background:color-mix(in srgb,var(--heat) 62%,var(--card2))}
+.hm .c.l3{background:var(--heat)}
 .hm .c.sel{outline:2px solid var(--ink);outline-offset:1px}
 .heatsel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .heatsel .hd{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:2px}
@@ -533,13 +568,13 @@ html.authon,html.authon body{overflow:hidden}
   body.split #v-run{display:block!important}
   body.split #v-run .back{display:none}
   body.split #v-runs .vhead h2{font-size:30px}
-  body.split .run.cur{background:color-mix(in srgb,var(--volt) 28%,transparent);border-radius:12px;padding-left:8px;padding-right:8px}
+  body.split .run.cur{background:color-mix(in srgb,var(--sel) 12%,transparent);border-radius:12px;padding-left:8px;padding-right:8px}
   body.split .rstats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 
 /* ---------- 2.3: warmer look, run-type colours, motion, native feel ---------- */
-:root{--c-race:light-dark(#4D7C0F,#B5F23D);--c-tempo:light-dark(#C2410C,#FF9F5A);--c-long:light-dark(#6D28D9,#B99CFF);--c-easy:light-dark(#0369A1,#62B8FF);--c-intervals:light-dark(#BE123C,#FF7A9A);--ease-out:cubic-bezier(.23,1,.32,1)}
-.t-race{--c:var(--c-race)}.t-tempo{--c:var(--c-tempo)}.t-long{--c:var(--c-long)}.t-easy{--c:var(--c-easy)}.t-intervals{--c:var(--c-intervals)}
+:root{--c-race:light-dark(#4D7C0F,#B5F23D);--c-tempo:light-dark(#C2410C,#FF9F5A);--c-long:light-dark(#6D28D9,#B99CFF);--c-easy:light-dark(#0369A1,#62B8FF);--c-intervals:light-dark(#BE123C,#FF7A9A);--c-hills:light-dark(#047857,#34D399);--c-fartlek:light-dark(#A16207,#FBBF24);--c-quality:light-dark(#C2410C,#FF9F5A);--ease-out:cubic-bezier(.23,1,.32,1)}
+.t-race{--c:var(--c-race)}.t-tempo{--c:var(--c-tempo)}.t-long{--c:var(--c-long)}.t-easy{--c:var(--c-easy)}.t-intervals{--c:var(--c-intervals)}.t-hills{--c:var(--c-hills)}.t-fartlek{--c:var(--c-fartlek)}.t-quality{--c:var(--c-quality)}
 .tpill[class*=" t-"]{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
 .tint{background:color-mix(in srgb,var(--c,var(--track)) 13%,var(--card))!important}
 button,a,.chip,.tabs a{touch-action:manipulation}
@@ -597,6 +632,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 .cmp .bar u{position:absolute;top:-3px;width:3px;height:16px;border-radius:2px;background:var(--track);margin-left:-1px}
 .cmp .note{font-size:12px;color:var(--mute)}
 .tlegend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin:6px 0 0}
+.tlegend .tq{display:flex;gap:6px;margin-left:auto}.tlegend .tq .chip{min-height:32px;padding:0 10px;font-size:12px}
 .tlegend i{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--c);margin-right:5px}
 .pgain{display:inline-block;margin-left:8px;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--c-race) 16%,transparent);color:var(--c-race);vertical-align:4px}
 /* runs as tinted cards */
@@ -620,10 +656,51 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 .updbar button.x{background:transparent;color:var(--bg);padding:0 10px;font-size:20px}
 @media (min-width:600px){.updbar{left:auto;right:24px;bottom:24px;max-width:420px}}
 
-/* 2.4.1: nothing hides under the full-screen button; header line may wrap (large system text) */
-.panel.fsable>:first-child{margin-right:48px}
-@media (max-width:599px){.top h1 small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+  .mo-hero{position:relative;border-radius:24px;overflow:hidden;margin:4px 0 14px;height:236px;color:#fff;isolation:isolate}
+  .mo-hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+  .mo-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,9,12,.05) 30%,rgba(8,9,12,.78))}
+  .mo-hero .mo-k{position:absolute;top:14px;left:16px;font:600 12px/1 "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.45);padding:6px 10px;border-radius:10px}
+  .mo-hero .mo-btn{position:absolute;top:10px;right:10px;border:0;border-radius:14px;min-height:36px;padding:0 12px;font:600 13px "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.55);color:#fff;display:flex;align-items:center;gap:6px}
+  .mo-hero .mo-txt{position:absolute;left:18px;right:18px;bottom:16px;display:flex;align-items:flex-end;gap:12px}
+  .mo-hero .mo-txt>div{flex:1;min-width:0}
+  .mo-hero small{display:block;font:500 13px "Inter Tight",system-ui,sans-serif;opacity:.9}
+  .mo-hero b{display:block;font:800 26px/1.05 "Inter Tight",system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mo-hero .mo-txt>.mo-big{text-align:right;flex:none}.mo-hero .mo-big b{font-size:40px}.mo-hero .mo-big small{text-align:right}
+  .mo-hero .mo-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.mo-hero .mo-chips span{font:600 12px "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.5);padding:4px 9px;border-radius:9px}
+  .mo-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 14px;padding:0 16px 4px;scrollbar-width:none}
+  .mo-card{scroll-snap-align:start;flex:0 0 78%;border-radius:20px;overflow:hidden;background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:14px}
+  .mo-card b{display:block;font:800 17px/1.2 "Inter Tight",system-ui,sans-serif}.mo-card small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+  .mo-card .mo-x{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font:600 12px "Inter Tight",system-ui,sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
+  .mo-dots{display:flex;gap:6px;justify-content:center;margin:-6px 0 14px}.mo-dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.mo-dots i.on{width:18px;background:var(--ink)}
+  .mo-head{position:relative;border-radius:22px;overflow:hidden;height:150px;margin:0 0 14px;color:#fff;isolation:isolate}
+  .mo-head>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.mo-head::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,9,12,.7),rgba(8,9,12,.05) 70%)}
+  .mo-head .mo-txt{position:absolute;left:16px;top:50%;transform:translateY(-50%);max-width:62%}
+  .mo-head small{display:block;font:600 12px "Inter Tight",system-ui,sans-serif;opacity:.85}.mo-head b{display:block;font:800 24px/1.1 "Inter Tight",system-ui,sans-serif;letter-spacing:-.01em}.mo-head span{display:block;font:500 13px "Inter Tight",system-ui,sans-serif;opacity:.9;margin-top:4px}
+  .mo-head .mo-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.mo-head .mo-bar i{display:block;height:100%;background:#FBBF24}
+  .mo-head .mo-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:16px;background:rgba(8,9,12,.45);color:#fff;font:600 16px "Inter Tight",system-ui,sans-serif}
+  .mo-thumb{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none;position:relative;margin-right:2px}.mo-thumb svg{width:100%;height:100%}
+  #runList .run.mo-has{grid-template-columns:46px minmax(0,1fr) auto 44px}.mo-pbi{display:inline-block;vertical-align:-4px;margin-left:4px}
+.mo-wrap{grid-column:1/-1}
+a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:left;text-decoration:none;font:inherit;cursor:pointer}
+.mo-hero.mo-run{cursor:default}
+.mo-card{cursor:pointer}.mo-card:focus-visible,.mo-hero:focus-visible{outline:3px solid var(--sel,#62B8FF);outline-offset:2px}
+.mo-head .mo-txt span{display:block}.mo-head .mo-x{cursor:pointer}
+#moRun{margin:0 0 14px}#moRun .mo-hero{margin:0}
+.mo-thumb{background:#121620}
+@media (min-width:1024px){.mo-row>.mo-card{flex-basis:46%}}
+@media (prefers-reduced-motion:no-preference){.mo-row{scroll-behavior:smooth}}
 
+/* Photos (3.4) */
+.mo-hero{cursor:pointer}
+.mo-hero>.mo-pic{position:absolute;inset:0;z-index:-2;opacity:0;transition:opacity .3s}
+.mo-hero>.mo-pic.on{opacity:1}
+.mo-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.mo-hero .mo-btns{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:1}
+.mo-hero .mo-btns .mo-btn{position:static;min-height:40px;cursor:pointer}
+.mo-hero .mo-btns .mo-rm{width:40px;padding:0;justify-content:center;font-size:20px}
+.mo-thumb>.mo-pic{position:absolute;inset:0;opacity:0}.mo-thumb>.mo-pic.on{opacity:1}
+.mo-add{margin:0 0 12px}.mo-add .ghost{display:inline-flex;align-items:center;gap:6px}
+@media (prefers-reduced-motion:reduce){.mo-hero>.mo-pic{transition:none}}
 </style>
 </head>
 <body>
@@ -689,6 +766,12 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 
 <section data-d="dcols prog" id="v-progress" class="hide">
   <div class="chips" id="distChips" role="group" aria-label="Distance"></div>
+  <div id="lrView">
+    <div class="head"><h2>Longest run</h2><span class="num" id="lrBest"></span></div>
+    <p class="sub">Each dot is a run that became your longest run so far; the line is your record over time.</p>
+    <div class="panel"><div class="chips" id="lrRange" role="group" aria-label="Time range"></div><div class="fig" style="height:220px"><svg id="lrChart" role="img" aria-label="Longest runs over time"></svg></div><div class="pick" id="lrPick"></div><ul class="list" id="lrTop"></ul></div>
+  </div>
+  <div id="moProg"></div>
   <div class="head"><h2 id="pTitle">5 km</h2><span class="num" id="pBest"></span></div>
   <p class="sub" id="pSub"></p>
   <div class="dc dA">
@@ -710,6 +793,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 
 <section data-d="dgrid" id="v-train" class="hide">
   <h2>Training</h2>
+  <div id="moTrain"></div>
   <div class="blk">
   <div class="panel heatp" id="heatTile"></div>
   <p class="sub" id="tSub"></p>
@@ -720,7 +804,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
     <div class="chips" id="tMetric" role="group" aria-label="Measure"></div>
     <div class="chips" id="tRange" role="group" aria-label="Period"></div>
     <div class="fig" id="tFig"><svg id="tChart" role="img" aria-label="Training volume by period"></svg></div>
-    <div class="tlegend" id="tLegend"><span class="t-easy"><i></i>Easy</span><span class="t-long"><i></i>Long run</span><span class="t-tempo"><i></i>Tempo</span><span class="t-intervals"><i></i>Intervals</span><span class="t-race"><i></i>Race</span></div>
+    <div class="tlegend" id="tLegend"></div>
     <div class="pick" id="tPick"></div>
   </div>
   </div>
@@ -738,7 +822,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <p class="sub" id="fInfo"></p>
   <div class="panel">
     <div class="chips" id="fRange" role="group" aria-label="Period"></div>
-    <div class="legend"><span><i class="l" style="background:var(--track);height:3px"></i>Fitness (6-week load)</span><span><i class="l" style="opacity:.55"></i>Fatigue (1-week load)</span></div>
+    <div class="legend"><span><i class="l" style="background:var(--fit);height:3px"></i>Fitness (6-week load)</span><span><i class="l" style="background:var(--fat);height:3px"></i>Fatigue (1-week load)</span></div>
     <div class="fig" style="height:220px"><svg id="fChart" role="img" aria-label="Fitness and fatigue over time"></svg></div>
     <div class="fig" style="height:110px"><svg id="formChart" role="img" aria-label="Form over time"></svg></div>
     <div class="pick" id="fPick"></div>
@@ -748,7 +832,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <h3>Effort &amp; zones <button type="button" class="iicon" data-info="effort" aria-label="About effort and zones">i</button></h3>
   <p class="sub" id="eInfo"></p>
   <div class="panel">
-    <div class="legend"><span><i style="background:var(--volt);border-radius:2px"></i>Your usual weekly range</span></div>
+    <div class="legend"><span><i style="background:var(--eff);opacity:.4;border-radius:2px"></i>Your usual weekly range</span></div>
     <div class="fig" style="height:180px"><svg id="eChart" role="img" aria-label="Weekly effort"></svg></div>
     <div class="chips" id="zKind" role="group" aria-label="Zones" style="margin-top:10px"></div>
     <div id="zBars"></div>
@@ -812,6 +896,9 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <h2 id="rTitle"></h2>
   <p class="sub" id="rSub"></p>
   <p id="rType" style="margin:-6px 0 12px"></p>
+  <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-measure this run</button> <span class="muted" id="rRemMsg"></span></p>
+  <div id="moRun" class="hide"></div>
+  <input id="picFile" type="file" accept="image/*" hidden>
   <div class="stats rstats" id="rStats"></div>
   <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
   <div class="dc dA">
@@ -842,6 +929,7 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   </div>
   </div>
   <div class="dc dB">
+  <div id="rAnW"><h3>Split analysis <button type="button" class="iicon" data-info="splitan" aria-label="About split analysis">i</button></h3><div class="panel"><div class="chips" id="rAnChips" role="group" aria-label="Split type"></div><div class="fig" style="height:230px"><svg id="rAn" role="img" aria-label="Pace of each lap or kilometre" style="touch-action:pan-y"></svg></div><div class="pick" id="rAnPick"></div><div id="rAnTblW" style="max-height:340px;overflow:auto;position:relative;margin-top:10px;border-top:1px solid var(--line)"><table id="rAnTbl"></table></div></div></div>
   <div id="rSplitsW"><h3>Splits</h3><div class="panel scroll" style="padding:6px 0"><table id="rSplits"></table></div></div>
   <div id="rLapsW" class="hide"><h3>Laps &amp; intervals</h3><p class="lapsum" id="rLapSum"></p><div class="panel scroll" style="padding:6px 0"><table id="rLaps"></table></div></div>
   <div id="rSegsW" class="hide"><h3>Segments</h3><div class="panel"><ul class="list" id="rSegs"></ul></div></div>
@@ -888,6 +976,8 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <h3 class="sh">Data</h3>
   <div class="row"><span>Saved runs<br><small class="muted" id="syncNote"></small></span><button class="ghost" id="clearBtn" type="button">Clear all</button></div>
   <div class="row hide" id="confirmRow"><span>Remove every run from this app? Your Garmin files are not touched.</span><button class="ghost" id="confirmClear" type="button" style="border-color:var(--track);color:var(--track)">Yes, clear</button></div>
+  <h3 class="sh">Diagnostics</h3>
+  <div class="row"><span id="diagNote">No problems<br><small class="muted" id="diagSub"></small></span><span><button class="ghost" id="diagCopy" type="button">Copy</button> <button class="ghost" id="diagClear" type="button">Clear</button></span></div>
   <h3 class="sh">About</h3>
 </div></div>
 <div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div>
@@ -896,7 +986,6 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   <label class="big">Choose files<input id="file" type="file" multiple accept=".zip,.fit,.gpx,.tcx,.gz,application/zip,application/octet-stream"></label>
   <div id="prog" class="hide"><div class="bar"><i id="barI"></i></div><p id="progT" class="muted" style="margin:0"></p></div>
   <p class="ver" id="verLine"></p>
-  <button type="button" class="ghost hide" id="updCheck" style="margin:4px 0 8px">Check for updates</button>
 </div></div>
 
 </main>
@@ -920,9 +1009,10 @@ const DISTS = [
   { m: 21097.5, k: 'hm', label: 'Half marathon' },
   { m: 30000, k: '30k', label: '30 km' },
   { m: 42195, k: 'm', label: 'Marathon' },
+  { m: 20000, k: '20k', label: '20 km' }, // added last so stored runs keep their indexes; shown in distance order (see DORD)
 ];
 // Slightly under world records (seconds): anything faster is a GPS glitch or not running.
-const FLOOR = [42, 128, 740, 1550, 2430, 3400, 5150, 7150];
+const FLOOR = [42, 128, 740, 1550, 2430, 3400, 5150, 7150, 3200];
 const FIT_EPOCH = 631065600; // 1989-12-31T00:00:00Z in unix seconds
 const HARD_SPEED = 25; // m/s in a single second: never real
 const MAX_SPEED = 11; // m/s; faster jumps between samples are treated as GPS/sensor glitches
@@ -1191,7 +1281,7 @@ function summarize(p, name) {
   }
   const ss = p.sess || {};
   const start = Math.round(p.start || T[0]);
-  const Tp = timerClock(T, D);
+  const Tp = T; // elapsed time: stops and pauses count against the effort, like Strava's best efforts
   const eff = DISTS.map((x, k) => {
     const e = bestEffort(Tp, D, x.m);
     return e && e.time >= FLOOR[k] ? e : null;
@@ -1206,6 +1296,7 @@ function summarize(p, name) {
     file: name ? name.split('/').pop() : null,
     src: p.src || null,
     tread: p.tread != null ? (p.tread ? 1 : 0) : (p.subSport === 1 || p.subSport === 45 || (!p.records.some(r => r.lat != null)) ? 1 : 0),
+    ev: 2, // best efforts measured on elapsed time (v1 skipped paused time)
     e: eff.map(x => x ? x.time : null),
     a: eff.map(x => x ? x.at : null),
     mt: Math.round(ss.tm || moving || (T[T.length - 1] - T[0])),
@@ -1315,6 +1406,19 @@ async function walk(name, blob, onFile, onSkip) {
 const Core = { DISTS, FLOOR, makeDetail, parseFit, parseGpx, parseTcx, buildStream, bestEffort, analyze, summarize, zipEntries, walk };
 if (typeof module !== 'undefined') module.exports = Core;
 
+// ===== Window stepping: move a chart's time window back or forward by its own length =====
+function winLabel(a, b) { // a, b in ms
+  const f = (t, y) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
+  return f(a, new Date(a).getFullYear() !== new Date(b).getFullYear()) + ' – ' + f(b, true);
+}
+function winNav(chipsEl, onStep) {
+  const bar = document.createElement('div'); bar.className = 'wnav'; bar.hidden = true;
+  bar.innerHTML = '<button type="button" class="chip" data-w="-1" aria-label="Show the previous period">‹ Earlier</button><span class="wl" aria-live="polite"></span><button type="button" class="chip" data-w="1" aria-label="Show the next period">Later ›</button>';
+  chipsEl.insertAdjacentElement('afterend', bar);
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b && !b.disabled) onStep(+b.dataset.w); });
+  return o => { bar.hidden = !o.show; bar.querySelector('[data-w="-1"]').disabled = !o.back; bar.querySelector('[data-w="1"]').disabled = !o.fwd; bar.querySelector('.wl').textContent = o.label || ''; };
+}
+
 // ===== Chart zoom (pinch / wheel / drag-pan / buttons) =====
 const ZM = {};
 function zdom(id, x0, x1, sig) {
@@ -1375,10 +1479,19 @@ function zoomable(svg, id, redraw, PL, PR, opt = {}) {
 <script>
 {
 const $ = id => document.getElementById(id);
+// Errors that used to be swallowed are recorded here (last 30, kept on this device) and shown in Settings -> Diagnostics.
+const reported = (() => { try { const a = JSON.parse(localStorage.getItem('pbl.errs') || '[]'); return Array.isArray(a) ? a.slice(-30) : []; } catch (e) { return []; } })();
+function report(where, e) {
+  console.error('[telos] ' + where, e);
+  reported.push({ t: Date.now(), w: String(where).slice(0, 80), m: String((e && e.message) || e).slice(0, 200) });
+  while (reported.length > 30) reported.shift();
+  try { localStorage.setItem('pbl.errs', JSON.stringify(reported)); } catch (x) {}
+  try { diagRender(); } catch (x) {}
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const { DISTS } = Core;
 const runs = new Map();
-const S = { view: 'bests', k: 2, range: 'all', py: 'time', tread: false, shown: 60, pick: null };
+const S = { view: 'bests', k: 2, range: 'all', roff: 0, py: 'time', tread: false, shown: 60, pick: null };
 
 // ---------- formatting ----------
 function fmtT(s, tenths) {
@@ -1389,6 +1502,8 @@ function fmtT(s, tenths) {
 }
 const pace = (s, m) => { const p = s / (m / 1000); return `${Math.floor(p / 60)}:${String(Math.round(p % 60)).padStart(2, '0')}/km`.replace(/:60\//, ':59/'); };
 const dfmt = t => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const DORD = DISTS.map((_, k) => k).sort((a, b) => DISTS[a].m - DISTS[b].m); // display order by distance
+const PRED_SKIP = 8; // 20 km: shown in Bests, but not used as a source for race predictions
 const timeOf = (r, k) => r.e[k] == null ? null : fmtT(r.e[k], k < 2);
 const runLabel = r => r.name ? r.name : `${(r.dist / 1000).toFixed(1)} km run`;
 
@@ -1427,7 +1542,7 @@ function saveLocal() {
 async function loadLocal() {
   try { S.tread = !!JSON.parse(localStorage.getItem('pbl.set') || '{}').tread; } catch (e) {}
   let rows = null;
-  try { rows = await IDB.allRuns(); } catch (e) {}
+  try { rows = await IDB.allRuns(); } catch (e) { report('load saved runs', e); }
   if (rows) {
     useIDB = true;
     if (!rows.length) {                                   // first start on this version, or the browser cleared IndexedDB
@@ -1482,12 +1597,17 @@ async function importFiles(files) {
 // ---------- views ----------
 function renderBests(rs) {
   const B = bests(rs), P = DISTS.map((_, k) => podium(rs, k));
-  $('lanes').innerHTML = DISTS.map((d, k) => {
-    const r = B[k];
-    return `<button class="lane${r ? '' : ' nol'}" type="button" data-k="${k}"><span class="ln">${k + 1}</span>
+  $('lanes').innerHTML = DORD.map((k, pos) => {
+    const d = DISTS[k], r = B[k];
+    return `<button class="lane${r ? '' : ' nol'}" type="button" data-k="${k}"><span class="ln">${pos + 1}</span>
       <span><b>${d.label}</b><span class="meta">${r ? `${pace(r.e[k], d.m)} · ${esc(dfmt(r.start))}` : 'No run long enough yet'}</span>${P[k].length > 1 ? `<span class="meta medals">${P[k].slice(1).map((x, j) => `<span>${medalSvg(j + 1, 20)}${timeOf(x, k)}</span>`).join('')}</span>` : ''}</span>
       <span class="t num">${r ? `<span class="gm">${medalSvg(0, 28)}</span>` + timeOf(r, k) : '–'}${r ? `<small>${esc(runLabel(r))}</small>` : ''}</span></button>`;
-  }).join('');
+  }).join('') + (() => {
+    const L = rs.reduce((m, r) => (!m || r.dist > m.dist ? r : m), null);
+    return `<button class="lane${L ? '' : ' nol'}" type="button" data-run="${L ? esc(L.id) : ''}"><span class="ln">${DORD.length + 1}</span>
+      <span><b>Longest run</b><span class="meta">${L ? `${pace(L.mt || L.time, L.dist)} · ${esc(dfmt(L.start))}` : 'No runs yet'}</span></span>
+      <span class="t num">${L ? `<span class="gm">${medalSvg(0, 28)}</span>${(L.dist / 1000).toFixed(2)} km<small>${esc(runLabel(L))}</small>` : '–'}</span></button>`;
+  })();
   const km = rs.reduce((s, r) => s + r.dist, 0) / 1000;
   const yr = new Date().getFullYear();
   const pbYr = B.filter(r => r && new Date(r.start * 1000).getFullYear() === yr).length;
@@ -1496,15 +1616,22 @@ function renderBests(rs) {
     <div class="stat"><span class="num">${pbYr}</span><span>PBs set in ${yr}</span></div>`;
   const first = rs[0], last = rs[rs.length - 1];
   const indoor = [...runs.values()].filter(r => r.tread && !r.x).length;
-  $('bestsSub').textContent = (first ? `From ${dfmt(first.start)} to ${dfmt(last.start)}. Each time is the fastest stretch of that distance inside any run, not just whole-run times.` : 'Fastest stretch of each distance found inside any of your runs.') +
+  $('bestsSub').textContent = (first ? `From ${dfmt(first.start)} to ${dfmt(last.start)}. Each time is the fastest stretch of that distance inside any run, not just whole-run times. Stops and pauses count, as on Strava.` : 'Fastest stretch of each distance found inside any of your runs.') +
     (!S.tread && indoor ? ` ${indoor} indoor or no-GPS runs aren't counted; turn them on in + Add runs › Settings.` : '');
 }
 
 const RANGES = [['1m', '1 month', 30.4], ['3m', '3 months', 91], ['6m', '6 months', 182], ['1y', '12 months', 365], ['2y', '2 years', 730], ['5y', '5 years', 1826], ['all', 'All time', 0]];
-function inRange(r) {
+function rWin() { // the visible window: [s, e] in seconds, or null for all time
   const days = (RANGES.find(x => x[0] === S.range) || [])[2];
-  return !days || r.start > Date.now() / 1000 - days * 86400;
+  if (!days) return null;
+  const e = Date.now() / 1000 - S.roff * days * 86400;
+  return { s: e - days * 86400, e };
 }
+function inRange(r) { const w = rWin(); return !w || (r.start > w.s && r.start <= w.e); }
+const rNav0 = winNav($('rangeChips'), d => { S.roff = Math.max(0, S.roff - d); render(); });
+const rNav1 = winNav($('lrRange'), d => { S.roff = Math.max(0, S.roff - d); render(); });
+const rNav = o => { rNav0(o); rNav1(o); };
+$('lrRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.range = b.dataset.r; S.roff = 0; render(); } });
 // Least-squares line through the efforts (x: date, y: time or pace)
 function trendFit(pts, pv) {
   if (pts.length < 3) return null;
@@ -1517,7 +1644,11 @@ function trendFit(pts, pv) {
 }
 function renderProgress(rs) {
   const k = S.k, d = DISTS[k];
-  $('distChips').innerHTML = DISTS.map((x, i) => `<button class="chip" type="button" data-k="${i}" aria-pressed="${i === k}">${x.label}</button>`).join('');
+  try { moProgress(rs, Date.now() / 1000); } catch (e) { report('moments', e); }
+  $('distChips').innerHTML = DORD.map(i => `<button class="chip" type="button" data-k="${i}" aria-pressed="${!S.lrMode && i === k}">${DISTS[i].label}</button>`).join('') + `<button class="chip" type="button" data-k="L" aria-pressed="${!!S.lrMode}">Longest run</button>`;
+  $('v-progress').classList.toggle('lrmode', !!S.lrMode);
+  { const on = $('distChips').querySelector('[aria-pressed=true]'); if (on && on.scrollIntoView && S.lrMode) try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+  $('lrRange').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
   $('rangeChips').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
   $('yChips').innerHTML = [['time', 'Time'], ['pace', 'Pace']].map(([v, l]) => `<button class="chip" type="button" data-y="${v}" aria-pressed="${v === S.py}">${l}</button>`).join('');
   const all = rs.filter(r => r.e[k] != null);
@@ -1540,17 +1671,67 @@ function renderProgress(rs) {
   const top = [...all].sort((a, b) => a.e[k] - b.e[k]).slice(0, 10);
   $('top10').innerHTML = top.length ? top.map((r, i) => `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${i < 3 ? medalSvg(i, 26) : i + 1}</span><span>${esc(r.name || dfmt(r.start))}<small>${r.name ? esc(dfmt(r.start)) + ' · ' : ''}${(r.dist / 1000).toFixed(1)} km run · ${pace(r.e[k], d.m)}</small></span><span class="num">${timeOf(r, k)}</span></li>`).join('') : '<li><span></span><span class="muted">Nothing yet</span><span></span></li>';
   S.pts = all.filter(inRange);
-  S.before = all.filter(r => !inRange(r)).reduce((m, r) => Math.min(m, r.e[k]), Infinity); // PB going into the period
+  { const w = rWin(); S.before = all.filter(r => w && r.start <= w.s).reduce((m, r) => Math.min(m, r.e[k]), Infinity); } // PB going into the period
   const pvT = r => S.py === 'pace' ? r.e[k] / (d.m / 1000) : r.e[k];
   const tf = trendFit(S.pts, pvT);
   const rl = (RANGES.find(x => x[0] === S.range) || [])[1] || '';
+  { const w = rWin(); rNav({ show: !!w, back: !!w && all.some(r => r.start <= w.s), fwd: S.roff > 0, label: w ? winLabel(w.s * 1000, w.e * 1000) : '' }); }
   if (tf && all.length) {
     const pm = tf.perMonth, a = Math.abs(pm);
-    $('pSub').textContent += ` Trend over ${S.range === 'all' ? 'all time' : 'the last ' + rl.toLowerCase()}: ` + (a < 0.5 ? 'holding steady.' : `${pm < 0 ? 'faster' : 'slower'} by ${fmtT(Math.round(a))}${S.py === 'pace' ? '/km' : ''} a month (${S.pts.length} runs).`);
+    $('pSub').textContent += ` Trend over ${S.range === 'all' ? 'all time' : S.roff ? 'this ' + rl.toLowerCase() + ' period' : 'the last ' + rl.toLowerCase()}: ` + (a < 0.5 ? 'holding steady.' : `${pm < 0 ? 'faster' : 'slower'} by ${fmtT(Math.round(a))}${S.py === 'pace' ? '/km' : ''} a month (${S.pts.length} runs).`);
   }
   S.pick = null; pickInfo();
+  renderLongest(rs);
   draw();
 }
+// Longest run: every run's distance over time, with the record line (the longest so far)
+const lrSvg = $('lrChart');
+function renderLongest(rs) {
+  const all = [...rs].sort((a, b) => a.start - b.start);
+  const best = all.reduce((m, r) => (!m || r.dist > m.dist ? r : m), null);
+  $('lrBest').textContent = best ? (best.dist / 1000).toFixed(2) + ' km' : '';
+  let mx = 0; const rec = new Set(); for (const r of all) if (r.dist > mx) { mx = r.dist; rec.add(r); }
+  S.lr = { all, rec, sel: null, pts: all.filter(inRange) };
+  const top = [...all].sort((a, b) => b.dist - a.dist).slice(0, 5);
+  $('lrTop').innerHTML = top.map((r, i) => `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${i < 3 ? medalSvg(i, 26) : i + 1}</span><span>${esc(r.name || dfmt(r.start))}<small>${r.name ? esc(dfmt(r.start)) + ' · ' : ''}${pace(r.mt || r.time, r.dist)}</small></span><span class="num">${(r.dist / 1000).toFixed(2)} km</span></li>`).join('');
+  $('lrPick').innerHTML = `<span class="muted">${S.lr.pts.some(r => S.lr.rec.has(r)) ? 'Each dot is a run that became your longest. Tap one to see it.' : 'No new longest run in this period.'}</span>`;
+  drawLongest();
+}
+function drawLongest() {
+  const G = S.lr, W = lrSvg.clientWidth, H = lrSvg.clientHeight; if (!G || !W || !H) return;
+  const pts = G.pts;
+  if (!pts.length) return noData(lrSvg, W, H, 'No runs in this range');
+  const L = 44, R = 12, T = 14, B = 26, base = H - B;
+  let x0 = pts[0].start, x1 = pts[pts.length - 1].start; if (x1 - x0 < 86400 * 20) { x0 -= 86400 * 10; x1 += 86400 * 10; }
+  [x0, x1] = padX(x0, x1, W - L - R);
+  const dmax = Math.max(...pts.map(r => r.dist)) / 1000, raw = dmax * 1.1 / 4, st = [1, 2, 5, 10, 20, 25, 50, 100].find(o => o >= raw) || 100, ymax = Math.max(st, Math.ceil(dmax * 1.08 / st) * st);
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = km => base - km / ymax * (base - T);
+  let g = '';
+  for (let v = 0; v <= ymax + 1e-9; v += st) g += CH.yLine(L, W - R, Y(v), v + ' km', 8);
+  const ya = new Date(x0 * 1000), yb = new Date(x1 * 1000), long = (x1 - x0) > 86400 * 400;
+  const marks = []; for (let m = new Date(ya.getFullYear(), ya.getMonth() + 1, 1); m / 1000 <= x1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) marks.push(m);
+  const tk = long ? marks.filter(m => m.getMonth() === 0) : marks, ev = Math.max(1, Math.ceil(tk.length / (W < 520 ? 4 : 8)));
+  tk.forEach((m, i) => { if (i % ev === 0) g += CH.xText(X(m / 1000), H, long ? m.getFullYear() : m.toLocaleDateString(undefined, { month: 'short' }) + (m.getMonth() === 0 ? ' ' + m.getFullYear() : '')); });
+  // record line: the longest run so far, as a step line across the visible window
+  let line = '', cur = 0; const before = G.all.filter(r => r.start <= x0); if (before.length) cur = Math.max(...before.map(r => r.dist)) / 1000;
+  line = `M${X(x0)},${Y(cur)}`;
+  for (const r of G.all) if (r.start > x0 && r.start <= x1 && r.dist / 1000 > cur) { line += `H${X(r.start)}V${Y(r.dist / 1000)}`; cur = r.dist / 1000; }
+  line += `H${X(x1)}`;
+  g += `<path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.8" opacity=".6"/>`;
+  for (const r of pts) { const rec = G.rec.has(r), sel = G.sel === r; if (!rec) continue; g += `<circle cx="${X(r.start)}" cy="${Y(r.dist / 1000)}" r="${sel ? 7 : rec ? 6 : 4.5}" fill="var(--best)" stroke="${sel ? 'var(--ink)' : 'var(--card)'}" stroke-width="${sel ? 2.5 : 1.5}" opacity="${rec || sel ? 1 : .8}"/>`; }
+  lrSvg.innerHTML = g;
+  G.geo = { X, Y, W };
+}
+lrSvg.addEventListener('click', ev => {
+  const G = S.lr; if (!G || !G.geo || !G.pts.length) return;
+  const rect = lrSvg.getBoundingClientRect(), px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+  let b = null, bd = 1e9; for (const r of G.pts) { if (!G.rec.has(r)) continue; const dd = Math.hypot(G.geo.X(r.start) - px, G.geo.Y(r.dist / 1000) - py); if (dd < bd) { bd = dd; b = r; } }
+  if (!b || bd > 30) return;
+  G.sel = b; drawLongest();
+  $('lrPick').innerHTML = `<b class="pname">${esc(b.name || 'Run on ' + dfmt(b.start))}</b><span class="muted">${esc(new Date(b.start * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</span><br><b class="num" style="font-size:22px">${(b.dist / 1000).toFixed(2)} km</b> · ${fmtT(Math.round(b.mt || b.time))} · ${pace(b.mt || b.time, b.dist)}<br><a class="back" href="#run-${esc(b.id)}">Open this run ›</a>`;
+});
+$('lrTop').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
+new ResizeObserver(() => { if (S.view === 'progress') drawLongest(); }).observe(lrSvg);
 function pickInfo() {
   const r = S.pick, k = S.k;
   $('pick').innerHTML = r ? `<b class="pname">${esc(r.name || 'Run on ' + dfmt(r.start))}</b>
@@ -1566,6 +1747,7 @@ function draw() {
   const L = 58, R = 12, T = 14, Bt = 28;
   let x0 = pts[0].start, x1 = pts[pts.length - 1].start;
   if (x1 - x0 < 86400 * 20) { x0 -= 86400 * 10; x1 += 86400 * 10; }
+  [x0, x1] = padX(x0, x1, W - L - R);
   [x0, x1] = zdom('chart', x0, x1, k + '|' + S.py + '|' + pts[0].start + '|' + pts.length);
   const pv = r => S.py === 'pace' ? r.e[k] / (DISTS[k].m / 1000) : r.e[k];
   const vis = pts.filter(p => p.start >= x0 && p.start <= x1), vs = (vis.length ? vis : pts).map(pv);
@@ -1594,11 +1776,11 @@ function draw() {
   const tf = trendFit(pts, pv);
   const clampY = v => Y(Math.max(y0, Math.min(y1, v)));
   const trend = tf && S.showTrend !== false ? `<line x1="${X(x0)}" y1="${clampY(tf.at(x0))}" x2="${X(x1)}" y2="${clampY(tf.at(x1))}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>` : '';
-  const dots = pts.map((r, i) => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="4.5" fill="var(--track)" stroke="var(--card)" stroke-width="2" opacity=".8"/>`).join('');
+  const dots = pts.map((r, i) => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="4.5" fill="var(--m-pace)" stroke="var(--card)" stroke-width="2" opacity=".8"/>`).join('');
   const podIds = podium(list(), k).map(r => r.id);
   const pbd0 = pbs.filter(r => !podIds.includes(r.id));
-  const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) && r.start >= x0 && r.start <= x1 ? medalDisc(Math.min(Math.max(X(r.start), L + 15), W - R - 15), Math.min(Math.max(Y(pv(r)), T + 15), H - Bt - 15), i) : '').join('');
-  const pbd = pbd0.map(r => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="6" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`).join('') + medD;
+  const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) ? medalDisc(X(r.start), Y(pv(r)), i) : '').join('');
+  const pbd = pbd0.map(r => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="6" fill="var(--best)" stroke="var(--ink)" stroke-width="1.5"/>`).join('') + medD;
   const sel = S.pick && pts.includes(S.pick) ? `<circle cx="${X(S.pick.start)}" cy="${Y(pv(S.pick))}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '';
   svg.innerHTML = g + CH.clip('zc', L, R, W, T - 8, H - T - Bt + 16) + dots + (S.showPB !== false ? `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '') + pbd + trend + sel + `</g>` +
     `<text x="${L}" y="${T - 2}" font-size="12" fill="var(--mute)">${S.py === 'pace' ? 'pace per km · ' : ''}faster ↑</text>`;
@@ -1620,7 +1802,7 @@ function renderSeasons(rs) {
   if (!years.length) { $('seasons').innerHTML = '<tr><td class="nil">No runs yet</td></tr>'; return; }
   const per = years.map(y => bests(rs.filter(r => new Date(r.start * 1000).getFullYear() === y)));
   $('seasons').innerHTML = `<thead><tr><th>Distance</th>${years.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>` +
-    DISTS.map((d, k) => `<tr><td>${d.label}</td>${per.map(B => { const r = B[k]; return r ? `<td class="num${all[k] === r ? ' pb' : ''}">${timeOf(r, k)}</td>` : '<td class="nil">–</td>'; }).join('')}</tr>`).join('') +
+    DORD.map(k => { const d = DISTS[k]; return `<tr><td>${d.label}</td>${per.map(B => { const r = B[k]; return r ? `<td class="num${all[k] === r ? ' pb' : ''}">${timeOf(r, k)}</td>` : '<td class="nil">–</td>'; }).join('')}</tr>`; }).join('') +
     `<tr><td>Longest run</td>${years.map(y => { const L = rs.filter(r => new Date(r.start * 1000).getFullYear() === y).reduce((m, r) => (!m || r.dist > m.dist ? r : m), null); const top = rs.reduce((m, r) => (!m || r.dist > m.dist ? r : m), null); return L ? `<td class="num${L === top ? ' pb' : ''}">${(L.dist / 1000).toFixed(1)} km</td>` : '<td class="nil">–</td>'; }).join('')}</tr>` +
     `<tr><td class="muted">Runs</td>${years.map(y => `<td class="muted">${rs.filter(r => new Date(r.start * 1000).getFullYear() === y).length}</td>`).join('')}</tr></tbody>`;
   requestAnimationFrame(() => { $('seasons').parentElement.scrollLeft = 0; });
@@ -1638,7 +1820,9 @@ function renderRuns() {
     const pbs = DISTS.filter((_, k) => B[k] === r).map(d => `<span class="pill">PB ${esc(d.label)}</span>`).join('');
     const off = !ok(r);
     const ty = runType(r).k;
-    return `<div class="run t-${ty}${off ? ' off' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}"><a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b> <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
+    let th = '', med = '';
+    try { if (r.pic || ty === 'long' || ty === 'race') th = moThumb(r); if (pbs) med = `<span class="mo-pbi">${MO.medal(18)}</span>`; } catch (e) { report('moments', e); }
+    return `<div class="run t-${ty}${off ? ' off' : ''}${th ? ' mo-has' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}">${th}<a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b>${med} <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
       <a class="num rl" href="#run-${esc(r.id)}">${fmtT(r.time)}</a><button class="eye" type="button" data-id="${esc(r.id)}" aria-label="${r.x ? 'Count this run again' : 'Hide this run from PBs'}">${r.x ? 'Show' : 'Hide'}</button></div>`;
   }).join('') : '<p class="muted">No runs yet.</p>';
   $('moreBtn').classList.toggle('hide', all.length <= S.shown);
@@ -1668,7 +1852,7 @@ function render() {
   if (S.view === 'run') renderRun();
   status();
 }
-if (SPLIT.addEventListener) SPLIT.addEventListener('change', () => { try { route(); } catch (e) {} });
+if (SPLIT.addEventListener) SPLIT.addEventListener('change', () => { try { route(); } catch (e) { report('switch layout', e); } });
 
 // ---------- events ----------
 function route() {
@@ -1680,14 +1864,14 @@ function route() {
   if (h === 'seasons') $('v-seasons').scrollIntoView();
 }
 window.addEventListener('hashchange', route);
-$('lanes').addEventListener('click', e => { const b = e.target.closest('.lane'); if (!b || !runs.size) return; S.k = +b.dataset.k; location.hash = 'progress'; });
-$('distChips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { S.k = +b.dataset.k; render(); } });
+$('lanes').addEventListener('click', e => { const b = e.target.closest('.lane'); if (!b || !runs.size) return; if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; } S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; });
+$('distChips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { if (b.dataset.k === 'L') S.lrMode = true; else { S.lrMode = false; S.k = +b.dataset.k; } render(); } });
 $('cbPB').addEventListener('change', e => { S.showPB = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
 $('cbTrend').addEventListener('change', e => { S.showTrend = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
 try { const ln = JSON.parse(localStorage.getItem('pbl.lines') || 'null'); if (ln) { S.showPB = ln[0]; S.showTrend = ln[1]; } } catch (x) {}
 $('yChips').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (b) { S.py = b.dataset.y; render(); } });
 $('top10').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
-$('rangeChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.range = b.dataset.r; render(); } });
+$('rangeChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.range = b.dataset.r; S.roff = 0; render(); } });
 $('runList').addEventListener('click', e => { const ed = e.target.closest('[data-edit]'); if (ed) { e.preventDefault(); S.openTypeMenu = true; location.hash = 'run-' + ed.dataset.edit; return; } }, true);
 $('runList').addEventListener('click', e => { const b = e.target.closest('.eye'); if (!b) return; const r = runs.get(b.dataset.id); if (!r) return; r.x = r.x ? 0 : 1; saveLocal(); render(); });
 $('q').addEventListener('input', () => { S.shown = 60; renderRuns(); });
@@ -1767,6 +1951,24 @@ const IDB = {
   },
 };
 // Adds a freshly analysed run; fills in details for a run we already had without them. Returns true if new.
+// Re-measure one run: swap in freshly analysed numbers, keeping what the user set (excluded flag, shoe, run type, own name).
+function replaceRun(r, oldId) {
+  const det = r.det; delete r.det;
+  const ex = runs.get(oldId) || runs.get(r.id);
+  if (!ex) { r.det = det; return addRun(r); }
+  const before = (ex.e || []).slice();
+  for (const k of ['x', 'shoe', 'rt']) if (ex[k] != null) r[k] = ex[k];
+  if (!r.name && ex.name) r.name = ex.name;
+  r.src = ex.src || r.src;
+  if (ex.id !== r.id) { runs.delete(ex.id); IDB.del(ex.id); for (const sg of SEGS) if (sg.ef && sg.ef[ex.id]) delete sg.ef[ex.id]; }
+  if (det) { IDB.put(r.id, det); r.dt = 1; derive(r, det); } else r.dt = 0;
+  runs.set(r.id, r);
+  if (det) { segOnNewRun(r, det); }
+  TRACKS = null; try { PHC.clear(); TC.clear(); RT_CACHE.clear(); } catch (e) {}
+  const ch = DISTS.map((d, k) => (before[k] != null || r.e[k] != null) && Math.abs((before[k] ?? 0) - (r.e[k] ?? 0)) >= 1 ? `${d.label} ${before[k] != null ? fmtT(Math.round(before[k])) : '–'} → ${r.e[k] != null ? fmtT(Math.round(r.e[k])) : '–'}` : '').filter(Boolean);
+  S.remDiff = ch.length ? 'Re-measured. Changed: ' + ch.join(' · ') : 'Re-measured: no best effort changed.';
+  return r.id;
+}
 function addRun(r) {
   const det = r.det; delete r.det;
   const ex = runs.get(r.id);
@@ -1791,6 +1993,8 @@ function niceStep(raw) {
   const opts = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
   return opts.find(o => o >= raw) || 3600;
 }
+// Widen a time domain by px pixels on each side so dots and medals at the first and last point are not cut off by the plot edge.
+const padX = (x0, x1, plotW, px = 18) => { const s2 = (x1 - x0) / Math.max(.2, 1 - 2 * px / Math.max(1, plotW)), p = (s2 - (x1 - x0)) / 2; return [x0 - p, x1 + p]; };
 const noData = (s, W, H, msg) => { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mute)" font-size="15">${esc(msg)}</text>`; };
 
 
@@ -1858,6 +2062,7 @@ function compareCard(wk, mo, yr) {
   return `<div class="panel cmp">${row('This week', tw, usual, 'usual ' + f(usual))}${row('This month', tm, lm, lastMonth + ' at this point ' + f(lm))}${row('This year', ty, ly, (now.getFullYear() - 1) + ' at this point ' + f(ly))}<span class="note"><i style="display:inline-block;width:3px;height:10px;border-radius:2px;background:var(--track);vertical-align:-1px;margin-right:6px"></i>where you were last time, at the same point</span></div>`;
 }
 function renderTrain() {
+  try { moTrain(list(), Date.now() / 1000); } catch (e) { report('moments', e); }
   $('tMetric').innerHTML = Object.entries(TM).map(([k, m]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.tm}">${m.label}</button>`).join('');
   $('tRange').innerHTML = [['12w', '12 weeks'], ['6m', '6 months'], ['1y', '12 months'], ['all', 'By year']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.tr}">${l}</button>`).join('');
   const now = Date.now() / 1000;
@@ -1870,11 +2075,13 @@ function renderTrain() {
   S.tB = aggregate(buckets(S.tr));
   if (S.tSel == null || S.tSel >= S.tB.length) S.tSel = S.tB.length - 1;
   $('tLegend').classList.toggle('hide', !(S.tm === 'dist' || S.tm === 'time'));
+  $('tLegend').innerHTML = tStack().map(k => `<span class="t-${k}"><i></i>${k === 'quality' ? 'Quality' : RT[k]}</span>`).join('')
+    + `<span class="tq" role="group" aria-label="Quality runs"><button type="button" class="chip" data-q="0" aria-pressed="${!S.cfg.qMerge}">By type</button><button type="button" class="chip" data-q="1" aria-pressed="${!!S.cfg.qMerge}">Quality together</button></span>`;
   tPickInfo(); drawTrain(); drawYTD();
 }
 // One compact run row: tag, name, date · distance · pace · type · heart rate, time. Used by week lists and the heatmap.
 function runRowHtml(r, tag) {
-  let ty = ''; try { ty = RT[runType(r)] || ''; } catch (e) {}
+  let ty = ''; try { ty = RT[runType(r).k] || ''; } catch (e) { report('run type label', e); }
   const t0 = new Date(r.start * 1000);
   return `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${esc(tag || '')}</span><span>${esc(runLabel(r))}<small>${t0.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · ${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}${ty ? ' · ' + esc(ty) : ''}${r.hr ? ' · ' + r.hr + ' bpm' : ''}</small></span><span class="num">${fmtT(Math.round(r.mt || r.time))}</span></li>`;
 }
@@ -1887,7 +2094,10 @@ function tPickInfo() {
 }
 $('tPick').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
 const tSvg = $('tChart');
-const TSTACK = ['easy', 'long', 'tempo', 'intervals', 'race'];
+const TSTACK = ['easy', 'long', 'tempo', 'fartlek', 'hills', 'intervals', 'race'];
+const TSTACK_Q = ['easy', 'long', 'quality', 'race']; // quality runs combined into one colour
+const tStack = () => S.cfg.qMerge ? TSTACK_Q : TSTACK;
+const tPart = (ty, k) => k === 'quality' ? [...QUALITY].reduce((a, q) => { const t = ty[q]; if (t) { a.d += t.d; a.mt += t.mt; } return a; }, { d: 0, mt: 0 }) : ty[k];
 function drawTrain() {
   const W = tSvg.clientWidth, H = tSvg.clientHeight, bs = S.tB || [], m = TM[S.tm];
   if (!W || !H || !bs.length) return;
@@ -1907,8 +2117,8 @@ function drawTrain() {
     g += CH.clip('zt', L, R, W, 0, H);
     let path = '', pen = false;
     vals.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + (bx(i + .5)) + ',' + Y(v); pen = true; });
-    g += `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2"/>`;
-    vals.forEach((v, i) => { if (v != null) g += `<circle cx="${bx(i + .5)}" cy="${Y(v)}" r="${i === S.tSel ? 7 : 4.5}" fill="${i === S.tSel ? 'var(--volt)' : 'var(--track)'}" stroke="${i === S.tSel ? 'var(--ink)' : 'var(--card)'}" stroke-width="2"/>`; });
+    g += `<path d="${path}" fill="none" stroke="var(--vol)" stroke-width="2"/>`;
+    vals.forEach((v, i) => { if (v != null) g += `<circle cx="${bx(i + .5)}" cy="${Y(v)}" r="${i === S.tSel ? 7 : 4.5}" fill="${i === S.tSel ? 'var(--ink)' : 'var(--vol)'}" stroke="${i === S.tSel ? 'var(--ink)' : 'var(--card)'}" stroke-width="2"/>`; });
     g += '</g>';
     g += `<text x="${L}" y="${T - 4}" font-size="12" fill="var(--mute)">faster ↑</text>`;
   } else {
@@ -1921,9 +2131,9 @@ function drawTrain() {
     vals.forEach((v, i) => {
       if (!v) return;
       const x = bx(i) + (cw - bw) / 2;
-      if (!stack) { g += CH.bar(x, Y(v), bw, Y(0), i === S.tSel ? 'var(--ink)' : 'var(--track)'); return; }
+      if (!stack) { g += CH.bar(x, Y(v), bw, Y(0), i === S.tSel ? 'var(--ink)' : 'var(--vol)'); return; }
       // stacked by run type, easy at the bottom; the top segment keeps the rounded cap
-      let base = 0; const parts = TSTACK.map(k => { const t = S.tB[i].ty[k]; return [k, t ? (S.tm === 'dist' ? t.d / 1000 : t.mt / 3600) : 0]; }).filter(p => p[1] > 0);
+      let base = 0; const parts = tStack().map(k => { const t = tPart(S.tB[i].ty, k); return [k, t ? (S.tm === 'dist' ? t.d / 1000 : t.mt / 3600) : 0]; }).filter(p => p[1] > 0);
       parts.forEach(([k, pv], j) => {
         const y0 = Y(base), y1 = Y(base + pv); base += pv;
         const fill = `var(--c-${k})`;
@@ -1946,12 +2156,13 @@ tSvg.addEventListener('click', ev => {
   const i = Math.floor(S.tGeo.za + (x - S.tGeo.L) / S.tGeo.cw);
   if (i >= 0 && i < S.tB.length) { S.tSel = i; tPickInfo(); drawTrain(); }
 });
+$('tLegend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { S.cfg.qMerge = b.dataset.q === '1'; saveCfg(); renderTrain(); } });
 $('tMetric').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.tm = b.dataset.m; renderTrain(); } });
 $('tRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.tr = b.dataset.r; S.tSel = null; renderTrain(); } });
 
 // Year-to-date distance, this year against earlier years
 const ySvg = $('yChart');
-const YCOL = [['var(--track)', 1, 2.5], ['var(--ink)', .6, 1.8], ['var(--ink)', .38, 1.5], ['var(--ink)', .22, 1.5]];
+const YCOL = [['var(--vol)', 1, 2.5], ['var(--ink)', .6, 1.8], ['var(--ink)', .38, 1.5], ['var(--ink)', .22, 1.5]];
 function ytdSeries() {
   const rs = [...runs.values()].filter(r => !r.x).sort((a, b) => a.start - b.start);
   const nowY = new Date().getFullYear();
@@ -2064,6 +2275,7 @@ async function renderRun() {
   const det = r.dt ? await IDB.get(id) : null;
   if (S.runId !== id) return;
   curDet = det;
+  try { moRun(r, det); } catch (e) { report('moments', e); }
   const sess = (det && det.sess) || {};
   const mt = r.mt || r.time;
   const avg = a => { const v = (a || []).filter(x => x); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
@@ -2083,7 +2295,8 @@ async function renderRun() {
 
   // Best efforts inside this run, ranked against all runs
   const all = list();
-  $('rEff').innerHTML = DISTS.map((d, k) => {
+  $('rEff').innerHTML = DORD.map(k => {
+    const d = DISTS[k];
     if (r.e[k] == null) return '';
     const rank = 1 + all.filter(o => o !== r && o.e[k] != null && o.e[k] < r.e[k]).length;
     const of = all.filter(o => o.e[k] != null).length;
@@ -2093,7 +2306,7 @@ async function renderRun() {
   runExtras(r, det);
   if (S.openTypeMenu) { S.openTypeMenu = false; $('rTypeMenu').classList.remove('hide'); }
   const has = !!det;
-  for (const id2 of ['rChartP', 'rSplitsW']) $(id2).classList.toggle('hide', !has);
+  for (const id2 of ['rChartP', 'rSplitsW', 'rAnW']) $(id2).classList.toggle('hide', !has);
   $('rNoDet').classList.toggle('hide', has);
   $('resyncBtn').classList.toggle('hide', !(window.TelosAndroid && TelosAndroid.resync));
   if (!has) { $('rMap').classList.add('hide'); $('rLapsW').classList.add('hide'); $('rReplay').classList.add('hide'); RP.on = false; return; }
@@ -2137,7 +2350,115 @@ async function renderRun() {
   S.rPick = null; S.paceFor = null; $('rPick').innerHTML = '<span class="muted">Drag along the chart to see pace, heart rate and where you were on the map.</span>';
   drawRunChart();
   drawMap();
+  S.anSel = null; S.anMode = null; drawAn();
 }
+// ---------- Split analysis: one bar per lap (or km), as wide as it is long, as tall as it is fast ----------
+function eleRange(det, a, b) {
+  let up = 0, dn = 0, pa = null;
+  if (!det.al) return { up: null, dn: null };
+  for (let i = 0; i < det.d.length; i++) {
+    if (det.d[i] <= a || det.d[i] > b) continue;
+    if (det.al[i] != null) { if (pa != null) { const dd = det.al[i] - pa; if (dd > 0) up += dd; else dn -= dd; } pa = det.al[i]; }
+  }
+  return { up, dn };
+}
+function anSegs(det, mode) {
+  const out = [];
+  if (mode === 'laps') {
+    const laps = (det.laps || []).filter(l => l.d > 0 && (l.tm || l.el) > 0);
+    let a = 0;
+    laps.forEach((l, i) => {
+      const t = l.tm || l.el, e = eleRange(det, a, a + l.d);
+      out.push({ n: i + 1, a, len: l.d, tm: t, pace: t / l.d * 1000, hr: l.hr || null, up: e.up, dn: e.dn, type: l.int === 0 || l.int == null ? '' : (INT[l.int] || '') });
+      a += l.d;
+    });
+  } else {
+    for (const sp of splits(det)) { const a = (sp.k - 1) * 1000; out.push({ n: sp.k, a, len: sp.len, tm: sp.tm, pace: sp.pace, hr: sp.hr, up: det.al ? sp.up : null, dn: det.al ? sp.dn : null, type: '' }); }
+  }
+  return out.filter(x => x.len > 0 && isFinite(x.pace));
+}
+const anSvg = $('rAn');
+function anModes(det) {
+  const m = [['km', '1 km splits']];
+  const laps = (det.laps || []).filter(l => l.d > 0 && (l.tm || l.el) > 0);
+  if (laps.length >= 2 && Math.abs(laps.reduce((s, l) => s + l.d, 0) - det.d[det.d.length - 1]) < Math.max(150, 0.05 * det.d[det.d.length - 1])) m.unshift(['laps', 'Laps']);
+  return m;
+}
+function drawAn(center) {
+  const det = curDet; if (!det || !det.d || det.d.length < 2) return;
+  const modes = anModes(det);
+  if (!S.anMode || !modes.some(m => m[0] === S.anMode)) S.anMode = modes[0][0];
+  $('rAnChips').innerHTML = modes.length > 1 ? modes.map(([k, l]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.anMode}">${l}</button>`).join('') : '';
+  const segs = anSegs(det, S.anMode), W = anSvg.clientWidth, H = anSvg.clientHeight;
+  if (!W || !H) return;
+  if (!segs.length) return noData(anSvg, W, H, 'No splits for this run');
+  let Tz = 0; try { const rr = runs.get(S.runId); Tz = rr ? thresholdAt(rr.start).T : 0; } catch (e) { report('lap zones', e); }
+  segs.forEach(x => { const k = PZ.findIndex(u => x.pace > u * Tz); x.z = Tz > 0 ? (k < 0 ? 5 : k) : null; });
+  const L = 44, R = 8, T = 16, B = 26, base = H - B;
+  const total = segs.reduce((s, x) => s + x.len, 0), totT = segs.reduce((s, x) => s + x.tm, 0), avg = totT / total * 1000;
+  const main = segs.filter(x => x.len >= 200), ps = (main.length ? main : segs).map(x => x.pace);
+  const fast = Math.min(...ps), slow = Math.max(...ps), span = Math.max(slow - fast, 20);
+  const p0 = fast - Math.max(10, span * .12), p1 = slow + Math.max(10, span * .12);
+  const X = d => L + d / total * (W - L - R), Y = p => T + (Math.max(p0, Math.min(p1, p)) - p0) / (p1 - p0) * (base - T);
+  let g = '';
+  const step = p1 - p0 < 80 ? 15 : p1 - p0 < 200 ? 30 : 60;
+  for (let v = Math.ceil(p0 / step) * step; v <= p1; v += step) g += CH.yLine(L, W - R, Y(v), fmtT(Math.round(v)));
+  g += `<text x="${L}" y="${T - 4}" font-size="12" fill="var(--mute)">/km · faster ↑</text>`;
+  if (det.al) { // faint elevation profile behind the bars
+    const al = det.al.map((v, i) => [det.d[i], v]).filter(x => x[1] != null), step2 = Math.max(1, Math.floor(al.length / 300));
+    if (al.length > 2) {
+      const lo = Math.min(...al.map(x => x[1])), hi = Math.max(...al.map(x => x[1])), AY = v => base - (v - lo) / Math.max(10, hi - lo) * (base - T) * .55;
+      const pts = al.filter((_, i) => i % step2 === 0), tot = det.d[det.d.length - 1];
+      g += `<path d="M${X(pts[0][0] / tot * total)},${base}${pts.map(x => 'L' + X(x[0] / tot * total).toFixed(1) + ',' + AY(x[1]).toFixed(1)).join('')}L${X(pts[pts.length - 1][0] / tot * total)},${base}Z" fill="var(--mute)" opacity=".22"/>`;
+    }
+  }
+  const gap = segs.length > 1 ? 2 : 0, every = Math.max(1, Math.ceil(20 / Math.max(1, (W - L - R) / segs.length)));
+  segs.forEach((x, i) => {
+    const x0 = X(x.a), bw = Math.max(2, X(x.a + x.len) - x0 - gap), f = (slow - Math.min(slow, Math.max(fast, x.pace))) / span;
+    const sel = S.anSel === i;
+    g += CH.bar(x0, Y(x.pace), bw, base, `color-mix(in srgb, ${x.z != null ? `var(--z${x.z})` : 'var(--track)'} ${x.z != null ? 85 : Math.round(35 + 55 * f)}%, transparent)`);
+    if (sel) g += `<rect x="${x0 - 1}" y="${Y(x.pace) - 1}" width="${bw + 2}" height="${base - Y(x.pace) + 1}" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    if (i % every === 0 && (bw >= 8 || every > 1)) g += CH.xText(x0 + bw / 2, H, x.n);
+  });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--ink)" stroke-dasharray="6 4" opacity=".75"/><text x="${W - R}" y="${Y(avg) - 4}" text-anchor="end" font-size="12" fill="var(--ink)">avg ${fmtT(Math.round(avg))}</text>`;
+  anSvg.innerHTML = g;
+  S.anGeo = { segs, X, L, R, W, total };
+  const x = S.anSel != null ? segs[S.anSel] : null;
+  $('rAnPick').innerHTML = x
+    ? `<b>${S.anMode === 'laps' ? 'Lap ' : 'Km '}${x.n}</b> · <b>${paceS(x.pace)}</b>${x.z != null ? ` · Zone ${x.z + 1} · ${PZN[x.z]}` : ''}${x.type ? ' · ' + esc(x.type) : ''}<br><span class="muted">${fmtDist(x.len)} · ${fmtT(Math.round(x.tm))}${x.hr ? ` · ${x.hr} bpm` : ''}${x.up != null ? ` · +${Math.round(x.up)} m / −${Math.round(x.dn)} m` : ''}</span>`
+    : `<span class="muted">Tap or drag across the bars, or tap a row below, to see each ${S.anMode === 'laps' ? 'lap' : 'kilometre'}. Dashed line: average pace ${paceS(avg)}.</span>`;
+  anTable(segs, !!center);
+}
+// Lap table under the chart: tap a row to select its bar, tap a header to sort, the selected row follows the chart.
+function anTable(segs, center) {
+  const hasHR = segs.some(x => x.hr), hasEl = segs.some(x => x.up != null), hasZ = segs.some(x => x.z != null);
+  const so = S.anSort || { k: 'n', d: 1 };
+  const order = segs.map((_, i) => i).sort((a, b) => { const A = segs[a], B = segs[b]; const va = so.k === 'n' ? a : A[so.k] ?? 1e12, vb = so.k === 'n' ? b : B[so.k] ?? 1e12; return (va - vb) * so.d; });
+  const main = segs.filter(x => x.len >= 200), fast = Math.min(...(main.length ? main : segs).map(x => x.pace));
+  const th = (k, l, c = '') => `<th data-s="${k}" class="${c}${so.k === k ? ' on' : ''}">${l}${so.k === k ? (so.d > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const totD = segs.reduce((s, x) => s + x.len, 0), totT = segs.reduce((s, x) => s + x.tm, 0);
+  const hrs = segs.filter(x => x.hr), avgHR = hrs.length ? Math.round(hrs.reduce((s, x) => s + x.hr * x.tm, 0) / hrs.reduce((s, x) => s + x.tm, 0)) : null;
+  $('rAnTbl').className = 'antb';
+  $('rAnTbl').innerHTML = `<thead><tr>${th('n', S.anMode === 'laps' ? 'Lap' : 'Km')}${th('len', 'Dist', 'num')}${th('tm', 'Time', 'num')}${th('pace', 'Pace', 'num')}${hasHR ? th('hr', 'HR', 'num') : ''}${hasEl ? th('up', 'Up m', 'num upc') : ''}${hasZ ? th('z', 'Zone') : ''}</tr></thead><tbody>` +
+    order.map(i => { const x = segs[i]; return `<tr data-i="${i}" class="${S.anSel === i ? 'sel' : ''}"><td>${x.n}${x.type ? `<small class="muted"> ${esc(x.type)}</small>` : ''}</td><td class="num">${fmtDist(x.len)}</td><td class="num">${fmtT(Math.round(x.tm))}</td><td class="num">${fmtT(Math.round(x.pace))}${x.pace === fast && x.len >= 200 ? ' <span class="pill" title="Fastest">★</span>' : ''}</td>${hasHR ? `<td class="num">${x.hr || '–'}</td>` : ''}${hasEl ? `<td class="num upc">${x.up != null ? '+' + Math.round(x.up) : '–'}</td>` : ''}${hasZ ? `<td>${x.z != null ? `<span class="zc" style="background:color-mix(in srgb, var(--z${x.z}) 40%, transparent)">Z${x.z + 1}</span>` : '–'}</td>` : ''}</tr>`; }).join('') +
+    `<tr class="tot"><td>All</td><td class="num">${fmtDist(totD)}</td><td class="num">${fmtT(Math.round(totT))}</td><td class="num">${fmtT(Math.round(totT / totD * 1000))}</td>${hasHR ? `<td class="num">${avgHR || '–'}</td>` : ''}${hasEl ? `<td class="num upc">+${Math.round(segs.reduce((s, x) => s + (x.up || 0), 0))}</td>` : ''}${hasZ ? '<td></td>' : ''}</tr></tbody>`;
+  if (center) { const w = $('rAnTblW'), row = $('rAnTbl').querySelector('tr.sel'); if (row) w.scrollTop = Math.max(0, row.offsetTop - (w.clientHeight - row.offsetHeight) / 2); }
+}
+$('rAnTbl').addEventListener('click', e => {
+  const th = e.target.closest('th[data-s]');
+  if (th) { const k = th.dataset.s, cur = S.anSort || { k: 'n', d: 1 }; S.anSort = { k, d: cur.k === k ? -cur.d : 1 }; drawAn(); return; }
+  const tr = e.target.closest('tr[data-i]'); if (tr) { S.anSel = +tr.dataset.i; drawAn(); }
+});
+function anPick(ev) {
+  const G = S.anGeo; if (!G) return;
+  const px = CH.X(anSvg, ev), d = (px - G.L) / (G.W - G.L - G.R) * G.total;
+  let i = G.segs.findIndex(x => d >= x.a && d < x.a + x.len); if (i < 0) i = d < 0 ? 0 : G.segs.length - 1;
+  if (i !== S.anSel) { S.anSel = i; drawAn(true); }
+}
+anSvg.addEventListener('pointerdown', anPick);
+anSvg.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'touch') anPick(ev); });
+$('rAnChips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.anMode = b.dataset.m; S.anSel = null; drawAn(); } });
+new ResizeObserver(() => { if (curDet && S.view === 'run') drawAn(); }).observe(anSvg);
 const rSvg = $('rChart');
 function drawRunChart() {
   const det = curDet; if (!det) return;
@@ -2158,14 +2479,14 @@ function drawRunChart() {
   const st = inv ? niceStep((y1 - y0) / 4) : niceMax((y1 - y0) / 4);
   for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) g += CH.yLine(L, W - R, Y(v), inv ? fmtT(Math.round(v)) : Math.round(v));
   const kst = niceMax(zs / 1000 / (W < 520 ? 5 : 10)), kd = kst < 1 ? 2 : 0;
-  for (let k = Math.ceil(za / 1000 / kst) * kst; k <= zb / 1000 + 1e-9; k += kst) g += CH.xText(X(k * 1000), H, +k.toFixed(kd));
+  for (let k = Math.ceil(za / 1000 / kst) * kst; k <= zb / 1000 + 1e-9; k += kst) if (X(k * 1000) < W - R - 36) g += CH.xText(X(k * 1000), H, +k.toFixed(kd));
   g += CH.xText(W - R, H, 'km', 'end');
   let path = '', pen = false, area = '';
   ser.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1); pen = true; });
-  if (!inv) area = `<path d="${path}L${X(xmax)},${H - B}L${X(xs[0])},${H - B}Z" fill="var(--track)" opacity=".12"/>`;
-  g += CH.clip('zr', L, R, W, 0, H) + area + `<path d="${path}" fill="none" stroke="var(--track)" stroke-width="2" stroke-linejoin="round"/></g>`;
+  if (!inv) area = `<path d="${path}L${X(xmax)},${H - B}L${X(xs[0])},${H - B}Z" fill="var(--m-${S.rc})" opacity=".12"/>`;
+  g += CH.clip('zr', L, R, W, 0, H) + area + `<path d="${path}" fill="none" stroke="var(--m-${S.rc})" stroke-width="2" stroke-linejoin="round"/></g>`;
   if (inv) g += `<text x="${L}" y="${T - 2}" font-size="12" fill="var(--mute)">faster ↑</text>`;
-  if (S.rPick != null) { const i = S.rPick; if (ser[i] != null) g += CH.vLine(X(xs[i]), T, H - B) + `<circle cx="${X(xs[i])}" cy="${Y(ser[i])}" r="5" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`; }
+  if (S.rPick != null) { const i = S.rPick; if (ser[i] != null) g += CH.vLine(X(xs[i]), T, H - B) + `<circle cx="${X(xs[i])}" cy="${Y(ser[i])}" r="5" fill="var(--m-${S.rc})" stroke="var(--ink)" stroke-width="1.5"/>`; }
   rSvg.innerHTML = g;
   S.rGeo = { X, L, W: W - L - R, xmax, ser, za, zs };
 }
@@ -2311,6 +2632,7 @@ $('rpSlider').addEventListener('input', e => { if (!curDet) return; RP.rt = +e.t
 rpUI();
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
+$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
 $('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
 
 // ---------- Appearance ----------
@@ -2350,8 +2672,29 @@ if (!S.cfg.pfSet) S.cfg.pf = 'telos'; // the Telos model is the default until th
 
 // ---------- derived per-run data (computed once from the stored detail) ----------
 const HB0 = 80, HBN = 28, PB0 = 150, PBN = 46; // HR 5-bpm buckets from 80; pace 10-s buckets from 2:30/km
+function fillEfforts(r, det) { // distances added after this run was stored (20 km): work them out from the stored detail
+  const { t, d } = det;
+  if (!r.e || r.e.length >= DISTS.length) return;
+  r.a = r.a || [];
+  const Tp = t && d && t.length > 1 ? t : null;
+  for (let k = r.e.length; k < DISTS.length; k++) {
+    const e = Tp ? bestEffort(Tp, d, DISTS[k].m) : null, good = e && e.time >= FLOOR[k];
+    r.e[k] = good ? e.time : null; r.a[k] = good ? e.at : null;
+  }
+}
+// Best efforts measured with the paused time removed (older versions) are measured again, from the stored detail, on elapsed time.
+function fixEfforts(r, det) {
+  if (r.ev === 2 || !r.e || !det || !det.t || !det.d || det.t.length < 2) return fillEfforts(r, det || {});
+  r.a = [];
+  for (let k = 0; k < DISTS.length; k++) {
+    const e = bestEffort(det.t, det.d, DISTS[k].m), good = e && e.time >= FLOOR[k];
+    r.e[k] = good ? e.time : null; r.a[k] = good ? e.at : null;
+  }
+  r.ev = 2;
+}
 function derive(r, det) {
   const { t, d } = det, n = t.length;
+  fixEfforts(r, det);
   const hh = new Array(HBN).fill(0), ph = new Array(PBN).fill(0);
   for (let i = 1; i < n; i++) {
     const dt = t[i] - t[i - 1];
@@ -2405,12 +2748,14 @@ let backfilling = false;
 async function backfill() {
   if (backfilling) return;
   backfilling = true;
-  const todo = [...runs.values()].filter(r => r.dt && r.v !== 4);
+  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 4 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
   let n = 0;
   for (const r of todo) {
-    const det = await IDB.get(r.id);
-    if (det) { derive(r, det); n++; }
-    else r.v = 4;
+    try {
+      const det = await IDB.get(r.id);
+      if (det) { if (r.v !== 4) derive(r, det); else fixEfforts(r, det); n++; }
+      else { r.v = 4; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
+    } catch (e) { report('re-measure run ' + r.id, e); if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
   }
   backfilling = false;
@@ -2473,9 +2818,10 @@ const cameron = (t, d1, d2) => t / d1 * (camA(d1) / camA(d2)) * d2;
 const PF = { riegel: 'Riegel', cameron: 'Cameron', avg: 'average of Riegel and Cameron', telos: 'Cameron' };
 
 // ---------- Run type: race, intervals, tempo, long, easy, recovery ----------
-const RT = { race: 'Race', intervals: 'Intervals', tempo: 'Tempo', long: 'Long run', easy: 'Easy' };
+const RT = { race: 'Race', intervals: 'Intervals', hills: 'Hills', fartlek: 'Fartlek', tempo: 'Tempo', long: 'Long run', easy: 'Easy' };
+const FARTLEK_RE = /fartlek|פארטלק|פרטלק/i;
 const EASY_RE = /easy|recovery|shake ?out|jog|warm[\s\-_]?up|cool[\s\-_]?down|(^|[\s\-_,.(])(קל|קלה|שחרור|התאוששות|ריצה קלה|חימום|קירור)([\s\-_,.)!]|$)/i;
-const QUALITY = new Set(['race', 'intervals', 'tempo']);
+const QUALITY = new Set(['hills', 'fartlek', 'intervals', 'tempo']);
 const RT_CACHE = new Map(); let RTkey = '';
 function typicalDist(t) { // median distance of the 8 weeks before t
   const ds = [...runs.values()].filter(r => !r.x && r.start < t && r.start > t - 56 * DAY).map(r => r.dist).sort((a, b) => a - b);
@@ -2504,13 +2850,15 @@ function classify(r) {
   const hshare = ks => hz && hzTot ? ks.reduce((a, k) => a + hz[k], 0) / hzTot : 0;
   const typ = typicalDist(r.start);
   const pct = x => Math.round(x * 100) + '%';
+  if (FARTLEK_RE.test(nm)) return { k: 'fartlek', why: 'named as a fartlek (free-form faster running)' };
   if (/race|parkrun|מרוץ|מירוץ|תחרות/i.test(nm)) return { k: 'race', why: 'named as a race' };
   if (r.hr && r.hr >= 0.88 * mx && r.dist >= 3000 && share(pz, [3, 4, 5]) >= 0.6) return { k: 'race', why: `average heart rate ${r.hr} bpm (${pct(r.hr / mx)} of max), held at threshold pace or faster` };
   if (EASY_RE.test(nm)) return { k: 'easy', why: 'named as an easy run' };
   if (r.dist >= 41800 && r.dist <= 43500) return { k: 'race', why: 'marathon distance' };
   if (r.dist >= 20900 && r.dist <= 21700 && r.hr && r.hr >= 0.84 * mx) return { k: 'race', why: `half-marathon distance at ${pct(r.hr / mx)} of max heart rate` };
+  if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return { k: 'hills', why: 'named as a hill session' };
   if (r.iv) return { k: 'intervals', why: `${r.iv} work laps with rest laps recorded by your watch` };
-  if (/interval|repeat|fartlek|track|אינטרוול/i.test(nm)) return { k: 'intervals', why: 'named as an interval session' };
+  if (/interval|repeat|track|אינטרוול/i.test(nm)) return { k: 'intervals', why: 'named as an interval session' };
   const fast = share(pz, [4, 5]), slow = share(pz, [0]);
   if (fast >= 0.08 && slow >= 0.15 && fast * tot >= 240) return { k: 'intervals', why: `${pct(fast)} of the time at VO2 max pace or faster, mixed with ${pct(slow)} at recovery pace` };
   if (/tempo|threshold|טמפו/i.test(nm)) return { k: 'tempo', why: 'named as a tempo run' };
@@ -2566,7 +2914,7 @@ function telosAt(t, rs, custom) {
   const pool = rs || list(); // sorted; treadmill runs are skipped below
   const recent = between(pool, t - 120 * DAY, t).filter(r => !r.tread);
   const hard = recent.filter(isHard);
-  const src = (set) => { const o = []; DISTS.forEach((d, k) => { if (!k) return; const b = set.reduce((x, r) => r.e[k] != null && (!x || r.e[k] < x.e[k]) ? r : x, null); if (b) o.push({ m: d.m, t: b.e[k], r: b, k }); }); return o; };
+  const src = (set) => { const o = []; DISTS.forEach((d, k) => { if (!k || k === PRED_SKIP) return; const b = set.reduce((x, r) => r.e[k] != null && (!x || r.e[k] < x.e[k]) ? r : x, null); if (b) o.push({ m: d.m, t: b.e[k], r: b, k }); }); return o; };
   // Best efforts from all recent runs: the fastest effort at a distance is a hard effort by definition,
   // so an unlabelled race still counts, and easy runs can't drag the estimate down.
   const allSrc = src(recent), hs = allSrc, fb = null;
@@ -2610,7 +2958,7 @@ function predictAt(t, rs) {
   const recent = between(rs || list(), t - 120 * DAY, t).filter(r => !r.tread);
   const src = [];
   DISTS.forEach((d, k) => {
-    if (k === 0) return;
+    if (k === 0 || k === PRED_SKIP) return;
     const b = recent.reduce((x, r) => r.e[k] != null && (!x || r.e[k] < x.e[k]) ? r : x, null);
     if (b) src.push({ m: d.m, t: b.e[k], r: b, k });
   });
@@ -2688,19 +3036,23 @@ function predHistoryCalc(k) {
   }
   return out;
 }
-S.pk = 3; S.pr = '1y';
+S.pk = 3; S.pr = '1y'; S.pro = 0;
+const pNav = winNav($('predR'), d => { S.pro = Math.max(0, S.pro - d); renderPredChart(); });
 const pSvg = $('predChart');
 function renderPredChart() {
   $('predK').innerHTML = [2, 3, 5, 7].map(k => `<button class="chip" type="button" data-k="${k}" aria-pressed="${k === S.pk}">${DISTS[k].label}</button>`).join('');
   $('predR').innerHTML = [['3m', '3 months'], ['6m', '6 months'], ['1y', '12 months'], ['2y', '2 years'], ['all', 'All']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.pr}">${l}</button>`).join('');
   const all = predHistory(S.pk);
   const days = { '3m': 91, '6m': 182, '1y': 365, '2y': 730, 'all': 1e9 }[S.pr];
-  S.ph = all.filter(p => p.t > Date.now() / 1000 - days * DAY);
+  const win = S.pr !== 'all', wEnd = Date.now() / 1000 - (win ? S.pro * days * DAY : 0), wStart = wEnd - days * DAY;
+  S.ph = all.filter(p => p.t > wStart && p.t <= wEnd);
   const ph = S.ph, last = ph[ph.length - 1];
-  const ago = (d) => { let b = null; for (const p of all) if (p.t <= Date.now() / 1000 - d * DAY) b = p; return b; };
+  pNav({ show: win, back: win && all.length > 0 && all[0].t <= wStart, fwd: win && S.pro > 0, label: win ? winLabel(wStart * 1000, wEnd * 1000) : '' });
+  const ago = (d) => { let b = null; for (const p of all) if (p.t <= (last ? last.t : 0) - d * DAY) b = p; return b; };
   const m3 = ago(91), y1 = ago(365);
   const ch = (a) => { const d = last.v - a.v; return Math.abs(d) < 1 ? 'the same as' : `${fmtT(Math.round(Math.abs(d)))} ${d < 0 ? 'faster' : 'slower'} than`; };
-  $('predSum').textContent = (ph.some(p => p.pot && p.pot < p.v - 1) ? 'Solid line: Proven. Dashed line: Potential. ' : '') + (last ? `Your ${DISTS[S.pk].label} prediction is ${fmtT(Math.round(last.v))}` + (m3 ? `, ${ch(m3)} 3 months ago` : '') + (y1 ? ` and ${ch(y1)} a year ago` : '') + '.' : 'Not enough runs yet for a prediction history.');
+  const bef = S.pro > 0 && win ? 'before' : 'ago';
+  $('predSum').textContent = (ph.some(p => p.pot && p.pot < p.v - 1) ? 'Solid line: Proven. Dashed line: Potential. ' : '') + (last ? (bef === 'before' ? `On ${dfmt(last.t)} your ${DISTS[S.pk].label} prediction was ${fmtT(Math.round(last.v))}` : `Your ${DISTS[S.pk].label} prediction is ${fmtT(Math.round(last.v))}`) + (m3 ? `, ${ch(m3)} 3 months ${bef}` : '') + (y1 ? ` and ${ch(y1)} a year ${bef}` : '') + '.' : (S.pro > 0 ? 'No prediction history in this period.' : 'Not enough runs yet for a prediction history.'));
   S.pSel = null; $('predPick').innerHTML = '<span class="muted">Tap the chart to see a past prediction.</span>';
   drawPredChart();
 }
@@ -2710,7 +3062,8 @@ function drawPredChart() {
   if (ph.length < 2) return noData(pSvg, W, H, 'Not enough history in this period');
   const L = 52, R = 10, T = 14, B = 26;
   let x0 = ph[0].t, x1 = ph[ph.length - 1].t;
-  [x0, x1] = zdom('pred', x0, x1, S.pk + '|' + S.pr + '|' + ph.length);
+  [x0, x1] = padX(x0, x1, W - L - R);
+  [x0, x1] = zdom('pred', x0, x1, S.pk + '|' + S.pr + '|' + S.pro + '|' + ph.length);
   const pv_ = ph.filter(p => p.t >= x0 && p.t <= x1), vs = (pv_.length ? pv_ : ph).flatMap(p => [p.v, p.pot || p.v]);
   let y0 = Math.min(...vs), y1 = Math.max(...vs); const pad = Math.max((y1 - y0) * .12, y0 * .01); y0 -= pad; y1 += pad;
   const X = t => L + (t - x0) / Math.max(1, x1 - x0) * (W - L - R), Y = v => T + (v - y0) / (y1 - y0) * (H - T - B);
@@ -2725,10 +3078,10 @@ function drawPredChart() {
   tk.forEach((m, i) => { if (i % ev) return; g += CH.xText(X(m / 1000), H, esc(yearsOnly ? String(m.getFullYear()) : m.toLocaleDateString(undefined, { month: 'short' }) + (m.getMonth() === 0 ? ' ' + m.getFullYear() : ''))); });
   const line = ph.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
   g += CH.clip('zp', L, R, W, T - 8, H - T - B + 16);
-  g += `<path d="${line}L${X(x1)},${H - B}L${X(x0)},${H - B}Z" fill="var(--track)" opacity=".1"/><path d="${line}" fill="none" stroke="var(--track)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g += `<path d="${line}L${X(x1)},${H - B}L${X(x0)},${H - B}Z" fill="var(--pred)" opacity=".1"/><path d="${line}" fill="none" stroke="var(--pred)" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (ph.some(p => p.pot && p.pot < p.v - 1)) { const pl = ph.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.pot || p.v).toFixed(1)).join(''); g += `<path d="${pl}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>`; }
   const lp = ph[ph.length - 1];
-  g += `<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="6" fill="var(--volt)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g += `<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="6" fill="var(--pred)" stroke="var(--ink)" stroke-width="1.5"/>`;
   if (S.pSel != null && ph[S.pSel]) { const p = ph[S.pSel]; g += CH.vLine(X(p.t), T, H - B) + `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`; }
   g += `<text x="${L}" y="${T - 3}" font-size="12" fill="var(--mute)">faster ↑</text>`;
   pSvg.innerHTML = g + '</g>';
@@ -2744,7 +3097,7 @@ pSvg.addEventListener('click', ev => {
 });
 $('predF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.cfg.pf = b.dataset.f; S.cfg.pfSet = true; saveCfg(); render(); } });
 $('predK').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { S.pk = +b.dataset.k; renderPredChart(); } });
-$('predR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.pr = b.dataset.r; renderPredChart(); } });
+$('predR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.pr = b.dataset.r; S.pro = 0; renderPredChart(); } });
 $('preds').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) { S.pk = +li.dataset.k; renderPredChart(); } });
 zoomable(pSvg, 'pred', drawPredChart, 52, 10);
 const predRO = new ResizeObserver(() => { if (S.view === 'bests') drawPredChart(); }); predRO.observe(pSvg);
@@ -2775,8 +3128,23 @@ function renderPreds() {
   $('predF').innerHTML = Object.entries({ telos: 'Telos model', cameron: 'Cameron', riegel: 'Riegel', avg: 'Average' }).map(([v, l]) => `<button class="chip" type="button" data-f="${v}" aria-pressed="${v === (S.cfg.pf || 'riegel')}">${l}</button>`).join('');
 }
 
+
+// 3.5: Fartlek became its own type. Once per device, every run named fartlek moves to it, including runs whose
+// type was set by hand before the option existed (the name now decides, so the hand-set type is cleared).
+function migFartlek() {
+  try {
+    if (localStorage.getItem('pbl.migFartlek') || !runs.size) return 0;
+    let n = 0;
+    for (const r of runs.values()) if (FARTLEK_RE.test(r.name || '') && r.rt && r.rt !== 'fartlek') { delete r.rt; n++; }
+    localStorage.setItem('pbl.migFartlek', '1');
+    if (n) { RT_CACHE.clear(); saveLocal(); render(); }
+    return n;
+  } catch (e) { report('fartlek type update', e); return 0; }
+}
+READY.then(migFartlek);
 // ---------- Fitness & freshness ----------
-S.fr = '6m';
+S.fr = '6m'; S.fro = 0;
+const fNav = winNav($('fRange'), d => { S.fro = Math.max(0, S.fro - d); S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); });
 function fitnessSeries() {
   const rs = [...runs.values()].filter(r => !r.x).sort((a, b) => a.start - b.start);
   if (!rs.length) return [];
@@ -2798,11 +3166,13 @@ function drawFitness() {
   const W = fSvg.clientWidth, H = fSvg.clientHeight; if (!W || !H) return;
   const all = S.fit || [];
   const span = { '3m': 91, '6m': 182, '1y': 365, 'all': 1e9 }[S.fr];
-  const ser = all.slice(-Math.min(all.length, span));
+  const win = S.fr !== 'all', wEnd = win ? all.length - S.fro * span : all.length;
+  const ser = win ? all.slice(Math.max(0, wEnd - span), Math.max(0, wEnd)) : all;
+  fNav({ show: win, back: win && wEnd - span > 0, fwd: win && S.fro > 0, label: win && ser.length ? winLabel(ser[0].day * DAY * 1000, ser[ser.length - 1].day * DAY * 1000) : '' });
   if (ser.length < 2) { noData(fSvg, W, H, 'Not enough runs yet'); formSvg.innerHTML = ''; return; }
   const L = 40, R = 10, T = 10, B = 26;
   const top = niceMax(Math.max(...ser.map(s => Math.max(s.ctl, s.atl))) * 1.05);
-  const [za, zb] = zdom('fit', 0, ser.length - 1, S.fr + '|' + ser.length);
+  const [za, zb] = zdom('fit', 0, ser.length - 1, S.fr + '|' + S.fro + '|' + ser.length);
   const X = i => L + (i - za) / (zb - za) * (W - L - R), Y = v => H - B - v / top * (H - T - B);
   let g = '';
   for (let k = 0; k <= 4; k++) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), Math.round(v)); }
@@ -2812,7 +3182,7 @@ function drawFitness() {
   months.forEach(([i, dt], j) => { if (j % every === 0 && i > 0 && X(i) >= L && X(i) <= W - R) g += CH.xText(X(i), H, esc(dt.toLocaleDateString(undefined, { month: 'short' }) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : ''))); });
   const line = key => ser.map((s, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(s[key]).toFixed(1)).join('');
   g += CH.clip('zf', L, R, W, 0, H);
-  g += `<path d="${line('ctl')}L${X(ser.length - 1)},${H - B}L${X(0)},${H - B}Z" fill="var(--track)" opacity=".12"/><path d="${line('ctl')}" fill="none" stroke="var(--track)" stroke-width="2.5"/><path d="${line('atl')}" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/>`;
+  g += `<path d="${line('ctl')}L${X(ser.length - 1)},${H - B}L${X(0)},${H - B}Z" fill="var(--fit)" opacity=".12"/><path d="${line('ctl')}" fill="none" stroke="var(--fit)" stroke-width="2.5"/><path d="${line('atl')}" fill="none" stroke="var(--fat)" stroke-width="1.5" opacity=".9"/>`;
   if (S.fSel != null && ser[S.fSel]) g += CH.vLine(X(S.fSel), T, H - B);
   g += '</g>';
   fSvg.innerHTML = g;
@@ -2822,7 +3192,7 @@ function drawFitness() {
   const FY = v => FH / 2 - v / fm * (FH / 2 - 10);
   let f = CH.yLine(L, FW - R, FY(0), 0) + `<text x="${L}" y="12" font-size="12" fill="var(--mute)">Form: fresh ↑ · tired ↓</text>` + CH.clip('zf2', L, R, FW, 0, FH);
   const fx = i => L + (i - za) / (zb - za) * (FW - L - R);
-  f += `<path d="M${fx(0)},${FY(0)}${ser.map((s, i) => 'L' + fx(i).toFixed(1) + ',' + FY(s.form).toFixed(1)).join('')}L${fx(ser.length - 1)},${FY(0)}Z" fill="var(--volt)" opacity=".55" stroke="var(--ink)" stroke-width="1"/></g>`;
+  f += `<path d="M${fx(0)},${FY(0)}${ser.map((s, i) => 'L' + fx(i).toFixed(1) + ',' + FY(s.form).toFixed(1)).join('')}L${fx(ser.length - 1)},${FY(0)}Z" fill="var(--form)" opacity=".5" stroke="var(--form)" stroke-width="1"/></g>`;
   formSvg.innerHTML = f;
   S.fGeo = { L, W: W - L - R, ser, za, zb };
 }
@@ -2834,7 +3204,7 @@ function fPick(i) {
 }
 fSvg.addEventListener('click', ev => { if (!S.fGeo) return; const x = ev.clientX - fSvg.getBoundingClientRect().left; fPick(Math.round(S.fGeo.za + Math.max(0, Math.min(1, (x - S.fGeo.L) / S.fGeo.W)) * (S.fGeo.zb - S.fGeo.za))); });
 zoomable(fSvg, 'fit', drawFitness, 40, 10);
-$('fRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.fr = b.dataset.r; S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); } });
+$('fRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.fr = b.dataset.r; S.fro = 0; S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); } });
 function renderFitness() {
   $('fRange').innerHTML = [['3m', '3 months'], ['6m', '6 months'], ['1y', '12 months'], ['all', 'All']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.fr}">${l}</button>`).join('');
   S.fit = fitnessSeries();
@@ -2879,7 +3249,7 @@ const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m 
 function zoneBars(z, names, ranges) {
   const tot = z.reduce((a, b) => a + b, 0);
   if (!tot) return '<p class="muted">No data for this period.</p>';
-  return z.map((v, i) => `<div class="zrow"><span>${esc(names[i])}<small>${esc(ranges[i])}</small></span><span class="zbar"><i style="width:${(100 * v / tot).toFixed(1)}%;opacity:${(0.35 + 0.65 * i / (z.length - 1)).toFixed(2)}"></i></span><span class="num">${Math.round(100 * v / tot)}%<small>${hms(v)}</small></span></div>`).join('');
+  return z.map((v, i) => `<div class="zrow"><span>${esc(names[i])}<small>${esc(ranges[i])}</small></span><span class="zbar"><i style="width:${(100 * v / tot).toFixed(1)}%;background:var(--z${z.length === 5 ? [0, 1, 3, 4, 5][i] : i})"></i></span><span class="num">${Math.round(100 * v / tot)}%<small>${hms(v)}</small></span></div>`).join('');
 }
 function drawEffort() {
   const W = eSvg.clientWidth, H = eSvg.clientHeight, wk = S.eW || []; if (!W || !H || !wk.length) return;
@@ -2890,11 +3260,11 @@ function drawEffort() {
   let g = '';
   for (let k = 0; k <= 4; k += 2) { const v = top * k / 4; g += CH.yLine(L, W - R, Y(v), Math.round(v)); }
   g += CH.clip('ze', L, R, W, 0, H);
-  if (S.eBand[1]) g += `<rect x="${bx(n - 1)}" width="${cw}" y="${Y(S.eBand[1])}" height="${Y(S.eBand[0]) - Y(S.eBand[1])}" fill="var(--volt)" opacity=".45"/>`;
+  if (S.eBand[1]) g += `<rect x="${bx(n - 1)}" width="${cw}" y="${Y(S.eBand[1])}" height="${Y(S.eBand[0]) - Y(S.eBand[1])}" fill="var(--eff)" opacity=".22"/>`;
   const bw = Math.max(2, cw * 0.7);
   wk.forEach((b, i) => {
     if (!b.e) return;
-    g += CH.bar(bx(i) + (cw - bw) / 2, Y(b.e), bw, Y(0), i === n - 1 ? 'var(--ink)' : 'var(--track)');
+    g += CH.bar(bx(i) + (cw - bw) / 2, Y(b.e), bw, Y(0), i === n - 1 ? 'var(--ink)' : 'var(--eff)');
   });
   g += '</g>';
   [0, Math.floor(n / 2), n - 1].filter(i => bx(i + .5) >= L && bx(i + .5) <= W - R).forEach(i => g += CH.xText(bx(i + .5), H, esc(i === n - 1 ? 'This week' : wk[i].lab)));
@@ -2928,7 +3298,7 @@ function renderCal() {
     wkKm += km;
     const sz = km ? Math.round(14 + 26 * Math.sqrt(km / maxKm)) : 0;
     const today = d === now.getDate() && m === now.getMonth() && y === now.getFullYear();
-    h += `<button type="button" class="cday${today ? ' today' : ''}${S.calSel === d ? ' sel' : ''}${raceBy[d] ? ' race' : ''}" data-d="${d}" ${a.length || raceBy[d] ? '' : 'disabled'} aria-label="${d}${km ? `, ${km.toFixed(1)} km` : ''}${raceBy[d] ? ', race: ' + esc(raceBy[d][0].name || 'Race') : ''}"><span class="cn">${d}</span>${raceBy[d] ? '<svg class="cflag" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1v14M3 2h9l-2 3 2 3H3" fill="var(--track)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/></svg>' : ''}${km ? `<i style="width:${sz}px;height:${sz}px"></i><small>${km >= 10 ? Math.round(km) : km.toFixed(1)}</small>` : ''}</button>`;
+    h += `<button type="button" class="cday${today ? ' today' : ''}${S.calSel === d ? ' sel' : ''}${raceBy[d] ? ' race' : ''}" data-d="${d}" ${a.length || raceBy[d] ? '' : 'disabled'} aria-label="${d}${km ? `, ${km.toFixed(1)} km` : ''}${raceBy[d] ? ', race: ' + esc(raceBy[d][0].name || 'Race') : ''}"><span class="cn">${d}</span>${raceBy[d] ? '<svg class="cflag" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1v14M3 2h9l-2 3 2 3H3" fill="var(--track)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/></svg>' : ''}${km ? `<i class="t-${runType(a.reduce((m, r) => r.dist > m.dist ? r : m)).k}" style="width:${sz}px;height:${sz}px"></i><small>${km >= 10 ? Math.round(km) : km.toFixed(1)}</small>` : ''}</button>`;
     cell();
     if (col % 7 === 0) { h += `<span class="cwk num">${wkKm ? wkKm.toFixed(0) : ''}</span>`; wkKm = 0; }
   }
@@ -2937,14 +3307,30 @@ function renderCal() {
   const sel = S.calSel && byDay[S.calSel];
   const raceCards = (S.calSel && raceBy[S.calSel] || []).map(x => { const km = x.m / 1000, days = Math.ceil((new Date(x.date + 'T23:59:59') - now) / 864e5), pr = typeof raceModels === 'function' && days >= 0 ? raceModels(x.m, now / 1000) : null, v = typeof calCheck === 'function' ? calCheck(x) : null;
     return `<button type="button" class="calrace" data-rid="${esc(x.id)}"><b>${raceFlag()} ${esc(x.name || 'Race')}${v && v.s === 'ok' ? ' ✓' : v && v.s === 'bad' ? ' ⚠' : ''}</b><small>${km % 1 ? km.toFixed(2).replace(/0+$/, '') : km} km · ${days > 0 ? days + ' day' + (days === 1 ? '' : 's') + ' to go' : days === 0 ? 'today' : 'done'}${x.goal ? ' · goal ' + fmtT(x.goal) : ''}${pr ? ' · Telos prediction ' + fmtT(Math.round(pr.telos)) : ''}</small></button>`; }).join('');
-  $('calDay').innerHTML = raceCards + (sel ? sel.map(r => `<a class="calrun" href="#run-${esc(r.id)}"><b>${esc(r.name || runLabel(r))}</b><small>${(r.dist / 1000).toFixed(2)} km · ${fmtT(r.time)} · ${paceS((r.mt || r.time) / (r.dist / 1000))}</small></a>`).join('') : '');
+  const runRow = r => {
+    let ty = { k: 'easy' }; try { ty = runType(r); } catch (e) { report('calendar run type', e); }
+    const open = S.calMenu === r.id;
+    return `<div class="calrun"><a class="crl" href="#run-${esc(r.id)}"><b>${esc(r.name || runLabel(r))}</b><small>${(r.dist / 1000).toFixed(2)} km · ${fmtT(r.time)} · ${paceS((r.mt || r.time) / (r.dist / 1000))}</small></a>`
+      + `<button type="button" class="tpill t-${ty.k} tbtn" data-ct="${esc(r.id)}" aria-haspopup="true" aria-expanded="${open}" aria-label="Run type: ${RT[ty.k]}. Change">${RT[ty.k]} ▾</button>`
+      + `<span class="tmenu${open ? '' : ' hide'}" role="group" aria-label="Run type">${Object.keys(RT).map(k => `<button type="button" class="chip" data-cs="${esc(r.id)}|${k}" aria-pressed="${r.rt === k}">${RT[k]}</button>`).join('')}<button type="button" class="chip" data-cs="${esc(r.id)}|" aria-pressed="${!r.rt}">Automatic</button></span></div>`;
+  };
+  $('calDay').innerHTML = raceCards + (sel ? sel.map(runRow).join('') : '');
   const mk = Object.values(byDay).flat(), nr = Object.values(raceBy).flat().length;
   $('calSum').textContent = `${nr ? nr + ' race' + (nr === 1 ? '' : 's') + ' · ' : ''}${mk.length} runs · ${(mk.reduce((s, r) => s + r.dist, 0) / 1000).toFixed(1)} km · ${hm(mk.reduce((s, r) => s + (r.mt || r.time), 0) / 3600)}`;
 }
-$('calDay').addEventListener('click', e => { const b = e.target.closest('[data-rid]'); if (b) { S.raceSel = b.dataset.rid; S.raceOther = false; location.hash = 'bests'; setTimeout(() => { if (typeof renderRace === 'function') renderRace(); const bx = $('raceBox'); if (bx) bx.scrollIntoView(); }, 120); } });
-$('cal').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { S.calSel = +b.dataset.d; renderCal(); } });
-$('calPrev').addEventListener('click', () => { S.cal.m--; if (S.cal.m < 0) { S.cal.m = 11; S.cal.y--; } S.calSel = null; renderCal(); });
-$('calNext').addEventListener('click', () => { S.cal.m++; if (S.cal.m > 11) { S.cal.m = 0; S.cal.y++; } S.calSel = null; renderCal(); });
+$('calDay').addEventListener('click', e => {
+  const t = e.target.closest('[data-ct]');
+  if (t) { S.calMenu = S.calMenu === t.dataset.ct ? null : t.dataset.ct; renderCal(); return; }
+  const c = e.target.closest('[data-cs]');
+  if (c) {
+    const [id, k] = c.dataset.cs.split('|'), r = runs.get(id); if (!r) return;
+    if (k) r.rt = k; else delete r.rt;
+    S.calMenu = null; saveLocal(); renderCal(); return;
+  }
+  const b = e.target.closest('[data-rid]'); if (b) { S.raceSel = b.dataset.rid; S.raceOther = false; location.hash = 'bests'; setTimeout(() => { if (typeof renderRace === 'function') renderRace(); const bx = $('raceBox'); if (bx) bx.scrollIntoView(); }, 120); } });
+$('cal').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { S.calSel = +b.dataset.d; S.calMenu = null; renderCal(); } });
+$('calPrev').addEventListener('click', () => { S.cal.m--; if (S.cal.m < 0) { S.cal.m = 11; S.cal.y--; } S.calSel = null; S.calMenu = null; renderCal(); });
+$('calNext').addEventListener('click', () => { S.cal.m++; if (S.cal.m > 11) { S.cal.m = 0; S.cal.y++; } S.calSel = null; S.calMenu = null; renderCal(); });
 
 // ---------- Goals ----------
 function ring(frac, label, sub) {
@@ -3160,6 +3546,7 @@ $('sgDel').addEventListener('click', e => {
 // ---------- Run page additions ----------
 function runExtras(r, det) {
   const ty = runType(r);
+  { const can = !!(window.TelosAndroid && TelosAndroid.resyncOne) && (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')); $('rRemW').classList.toggle('hide', !can); if (S.remeasure !== r.id) $('rRemMsg').textContent = ''; }
   $('rType').innerHTML = `<button type="button" class="tpill t-${ty.k} tbtn" id="rTypeBtn" aria-haspopup="true" aria-expanded="false">${RT[ty.k]} ▾</button> <span class="muted">${esc(ty.why)}${ty.auto ? ` (Telos says ${RT[ty.auto.k].toLowerCase()})` : ''}</span>
     <span class="tmenu hide" id="rTypeMenu" role="group" aria-label="Run type">${Object.keys(RT).map(k => `<button type="button" class="chip" data-t="${k}" aria-pressed="${r.rt === k}">${RT[k]}</button>`).join('')}<button type="button" class="chip" data-t="" aria-pressed="${!r.rt}">Automatic</button></span>`;
   // effort + zones
@@ -3236,6 +3623,7 @@ renderHRSet();
 function infoBtn(key, label) { return `<button type="button" class="ilink" data-info="${key}"><span class="ii" aria-hidden="true">i</span>${esc(label)}</button>`; }
 const INFO = {
   race: () => ['Target race prediction', `<p>Pick a race date and distance (any distance, in km) and Telos predicts your time with every model: the Telos model (Proven and Potential), Cameron, Riegel and the average of the two.</p><p><b>Today</b> uses your efforts of the last 120 days. <b>Race day</b> uses the same data but only the efforts that will still be inside the 120-day window on race day, so it shows what happens if your best efforts age out and you run nothing faster. It does not predict training gains: a hard effort between now and the race will raise it.</p><p>For distances between the standard ones (for example 12 km), the Telos model blends its weights smoothly between neighbouring distances. The goal comparison is against the Telos prediction.</p>`],
+  splitan: () => ['Split analysis', `<p>Each bar is one lap from your watch (or one kilometre). It is as wide as it is long and as tall as it is fast, so taller means a faster pace. The dashed line is your average pace for the whole run. The grey shape behind is the elevation profile.</p><p>Tap or drag across the bars to see the distance, time, pace, heart rate and climb of each one.</p>`],
   telos: () => ['How the Telos model predicts', telosExplain(predictions())],
   formula: () => ['How predictions are made', `<p>Telos looks at your best efforts of the last 120 days (fastest 1 km, 5 km, 10 km… found inside any run) and converts them to race distances.</p>
     <p><b>Telos model</b> (recommended) blends three estimates: quality runs with the Cameron formula, a heart-rate model from your recent runs, and your training volume. ${infoBtn('telos', 'Details')}</p>
@@ -3252,10 +3640,13 @@ const INFO = {
     <p><b>Heart-rate zones</b> are shares of your max heart rate (${hrMax()} bpm): Z1 below 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90%. Change max heart rate in Settings.</p>
     <p><b>Pace zones</b> are ranges around your threshold pace. ${infoBtn('paceNow', 'How pace zones are set')}</p>`],
   types: () => ['Run types', `<p><b>Race</b>: a race name, marathon distance, a hard half, or close-to-max heart rate held steadily.</p>
-    <p><b>Intervals</b>: work and rest laps from your watch, a name like intervals or fartlek, or a mix of very fast and very slow stretches.</p>
-    <p><b>Tempo</b>: 20+ minutes at tempo or threshold pace or heart rate, or a tempo name.</p>
+    <p><b>Intervals</b>: work and rest laps from your watch, a name like intervals or repeats, or a mix of very fast and very slow stretches.</p>
+    <p><b>Hills</b>: a name like hills or hill repeats. Telos can't tell hill sessions from a hilly route by itself, so set it by hand when it matters.</p>
+    <p><b>Fartlek</b>: any run with fartlek in its name.</p>
+    <p><b>Tempo</b>: 20+ minutes at tempo or threshold pace or heart rate, or a name like tempo.</p>
     <p><b>Long run</b>: at least 14 km and 50% longer than your typical run of the last 8 weeks, or 90+ minutes.</p>
     <p><b>Easy</b>: everything else, and always when the name says easy, recovery, jog, warm-up or cool-down.</p>
+    <p>Hills, fartlek, intervals and tempo count as <b>quality</b> runs. The Training chart can show them by type or together in one colour.</p>
     <p class="muted">Tap a run's label to change it; your choice wins and is used for predictions and the training mix.</p>`],
   trend: () => ['PB progression and trend line', `<p><b>PB progression</b> steps down each time you set a new best for this distance (starting from the PB you already had before the period).</p>
     <p><b>Trend line</b> is a straight best-fit line through all your efforts in the period: it shows whether your typical effort is getting faster, not just your best day. The summary above the chart gives its slope per month.</p>`],
@@ -3325,7 +3716,7 @@ async function restoreBackup(file) {
   for (const r of j.runs) {
     if (!r || !r.id) continue;
     const ex = runs.get(r.id);
-    if (!ex) { runs.set(r.id, r); added++; const d = j.det && j.det[r.id]; if (d) { await IDB.put(r.id, d); r.dt = 1; } else r.dt = 0; if (r.dt) { try { derive(r, j.det[r.id]); } catch (e) {} } continue; }
+    if (!ex) { runs.set(r.id, r); added++; const d = j.det && j.det[r.id]; if (d) { await IDB.put(r.id, d); r.dt = 1; } else r.dt = 0; if (r.dt) { try { derive(r, j.det[r.id]); } catch (e) { report('restore: derive', e); } } continue; }
     let ch = false;
     for (const k of USER) if (r[k] != null && ex[k] == null) { ex[k] = r[k]; ch = true; }
     if (!ex.dt && j.det && j.det[r.id]) { await IDB.put(r.id, j.det[r.id]); ex.dt = 1; ch = true; }
@@ -3340,6 +3731,21 @@ async function restoreBackup(file) {
   bkMsg(`Restored: ${added} new runs added, ${merged} existing runs updated with your labels and notes.`);
 }
 $('bkBtn').addEventListener('click', makeBackup);
+// ---------- Diagnostics: problems recorded by report() ----------
+function diagText() { return reported.map(r => new Date(r.t).toISOString().slice(0, 16).replace('T', ' ') + '  ' + r.w + ': ' + r.m).join('\n'); }
+function diagRender() {
+  const n = reported.length, note = $('diagNote'); if (!note) return;
+  note.firstChild.nodeValue = n ? n + ' problem' + (n === 1 ? '' : 's') + ' recorded' : 'No problems';
+  $('diagSub').textContent = n ? 'Last: ' + reported[n - 1].w + ' · ' + new Date(reported[n - 1].t).toLocaleDateString() : '';
+  $('diagCopy').classList.toggle('hide', !n); $('diagClear').classList.toggle('hide', !n);
+}
+$('diagCopy').addEventListener('click', async () => {
+  const t = diagText();
+  try { await navigator.clipboard.writeText(t); $('diagSub').textContent = 'Copied'; }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); $('diagSub').textContent = 'Copied'; } catch (x) { $('diagSub').textContent = t.slice(0, 300); } a.remove(); }
+});
+$('diagClear').addEventListener('click', () => { reported.length = 0; try { localStorage.removeItem('pbl.errs'); } catch (e) {} diagRender(); });
+diagRender();
 $('bkFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) restoreBackup(f); });
 // Reminder on the Bests screen when the last backup is old (and there is something to lose).
 function backupReminder() {
@@ -3587,7 +3993,9 @@ function renderHome(rs) {
   if (lg) { const d = Math.floor((now - lg.start) / DAY); chips += `<button type="button" class="hchip tint t-long" data-run="${esc(lg.id)}"><span>Last long run</span><b>${d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}</b></button>`; }
   const fs = typeof fitnessSeries === 'function' ? fitnessSeries() : [];
   if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
-  el.innerHTML = greeting() + raceTile + weekTile + room + `<div class="hchips">${chips}</div>`;
+  let mo = { hero: '', race: false }, car = '';
+  try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
+  el.innerHTML = greeting() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + weekTile + room + `<div class="hchips">${chips}</div>`;
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
 // First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
@@ -3661,6 +4069,188 @@ $('tabSync').addEventListener('click', () => {
   else if ($('syncBar').classList.contains('hide')) openSheet();
 });
 new MutationObserver(() => { const b = $('syncBtn'); $('tabSync').classList.toggle('busy', b.disabled || /Syncing/.test(b.textContent)); }).observe($('syncBtn'), { attributes: true, childList: true, characterData: true, subtree: true });
+// ---------- Moments: drawn scenes and banners that appear when something happens ----------
+// Scenes are inline SVG, built from the runner's own data (route, distance, medal text). No images are loaded.
+const MO_FONT = 'Inter Tight,system-ui,sans-serif';
+let moUid = 0;
+const moId = p => p + (++moUid);
+const moRnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+const moGrad = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const moRunner = (x, y, s, c) => `<g transform="translate(${x},${y}) scale(${s})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="-66" r="8.5" fill="${c}" stroke="none"/><path d="M6-54 0-26" stroke-width="12"/><path d="M5-50 18-40 28-50" stroke-width="6.5"/><path d="M4-50-8-40-12-27" stroke-width="6.5"/><path d="M0-26 16-12 12 8 18 10" stroke-width="7.5"/><path d="M0-26-8-8-26-4-28 2" stroke-width="7.5"/></g>`;
+const MO = {
+  race(label) { // night over a lake, finish arch
+    const g1 = moId('r'), g2 = moId('r'), r = moRnd(7), w = 390, h = 230; let stars = '', lights = '';
+    for (let i = 0; i < 46; i++) stars += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * h * .42).toFixed(0)}" r="${(r() * 1.3 + .3).toFixed(1)}" fill="#fff" opacity="${(.35 + r() * .5).toFixed(2)}"/>`;
+    for (let i = 0; i < 26; i++) lights += `<circle cx="${(30 + r() * 220).toFixed(0)}" cy="${(128 + r() * 6).toFixed(0)}" r="1.4" fill="#FBBF24" opacity=".85"/>`;
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${moGrad(g1, [[0, '#0B1F2A'], [.6, '#123A40'], [1, '#1C5149']])}${moGrad(g2, [[0, '#1E5A63'], [1, '#0D2B33']])}</defs><rect width="${w}" height="${h}" fill="url(#${g1})"/>${stars}<circle cx="318" cy="46" r="16" fill="#F3F4F6" opacity=".92"/><circle cx="324" cy="41" r="14" fill="#123A40" opacity=".9"/><path d="M0 128 50 104 96 118 150 92 210 116 270 98 330 120 390 106V140H0Z" fill="#163A35"/>${lights}<rect y="136" width="${w}" height="40" fill="url(#${g2})"/><path d="M40 146h90M170 152h60M260 147h80M90 160h70M230 166h90" stroke="#7FD1D9" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M0 176 120 168 260 178 390 170V${h}H0Z" fill="#0F2420"/><path d="M150 ${h} L196 172 H216 L262 ${h}Z" fill="#2B3A38"/><path d="M206 180 V188M206 196 V206M206 214 V226" stroke="#F3F4F6" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/><path d="M272 ${h} V150 Q322 118 372 150 V${h}" fill="none" stroke="#B5F23D" stroke-width="9"/><rect x="290" y="130" width="64" height="16" rx="4" fill="#B5F23D"/><text x="322" y="142" text-anchor="middle" font-size="10" font-weight="800" fill="#0D0E11" font-family="${MO_FONT}" letter-spacing="1.5">${esc(label || 'FINISH')}</text>${moRunner(214, 214, .42, '#F3F4F6')}</svg>`;
+  },
+  pb() { // dawn over a track
+    const g1 = moId('p'), g2 = moId('p'), w = 390, h = 200; let lanes = '';
+    for (let i = 0; i <= 6; i++) lanes += `<path d="M-30 ${h + 30} C 120 ${150 - i * 9}, 260 ${118 - i * 8}, ${w + 30} ${112 - i * 7}" fill="none" stroke="#FFE7D1" stroke-opacity="${i === 0 || i === 6 ? .9 : .5}" stroke-width="${i === 0 || i === 6 ? 2.5 : 1.6}"/>`;
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${moGrad(g1, [[0, '#3B2A55'], [.55, '#C2410C'], [1, '#F59E0B']])}${moGrad(g2, [[0, '#C9573A'], [1, '#8E3524']])}</defs><rect width="${w}" height="${h}" fill="url(#${g1})"/><circle cx="96" cy="112" r="40" fill="#FDE68A" opacity=".95"/><circle cx="96" cy="112" r="62" fill="#FDE68A" opacity=".18"/><path d="M0 116 h${w} v20 H0Z" fill="#5B2A3A" opacity=".55"/>${Array.from({ length: 14 }, (_, i) => `<rect x="${10 + i * 28}" y="${100 - (i % 3) * 6}" width="3" height="${16 + (i % 3) * 6}" fill="#3A1D2E"/>`).join('')}<path d="M-30 ${h + 30} C 120 150, 260 118, ${w + 30} 112 L ${w + 30} ${h + 30}Z" fill="url(#${g2})"/>${lanes}<path d="M300 ${h + 4} L314 114" stroke="#F5C542" stroke-width="6"/><path d="M300 ${h + 4} L314 114" stroke="#FFF7C9" stroke-width="2"/>${moRunner(262, 172, .52, '#2A1020')}</svg>`;
+  },
+  road(a, b) { // dusk road with two km boards (the milestone and the next one)
+    const g1 = moId('m'), r = moRnd(3), w = 390, h = 190; let stars = '';
+    for (let i = 0; i < 24; i++) stars += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * 60).toFixed(0)}" r="${(r() * 1.2 + .3).toFixed(1)}" fill="#fff" opacity=".6"/>`;
+    const board = ([x, y, t], i = 0) => `<rect x="${x}" y="${y}" width="${34 - i * 8}" height="${14 - i * 3}" rx="2" fill="#F3F4F6" opacity="${1 - i * .3}"/><text x="${x + (34 - i * 8) / 2}" y="${y + 10 - i * 2}" text-anchor="middle" font-size="${9 - i * 2}" font-weight="800" fill="#12203F" font-family="${MO_FONT}">${t}</text>`;
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>${moGrad(g1, [[0, '#0E1B3A'], [.7, '#2F4A8A'], [1, '#6A7FC1']])}</defs><rect width="${w}" height="${h}" fill="url(#${g1})"/>${stars}<path d="M0 110 70 70 120 96 180 56 250 100 320 66 390 96V${h}H0Z" fill="#243766"/><path d="M0 132 90 104 170 128 260 98 390 126V${h}H0Z" fill="#1A2A52"/><path d="M0 156 110 140 200 150 300 136 390 150V${h}H0Z" fill="#12203F"/><path d="M150 ${h} C 170 160, 250 150, 222 132 S 196 116, 214 108" fill="none" stroke="#3A4C80" stroke-width="22" stroke-linecap="round"/><path d="M150 ${h} C 170 160, 250 150, 222 132 S 196 116, 214 108" fill="none" stroke="#FBBF24" stroke-width="2" stroke-dasharray="6 7"/>${board([262, 150, a])}${board([234, 122, b], 1)}${moRunner(186, 176, .45, '#F3F4F6')}</svg>`;
+  },
+  celebrate(label) { // confetti around a medal
+    const g1 = moId('c'), r = moRnd(11), w = 390, h = 230; let conf = '';
+    const cols = ['#62B8FF', '#FF9F5A', '#FF7A9A', '#B99CFF', '#34D399', '#F5C542', '#B5F23D'];
+    for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, a = r() * 180; conf += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(4 + r() * 6).toFixed(0)}" height="3.5" rx="1" fill="${cols[i % cols.length]}" transform="rotate(${a.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" opacity=".9"/>`; }
+    const t = String(label || ''), fs = t.length > 3 ? 13 : 20;
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${moGrad(g1, [[0, '#1A2A1C'], [1, '#0E1410']])}</defs><rect width="${w}" height="${h}" fill="url(#${g1})"/>${conf}<g transform="translate(300 88)"><path d="M-20-62h14l10 34h-14ZM20-62H6l-10 34h14Z" fill="#62B8FF"/><circle r="34" fill="#F5C542"/><circle r="25" fill="none" stroke="#A16207" stroke-width="3"/><text y="${fs > 14 ? 7 : 5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#7A4B00" font-family="${MO_FONT}">${esc(t)}</text></g></svg>`;
+  },
+  medal(s, t) {
+    t = String(t == null ? 'PB' : t);
+    return `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true"><path d="M20 4h10l6 20H26ZM44 4H34l-6 20h10Z" fill="#62B8FF"/><circle cx="32" cy="40" r="18" fill="#F5C542"/><circle cx="32" cy="40" r="12" fill="none" stroke="#A16207" stroke-width="2.5"/><text x="32" y="45" text-anchor="middle" font-size="${t.length > 2 ? 10 : 13}" font-weight="800" fill="#7A4B00" font-family="${MO_FONT}">${esc(t)}</text></svg>`;
+  },
+  weeks(vals, c) {
+    const mx = Math.max(...vals, 1);
+    return `<svg viewBox="0 0 120 56" width="120" height="56" aria-hidden="true">${vals.map((v, i) => { const f = v / mx; return `<rect x="${i * 20 + 2}" y="${(52 - f * 46).toFixed(1)}" width="14" height="${(f * 46).toFixed(1)}" rx="4" fill="${c}" opacity="${(.5 + f * .5).toFixed(2)}"/>`; }).join('')}</svg>`;
+  },
+};
+// The run's route as points in a w x h box, [x, y, metres-from-start]. la/lo are arrays (full GPS) or pts is a list of [lat, lon] (12-point signature).
+function moRoutePts(la, lo, d, box) {
+  const P = [];
+  if (la && lo) { const n = la.length, step = Math.max(1, Math.floor(n / 140)); for (let i = 0; i < n; i += step) if (la[i] != null && lo[i] != null) P.push([la[i], lo[i], d ? d[i] : null]); const q = n - 1; if (la[q] != null && lo[q] != null && P[P.length - 1] && P[P.length - 1][0] !== la[q]) P.push([la[q], lo[q], d ? d[q] : null]); }
+  if (P.length < 4) return null;
+  const k = Math.cos(P[0][0] * Math.PI / 180);
+  const xy = P.map(p => [p[1] * k, -p[0]]);
+  const x0 = Math.min(...xy.map(p => p[0])), x1 = Math.max(...xy.map(p => p[0])), y0 = Math.min(...xy.map(p => p[1])), y1 = Math.max(...xy.map(p => p[1]));
+  const sw = Math.max(x1 - x0, 1e-9), sh = Math.max(y1 - y0, 1e-9), sc = Math.min(box.w / sw, box.h / sh);
+  const ox = box.x + (box.w - sw * sc) / 2, oy = box.y + (box.h - sh * sc) / 2;
+  return xy.map((p, i) => [ox + (p[0] - x0) * sc, oy + (p[1] - y0) * sc, P[i][2]]);
+}
+function moRouteSvg(pts, c, w, h, marks) {
+  if (!pts) return '';
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
+  let topo = ''; const r = moRnd(5);
+  for (let i = 0; i < 11; i++) { let t = ''; for (let a = 0; a <= 48; a++) { const q = a / 48 * Math.PI * 2, kk = 1 + .2 * Math.sin(q * 3 + 1 + i * .5) + .08 * Math.sin(q * 5 + i); t += (a ? 'L' : 'M') + (w * .62 + Math.cos(q) * (34 + i * 24) * kk * 1.6).toFixed(1) + ',' + (h * .52 + Math.sin(q) * (34 + i * 24) * kk * .8).toFixed(1); } topo += `<path d="${t}Z" fill="none" stroke="#2C3445" stroke-width="1.2"/>`; }
+  let km = '';
+  if (marks) { // numbered markers at whole kilometres (every 1, 2, 5 or 10 so at most about six show)
+    const total = pts[pts.length - 1][2]; const every = total ? [1, 2, 5, 10, 20].find(s => total / 1000 / s <= 6) : 0;
+    if (every) { let next = every * 1000; for (const p of pts) if (p[2] != null && p[2] >= next) { km += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="9" fill="#121620" stroke="${c}" stroke-width="2"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="#F3F4F6" font-family="${MO_FONT}">${next / 1000}</text>`; next += every * 1000; } }
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="${w}" height="${h}" fill="#121620"/>${topo}<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".25" stroke-width="12" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${km}<circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="7" fill="#F3F4F6" stroke="#121620" stroke-width="3"/></svg>`;
+}
+const MO_RUNCOL = { race: '#FF7A9A', tempo: '#FF9F5A', long: '#B99CFF', easy: '#62B8FF', intervals: '#F5C542', hills: '#34D399', fartlek: '#FBBF24' };
+// Small route shape for the Runs list, from the 12-point route signature
+function moThumb(r) { // your photo if the run has one, else its route shape (from the 12-point route signature)
+  let shape = '';
+  if (r.sig && r.sig.length >= 4) {
+    const pts = moRoutePts(r.sig.map(p => p[0]), r.sig.map(p => p[1]), null, { x: 14, y: 14, w: 72, h: 72 });
+    if (pts) { const c = MO_RUNCOL[runType(r).k] || '#62B8FF', d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(''); shape = `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#121620"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="5" fill="#F3F4F6"/></svg>`; }
+  }
+  if (!shape && !r.pic) return '';
+  return `<span class="mo-thumb" aria-hidden="true">${shape}${moPicSlot('run:' + r.id, r.pic, 't')}</span>`;
+}
+
+// ---------- what is worth a banner right now (pure: runs and "now" in, facts out) ----------
+const MO_PB_DAYS = 30, MO_MS_DAYS = 7, MO_RACE_DAYS = 7, MO_STEP = 500;
+const MO_LANDMARKS = [[415, 'Tel Aviv to Cairo'], [1110, 'Tel Aviv to Athens'], [2300, 'Tel Aviv to Rome'], [3570, 'Tel Aviv to London'], [5700, 'Tel Aviv to Reykjavik'], [9100, 'Tel Aviv to New York']];
+function moPb(rs, k, now) { // newest PB at distance k, if it was set within MO_PB_DAYS
+  const B = bests(rs)[k]; if (!B || now - B.start > MO_PB_DAYS * DAY) return null;
+  const prev = rs.filter(r => r !== B && r.start < B.start && r.e[k] != null).reduce((m, r) => m == null || r.e[k] < m ? r.e[k] : m, null);
+  return { run: B, k, time: B.e[k], faster: prev != null ? Math.round(prev - B.e[k]) : null, days: Math.floor((now - B.start) / DAY), key: 'pb|' + k + '|' + B.id };
+}
+function moMilestone(rs, now) { // each MO_STEP km of this year: shown for MO_MS_DAYS after the run that crossed it
+  const y = new Date(now * 1000).getFullYear(), yr = rs.filter(r => new Date(r.start * 1000).getFullYear() === y).sort((a, b) => a.start - b.start);
+  let cum = 0, next = MO_STEP, hit = null; const total = yr.reduce((s, r) => s + r.dist / 1000, 0);
+  for (const r of yr) { cum += r.dist / 1000; while (cum >= next) { hit = { at: next, start: r.start }; next += MO_STEP; } }
+  if (!hit || now - hit.start > MO_MS_DAYS * DAY) return null;
+  const land = [...MO_LANDMARKS].reverse().find(l => total >= l[0]);
+  return { km: total, at: hit.at, next: hit.at + MO_STEP, frac: (total - hit.at) / MO_STEP, land: land ? land[1] : null, key: 'ms|' + y + '|' + hit.at };
+}
+function moRace(rs, now) { // an upcoming race (hero) or a race in the last MO_RACE_DAYS with a run on its day (celebration)
+  const day = new Date(now * 1000).toISOString().slice(0, 10), L = raceList();
+  const up = L.filter(x => x.date >= day).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const cut = new Date((now - MO_RACE_DAYS * DAY) * 1000).toISOString().slice(0, 10);
+  for (const x of L.filter(x => x.date < day && x.date >= cut).sort((a, b) => a.date < b.date ? 1 : -1)) {
+    const run = rs.find(r => { const d = new Date(r.start * 1000), s = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return s === x.date && Math.abs(r.dist - x.m) < x.m * .08; });
+    if (run) return { post: x, run };
+  }
+  return up ? { up } : null;
+}
+function moMoments(rs, now) { // carousel cards: newest PB, a streak, the longest run
+  const out = [], B = bests(rs);
+  let nb = null; for (const k of ROOM) { const r = B[k]; if (r && (!nb || r.start > nb.r.start)) nb = { r, k }; }
+  if (nb) { const p = moPb(rs, nb.k, 1e12); out.push({ med: 'PB', t: 'New ' + DISTS[nb.k].label.replace(' marathon', '') + ' PB · ' + fmtT(nb.r.e[nb.k]), s: new Date(nb.r.start * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + (p && p.faster ? ' · ' + p.faster + ' s faster than before' : ''), go: 'k' + nb.k, tag: 'Progress' }); }
+  const ws = weekStart(now * 1000), W = new Array(13).fill(0);
+  for (const r of rs) { const i = Math.round((ws - weekStart(r.start * 1000)) / (7 * DAY * 1000)); if (i >= 1 && i <= 12) W[12 - i] += r.dist / 1000; }
+  const usual = W.reduce((a, b) => a + b, 0) / 12; let streak = 0; for (let i = 11; i >= 0 && W[i] >= usual && usual > 0; i--) streak++;
+  if (streak >= 3) out.push({ wk: W.slice(12 - Math.min(streak + 2, 8), 12), t: streak + ' weeks above your usual', s: 'Your usual is ' + Math.round(usual) + ' km a week', go: 'train', tag: 'Training' });
+  const lg = rs.reduce((m, r) => !m || r.dist > m.dist ? r : m, null);
+  if (lg && lg.dist >= 15000) out.push({ med: Math.round(lg.dist / 1000) + 'k', t: 'Longest run · ' + (lg.dist / 1000).toFixed(1) + ' km', s: new Date(lg.start * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + pace(lg.mt || lg.time, lg.dist).replace('/km', '') + ' per km', go: 'run-' + lg.id, tag: 'Run' });
+  return out;
+}
+
+// ---------- hiding banners (remembered on this device) ----------
+function moHidden() { try { return JSON.parse(localStorage.getItem('pbl.mo') || '[]'); } catch (e) { return []; } }
+function moHide(key) { try { const h = moHidden(); if (!h.includes(key)) h.push(key); localStorage.setItem('pbl.mo', JSON.stringify(h.slice(-60))); } catch (e) { /* storage unavailable: the banner just comes back */ } }
+const moShown = key => !moHidden().includes(key);
+
+// ---------- banners ----------
+const moHead = (scene, key, kicker, title, sub, extra) => `<div class="mo-head" data-mo="${esc(key)}">${scene}<button class="mo-x" type="button" aria-label="Hide this banner" data-mox="${esc(key)}">×</button><div class="mo-txt"><small>${esc(kicker)}</small><b>${esc(title)}</b><span>${esc(sub)}</span>${extra || ''}</div></div>`;
+// Photo slot (filled with the picture once it is read from the phone) and the photo buttons, top right of a hero
+const MO_CAM = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const moPicSlot = (key, v, size) => v ? `<span class="mo-pic" data-pic="${esc(key)}" data-pv="${v}" data-ps="${size || 'b'}"></span>` : '';
+const moPicBtns = (key, v, add) => `<div class="mo-btns"><button type="button" class="mo-btn" data-pick="${esc(key)}">${MO_CAM}${v ? 'Change' : esc(add)}</button>${v ? `<button type="button" class="mo-btn mo-rm" data-unpick="${esc(key)}" aria-label="Remove photo">×</button>` : ''}</div>`;
+function moHome(rs, now) { // hero + carousel markup for the top of Home ('' when nothing to show)
+  const R = moRace(rs, now); if (!R) return { hero: '', race: false };
+  let hero = '';
+  if (R.post) {
+    const x = R.post, r = R.run, T = Math.round(r.time), pb = bests(rs).some(b => b === r), key = 'race:' + x.id;
+    const chips = [pace(r.mt || r.time, r.dist).replace('/km', '') + ' per km']; if (x.goal) chips.push(T <= x.goal ? Math.round(x.goal - T) + ' s under your goal' : Math.round(T - x.goal) + ' s over your goal');
+    const medal = x.m > 42000 ? '42K' : x.m > 21000 ? '21K' : Math.round(x.m / 1000) + 'K';
+    hero = `<div class="mo-hero" data-href="run-${esc(r.id)}" tabindex="0" role="link" aria-label="Open your race run">${MO.celebrate(medal)}${moPicSlot(key, x.pic)}<span class="mo-k">${esc(new Date(x.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>${moPicBtns(key, x.pic, 'Add race photo')}<div class="mo-txt"><div><small>You finished · ${esc(x.name || 'your race')}</small><b>${fmtT(T)}${pb ? ' · new PB' : ''}</b><div class="mo-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></div></div></div>`;
+  } else {
+    const x = R.up, key = 'race:' + x.id, days = Math.max(0, Math.ceil((new Date(x.date + 'T23:59:59').getTime() / 1000 - now) / DAY)), pr = raceModels(x.m, now);
+    const chips = [new Date(x.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })];
+    if (pr && pr.telos) chips.push('Predicted ' + fmtT(Math.round(pr.telos))); if (x.goal) chips.push('Goal ' + fmtT(x.goal));
+    hero = `<div class="mo-hero" data-go="race" tabindex="0" role="button" aria-label="Open your race">${MO.race()}${moPicSlot(key, x.pic)}<span class="mo-k">Your next race</span>${moPicBtns(key, x.pic, 'Race photo')}<div class="mo-txt"><div><small>${days === 0 ? 'Race day' : 'Coming up'}</small><b>${esc(x.name || 'Your race')}</b><div class="mo-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div></div><div class="mo-big"><b>${days}</b><small>${days === 1 ? 'day' : 'days'}</small></div></div></div>`;
+  }
+  return { hero, race: true };
+}
+function moCarousel(rs, now) {
+  const M = moMoments(rs, now); if (!M.length) return '';
+  const card = m => `<div class="mo-card" data-mg="${esc(m.go.startsWith('k') ? 'prog' : m.go)}" data-mk="${m.go.startsWith('k') ? m.go.slice(1) : ''}" tabindex="0" role="button"><span class="mo-ico">${m.wk ? MO.weeks(m.wk, '#62B8FF') : MO.medal(54, m.med)}</span><div><b>${esc(m.t)}</b><small>${esc(m.s)}</small></div><div class="mo-x"><span>${esc(m.tag)}</span><span>›</span></div></div>`;
+  return `<div class="mo-row" id="moRow">${M.map(card).join('')}</div>${M.length > 1 ? `<div class="mo-dots" aria-hidden="true">${M.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
+}
+function moProgress(rs, now) {
+  const el = $('moProg'); if (!el) return;
+  const p = !S.lrMode ? moPb(rs, S.k, now) : null;
+  if (!p || !moShown(p.key)) { el.innerHTML = ''; return; }
+  const r = p.run, where = r.name ? 'inside ' + r.name : 'on ' + new Date(r.start * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  el.innerHTML = moHead(MO.pb(), p.key, 'New personal best · ' + (p.days === 0 ? 'today' : p.days === 1 ? 'yesterday' : p.days + ' days ago'), DISTS[p.k].label + ' in ' + fmtT(p.time), (p.faster ? p.faster + ' s faster · ' : '') + where);
+}
+function moTrain(rs, now) {
+  const el = $('moTrain'); if (!el) return;
+  const m = moMilestone(rs, now);
+  if (!m || !moShown(m.key)) { el.innerHTML = ''; return; }
+  el.innerHTML = moHead(MO.road(String(m.at), String(m.next)), m.key, 'Milestone', Math.round(m.km).toLocaleString() + ' km this year', m.land ? 'Further than ' + m.land : 'Every kilometre counts', `<div class="mo-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, m.frac)) * 100)}%"></i></div><span>${Math.max(1, Math.round(m.next - m.km))} km to ${m.next.toLocaleString()}</span>`);
+}
+function moRun(r, det) { // hero on the run page: your photo, else the route drawn from GPS; a plain "Add photo" button without either
+  const el = $('moRun'); if (!el) return;
+  const key = 'run:' + r.id, pts = det && det.la ? moRoutePts(det.la, det.lo, det.d, { x: 150, y: 28, w: 220, h: 112 }) : null;
+  el.classList.remove('hide');
+  if (!pts && !r.pic) { el.innerHTML = `<p class="mo-add"><button type="button" class="ghost" data-pick="${esc(key)}">${MO_CAM} Add photo</button></p>`; return; }
+  const ty = runType(r).k, c = MO_RUNCOL[ty] || '#62B8FF', mt = r.mt || r.time;
+  const bg = pts ? moRouteSvg(pts, c, 390, 200, true) : '<svg viewBox="0 0 390 200" preserveAspectRatio="none" aria-hidden="true"><rect width="390" height="200" fill="#121620"/></svg>';
+  el.innerHTML = `<div class="mo-hero mo-run">${bg}${moPicSlot(key, r.pic)}<span class="mo-k">${r.pic ? 'Your photo' : 'Your route'}</span>${moPicBtns(key, r.pic, 'Add photo')}<div class="mo-txt"><div><small>${esc(RT[ty] || '')}</small><b>${(r.dist / 1000).toFixed(1)} km · ${fmtT(Math.round(mt))}</b><div class="mo-chips"><span>${esc(pace(mt, r.dist).replace('/km', ''))} per km</span>${r.hr ? `<span>${r.hr} bpm</span>` : ''}</div></div></div></div>`;
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-mox]'); if (x) { moHide(x.dataset.mox); const b = x.closest('.mo-head'); if (b) b.remove(); return; }
+  const h = e.target.closest('.mo-hero[data-href]'); if (h) { location.hash = h.dataset.href; return; }
+  const c = e.target.closest('.mo-card'); if (!c) return;
+  const g = c.dataset.mg;
+  if (g === 'prog') { S.lrMode = false; S.k = +c.dataset.mk; location.hash = 'progress'; } else location.hash = g;
+});
+document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('.mo-card,.mo-hero[tabindex]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+document.addEventListener('scroll', e => { const row = e.target; if (!row || row.id !== 'moRow') return; const i = Math.round(row.scrollLeft / (row.firstElementChild.offsetWidth + 10)); const dots = row.nextElementSibling; if (dots) dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i)); }, true);
 // ===================== Telos account + cloud sync (Supabase) =====================
 // One account, same data on every device. Runs: one row per run {r: summary, d: route/HR detail}.
 // Settings: one row per user {cfg, tread, segs}. Rows are private per user (row level security).
@@ -3737,7 +4327,7 @@ async function cloudSync() {
     for (let i = 0; i < needDet.length; i += 20) {
       const ids = needDet.slice(i, i + 20);
       const rows = await sbFetch(`/rest/v1/runs?select=id,d:det&id=in.(${ids.map(x => '"' + x.replace(/"/g, '') + '"').join(',')})`);
-      for (const row of rows || []) { const r = runs.get(row.id); if (r && row.d) { await IDB.put(row.id, row.d); r.dt = 1; try { derive(r, row.d); } catch (e) {} sg[row.id] = sig(r); } }
+      for (const row of rows || []) { const r = runs.get(row.id); if (r && row.d) { await IDB.put(row.id, row.d); r.dt = 1; try { derive(r, row.d); } catch (e) { report('cloud sync: derive', e); } sg[row.id] = sig(r); } }
       cloudMsg = `Downloading routes ${Math.min(i + 20, needDet.length)} of ${needDet.length}…`; renderAccount();
     }
     ls.set(SBK.pull, newest);
@@ -3781,11 +4371,12 @@ async function cloudSync() {
       for (const id of ids) delete sg[id];
     }
     ls.set(SBK.sig, sg);
-    cloudMsg = 'Synced ' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    await picSync(gone);
+    cloudMsg = 'Synced ' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + (picMsg ? ' · ' + picMsg : '');
   } catch (e) {
     cloudMsg = /signed out/.test(e.message) ? 'Signed out — sign in again to sync' : /Failed to fetch|NetworkError|network/i.test(e.message) ? 'Offline — will sync when back online' : 'Sync failed: ' + String(e.message).slice(0, 120);
   } finally {
-    cloudBusy = false; renderAccount();
+    cloudBusy = false; renderAccount(); backfill(); // runs pulled from the cloud may lack newer distances
     if (cloudAgain) { cloudAgain = false; cloudSoon(1500); }
   }
 }
@@ -3921,6 +4512,139 @@ function newPasswordForm(fromEmail) {
   });
   setTimeout(() => $('aNewPw') && $('aNewPw').focus(), 50);
 }
+// ---------- Your photos: picked from the phone, shrunk, kept on this device, synced to your account ----------
+// A run or race with a photo carries pic = version (a time stamp). The picture itself lives in its own IndexedDB
+// ('telos-pics': key "run:<id>" or "race:<id>" -> { b: photo, t: thumbnail, v: version, up: uploaded? }) and in the
+// private Supabase Storage bucket "photos" under <user id>/. Without that bucket, photos simply stay on the device.
+const PIC = {
+  p: null,
+  open() {
+    if (this.p) return this.p;
+    this.p = new Promise(res => { try { const rq = indexedDB.open('telos-pics', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('p'); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } });
+    return this.p;
+  },
+  async tx(mode, fn) {
+    const d = await this.open(); if (!d) return null;
+    return new Promise(res => { try { const t = d.transaction('p', mode), rq = fn(t.objectStore('p')); t.oncomplete = () => res(rq ? rq.result : null); t.onerror = t.onabort = () => res(null); } catch (e) { res(null); } });
+  },
+  get(k) { return this.tx('readonly', s => s.get(k)); },
+  put(k, v) { return this.tx('readwrite', s => s.put(v, k)); },
+  del(k) { return this.tx('readwrite', s => s.delete(k)); },
+  keys() { return this.tx('readonly', s => s.getAllKeys()); },
+};
+const PIC_MAX = 1600, PIC_THUMB = 200, PIC_Q = .82, PIC_BUCKET = 'photos';
+function picOwner(key) { const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1); return kind === 'run' ? runs.get(id) || null : kind === 'race' ? raceList().find(x => x.id === id) || null : null; }
+const picSave = key => key.startsWith('run:') ? saveLocal() : saveCfg();
+// Removed photos still to delete from the cloud
+function picDels() { try { return JSON.parse(localStorage.getItem('pbl.picDel') || '[]'); } catch (e) { return []; } }
+function picDelMark(key, on) { try { const L = picDels().filter(k => k !== key); if (on) L.push(key); localStorage.setItem('pbl.picDel', JSON.stringify(L.slice(-200))); } catch (e) { /* storage unavailable */ } }
+
+// Shrink to at most max px on the long side, as JPEG. Phone photos are turned the right way up.
+async function picShrink(blob, max) {
+  let src, url = null;
+  try { src = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch (e) { url = URL.createObjectURL(blob); src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Could not read that picture')); im.src = url; }); }
+  try {
+    const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight; if (!w0 || !h0) throw new Error('Could not read that picture');
+    const f = Math.min(1, max / Math.max(w0, h0)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * f)); c.height = Math.max(1, Math.round(h0 * f));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const b = await new Promise(res => c.toBlob(res, 'image/jpeg', PIC_Q)); if (!b) throw new Error('Could not save that picture');
+    return b;
+  } finally { if (url) URL.revokeObjectURL(url); if (src && src.close) src.close(); }
+}
+async function picSet(key, file) {
+  if (!picOwner(key)) return;
+  const b = await picShrink(file, PIC_MAX), t = await picShrink(b, PIC_THUMB), v = Date.now();
+  await PIC.put(key, { b, t, v, up: 0 });
+  const own = picOwner(key); if (!own) return; // gone while we worked
+  picUrlDrop(key); own.pic = v; picDelMark(key, false); picSave(key); render();
+}
+async function picRemove(key) {
+  await PIC.del(key); picUrlDrop(key);
+  const own = picOwner(key); if (own) delete own.pic;
+  picDelMark(key, true); picSave(key); render();
+}
+
+// Object URLs for pictures on screen, kept while their version is current
+const PICURL = new Map();
+function picUrlDrop(key) { for (const s of ['b', 't']) { const u = PICURL.get(key + '|' + s); if (u) { URL.revokeObjectURL(u.url); PICURL.delete(key + '|' + s); } } }
+async function picUrl(key, v, size) {
+  const c = PICURL.get(key + '|' + size); if (c && c.v >= v) return c.url;
+  let e = await PIC.get(key);
+  if (!e || e.v < v) e = (await picFetch(key, v)) || e;   // newer photo on another device
+  if (!e || !e[size]) return null;
+  const url = URL.createObjectURL(e[size]); if (c) URL.revokeObjectURL(c.url);
+  PICURL.set(key + '|' + size, { v: e.v, url }); return url;
+}
+// Fill every photo slot on screen ([data-pic]) once; until then the drawn scene shows.
+function picFill(root) {
+  for (const el of (root || document).querySelectorAll('[data-pic]:not([data-pdone])')) {
+    el.dataset.pdone = 1;
+    picUrl(el.dataset.pic, +el.dataset.pv || 0, el.dataset.ps || 'b').then(u => {
+      if (!u || !el.isConnected) return;
+      const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => el.classList.add('on'); im.src = u; el.appendChild(im);
+    }).catch(e => report('photo', e));
+  }
+}
+let picPend = 0;
+new MutationObserver(() => { if (!picPend) picPend = requestAnimationFrame(() => { picPend = 0; picFill(); }); }).observe(document.body, { childList: true, subtree: true });
+
+// ---------- cloud (Supabase Storage) ----------
+let picMsg = '';
+const picPath = key => sess.uid + '/' + key.replace(':', '-').replace(/[^\w.-]/g, '_') + '.jpg';
+async function picHttp(method, path, body) {
+  const t = await token(); if (!t) throw new Error('signed out');
+  const h = { apikey: SB.key, Authorization: 'Bearer ' + t };
+  if (body) { h['Content-Type'] = 'image/jpeg'; h['x-upsert'] = 'true'; }
+  const res = await fetch(SB.url + '/storage/v1/object/' + path, { method, headers: h, body });
+  if (!res.ok) { let m = 'HTTP ' + res.status; try { const j = await res.json(); m = j.message || j.error || m; } catch (e) {} const er = new Error(m); er.status = res.status; throw er; }
+  return res;
+}
+const PICMISS = new Set(); // tried this session and not there: don't ask again on every screen
+async function picFetch(key, v) {
+  if (!sess || !CLOUD_OK || !sess.uid || PICMISS.has(key + '|' + v)) return null;
+  try {
+    const b = await (await picHttp('GET', 'authenticated/' + PIC_BUCKET + '/' + picPath(key))).blob();
+    const e = { b, t: await picShrink(b, PIC_THUMB), v, up: 1 }; await PIC.put(key, e); return e;
+  } catch (e) { PICMISS.add(key + '|' + v); return null; } // not uploaded yet, offline, or photo sync not set up: the drawing stays
+}
+// Called at the end of each cloud sync: delete removed photos, upload new ones. Never fails the run sync.
+async function picSync(goneRunIds) {
+  picMsg = '';
+  if (!sess || !sess.uid) return;
+  try {
+    for (const id of goneRunIds || []) if (await PIC.get('run:' + id)) { await PIC.del('run:' + id); picDelMark('run:' + id, true); }
+    for (const k of picDels()) {
+      try { await picHttp('DELETE', PIC_BUCKET + '/' + picPath(k)); } catch (e) { if (e.status !== 404 && e.status !== 400) throw e; }
+      picDelMark(k, false);
+    }
+    for (const k of (await PIC.keys()) || []) {
+      const e = await PIC.get(k); if (!e || e.up) continue;
+      const own = picOwner(k);
+      if (!own) { await PIC.del(k); continue; }
+      if (own.pic !== e.v) continue;
+      await picHttp('POST', PIC_BUCKET + '/' + picPath(k), e.b);
+      e.up = 1; await PIC.put(k, e); PICMISS.clear();
+    }
+  } catch (e) {
+    picMsg = /bucket|not found|row-level|policy|unauthori[sz]ed/i.test(e.message) || [400, 403, 404].includes(e.status) ? 'photos stay on this device until photo sync is set up' : 'photos will sync next time';
+  }
+}
+
+// ---------- picking ----------
+let picKey = null;
+document.addEventListener('click', e => { // capture phase, so the banner underneath does not open too
+  const a = e.target.closest('[data-pick],[data-unpick]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  if (a.dataset.unpick) { if (confirm('Remove this photo?')) picRemove(a.dataset.unpick).catch(er => report('photo remove', er)); return; }
+  picKey = a.dataset.pick; const f = $('picFile'); f.value = ''; f.click();
+}, true);
+$('picFile').addEventListener('change', async () => {
+  const f = $('picFile').files && $('picFile').files[0], k = picKey; picKey = null;
+  if (!f || !k) return;
+  try { await picSet(k, f); } catch (e) { report('photo', e); alert('Telos could not use that picture. Try another one.'); }
+});
 // ---------- Android app: direct Garmin sync through the native bridge ----------
 const TA = window.TelosAndroid || null;
 let importing = false;
@@ -3944,14 +4668,15 @@ async function nImport() {
     const names = JSON.parse(TA.pending() || '[]');
     if (!names.length) return 0;
     const before = bests(list());
+    let remDone = false;
     for (let i = 0; i < names.length; i++) {
       try {
         const bin = atob(TA.read(names[i]));
         const u = new Uint8Array(bin.length);
         for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
         const r = Core.analyze(names[i], u);
-        if (!r.skip) { r.src = 'garmin'; try { const mt = JSON.parse(TA.meta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} if (addRun(r)) added++; }
-      } catch (e) {}
+        if (!r.skip) { r.src = 'garmin'; try { const mt = JSON.parse(TA.meta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} const tgt = S.remeasure && !remDone ? runs.get(S.remeasure) : null; if (tgt && Math.abs(tgt.start - r.start) <= 120) { const nid = replaceRun(r, S.remeasure); remDone = true; S.remeasure = nid; } else if (addRun(r)) added++; }
+      } catch (e) { report('Garmin import: ' + names[i], e); }
       TA.done(names[i]);
       if (i % 10 === 9) { syncMsg(`Reading runs ${i + 1} of ${names.length}…`, 'Syncing…'); await new Promise(res => setTimeout(res, 0)); }
     }
@@ -3959,7 +4684,7 @@ async function nImport() {
     const after = bests(list());
     const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
     syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}`);
-  } catch (e) {} finally { importing = false; }
+  } catch (e) { report('Garmin import', e); } finally { importing = false; }
   return added;
 }
 // Move a run to its corrected start time (and id), merging with a copy that already sits there.
@@ -4027,9 +4752,17 @@ window.telosNative = {
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
   async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
+  async oneDone(ok, msg) {
+    if (!ok) { S.remeasure = null; $('rRemBtn').disabled = false; $('rRemMsg').textContent = msg || 'Could not re-measure this run.'; return; }
+    const old = S.remeasure;
+    await nImport();
+    $('rRemBtn').disabled = false;
+    const nid = S.remeasure; S.remeasure = null;
+    if (nid && runs.has(nid)) { location.hash = 'run-' + nid; render(); const m = $('rRemMsg'); if (m) m.textContent = S.remDiff || 'Re-measured.'; } else $('rRemMsg').textContent = 'Downloaded, but the run could not be updated.';
+  },
   refresh(err) { nRefresh(err); },
   // Over-the-air updates (WebUpdate.kt): new screens downloaded, or a newer app version to install.
-  updates(u) { if (S.updAsked && u && !u.webReady && !u.apk) { S.updAsked = false; updBar(null, 'You have the latest version.'); setTimeout(() => updBar(null, ''), 3000); return; } S.updAsked = false; updBar(u); },
+  updates(u) { updBar(u); },
   updMsg(m) { updBar(null, m); },
   async resume() {
     if (!TA) return;
@@ -4069,19 +4802,14 @@ function syncClick() {
   const s = nState();
   if (!s.signedIn) TA.login(); else if (!s.syncing) TA.sync();
 }
-const WEB_BUILD = '2026-12-07 00:08';
+const WEB_BUILD = '2026-12-06 17:13';
 {
   let v = '';
   try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
-  const line = v ? `Telos ${v} · screens ${WEB_BUILD}` : `Telos web version · ${WEB_BUILD}`;
+  const line = v ? `Telos ${v} · Android app` : `Telos web version · ${WEB_BUILD}`;
   $('verLine').textContent = line; $('verFoot').textContent = line;
-  // Android app: check for new screens or a new app version right now, instead of waiting for the next automatic check.
-  if (window.TelosAndroid && TelosAndroid.checkUpdates) {
-    $('updCheck').classList.remove('hide');
-    $('updCheck').addEventListener('click', () => { S.updAsked = true; updBar(null, 'Checking for updates…'); TelosAndroid.checkUpdates(); });
-  }
 }
-loadLocal().finally(() => { try { route(); } catch (e) { console.error(e); } initNative(); backfill(); });
+loadLocal().finally(() => { try { route(); } catch (e) { report('start', e); } initNative(); backfill(); });
 }
 
 </script>
