@@ -2718,7 +2718,27 @@ function derive(r, det) {
   const laps = det.laps || [];
   const work = laps.filter(l => l.int === 0 || l.int === 5).length, rest = laps.filter(l => l.int === 1 || l.int === 4).length;
   r.iv = rest >= 2 && work >= 3 ? work : 0; // a structured workout from the watch (work/rest laps)
-  r.v = 4;
+  // 3.6: what happens between the fast parts. Intervals rest standing or walking; a fartlek keeps running between surges.
+  const rl = laps.filter(l => l.int === 1 || l.int === 4), rd = rl.reduce((a, l) => a + (l.d || 0), 0), re = rl.reduce((a, l) => a + (l.el || l.tm || 0), 0);
+  r.ivr = re > 0 ? Math.round(rd / re * 100) / 100 : null; // average speed over the rest laps, elapsed time (m/s)
+  let ws = 0; // seconds walking or standing (slower than 1.5 m/s, about 11:00/km), ignoring the first and last 5 minutes
+  for (let i = 1; i < n; i++) { const dt = t[i] - t[i - 1]; if (dt > 0 && dt <= 120 && t[i] > 300 && t[i] < t[n - 1] - 300 && (d[i] - d[i - 1]) / dt < 1.5) ws += dt; }
+  r.ws = Math.round(ws);
+  // Laps without workout markings (lap button): fast and slow laps taking turns at least 3 times also count as a structure.
+  r.alt = 0; r.altr = null;
+  const ls = laps.filter(l => l.d > 50 && (l.el || l.tm) > 0).map(l => ({ v: l.d / (l.el || l.tm), d: l.d, e: l.el || l.tm }));
+  const auto = ls.filter(l => Math.abs(l.d - 1000) < 30 || Math.abs(l.d - 1609) < 40).length >= ls.length * 0.7; // automatic km/mile laps: hills, not a workout
+  if (!r.iv && !auto && ls.length >= 6) {
+    const med = [...ls].sort((a, b) => a.v - b.v)[ls.length >> 1].v, fast = l => l.v > med * 1.1;
+    let turns = 0, nf = 0, sd = 0, se = 0;
+    for (let i = 1; i < ls.length; i++) {
+      if (fast(ls[i]) !== fast(ls[i - 1])) turns++;
+      if (fast(ls[i]) && !fast(ls[i - 1])) nf++;
+      if (!fast(ls[i]) && fast(ls[i - 1])) { sd += ls[i].d; se += ls[i].e; }
+    }
+    if (nf >= 3 && turns >= 5) { r.alt = nf; r.altr = se ? Math.round(sd / se * 100) / 100 : null; }
+  }
+  r.v = 5;
 }
 // Sufficient statistics [n, Σhr, Σv, Σhr², Σhr·v] of steady 60-s blocks (after 10 min, flat, no stops),
 // so runs can be pooled into one heart-rate → speed regression.
@@ -2748,13 +2768,13 @@ let backfilling = false;
 async function backfill() {
   if (backfilling) return;
   backfilling = true;
-  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 4 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
+  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 5 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
   let n = 0;
   for (const r of todo) {
     try {
       const det = await IDB.get(r.id);
-      if (det) { if (r.v !== 4) derive(r, det); else fixEfforts(r, det); n++; }
-      else { r.v = 4; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
+      if (det) { if (r.v !== 5) derive(r, det); else fixEfforts(r, det); n++; }
+      else { r.v = 5; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     } catch (e) { report('re-measure run ' + r.id, e); if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
   }
@@ -2823,6 +2843,7 @@ const FARTLEK_RE = /fartlek|פארטלק|פרטלק/i;
 const EASY_RE = /easy|recovery|shake ?out|jog|warm[\s\-_]?up|cool[\s\-_]?down|(^|[\s\-_,.(])(קל|קלה|שחרור|התאוששות|ריצה קלה|חימום|קירור)([\s\-_,.)!]|$)/i;
 const QUALITY = new Set(['hills', 'fartlek', 'intervals', 'tempo']);
 const RT_CACHE = new Map(); let RTkey = '';
+const fmtPace = v => { const s = Math.round(1000 / v); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '/km'; };
 function typicalDist(t) { // median distance of the 8 weeks before t
   const ds = [...runs.values()].filter(r => !r.x && r.start < t && r.start > t - 56 * DAY).map(r => r.dist).sort((a, b) => a - b);
   return ds.length >= 4 ? ds[Math.floor(ds.length / 2)] : 8000;
@@ -2835,7 +2856,7 @@ function runType(r) {
   return classifyCached(r);
 }
 function classifyCached(r) {
-  const ck = r.id + ':' + (r.name || '') + ':' + (r.v || 0);
+  const ck = r.id + ':' + (r.name || '') + ':' + (r.v || 0) + ':' + (r.ivr ?? '') + ':' + (r.ws ?? '') + ':' + (r.altr ?? '');
   if (RT_CACHE.has(ck)) return RT_CACHE.get(ck);
   const res = classify(r);
   RT_CACHE.set(ck, res);
@@ -2857,10 +2878,22 @@ function classify(r) {
   if (r.dist >= 41800 && r.dist <= 43500) return { k: 'race', why: 'marathon distance' };
   if (r.dist >= 20900 && r.dist <= 21700 && r.hr && r.hr >= 0.84 * mx) return { k: 'race', why: `half-marathon distance at ${pct(r.hr / mx)} of max heart rate` };
   if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return { k: 'hills', why: 'named as a hill session' };
-  if (r.iv) return { k: 'intervals', why: `${r.iv} work laps with rest laps recorded by your watch` };
+  // Fast parts with recoveries: standing or walking between them makes intervals, running on between them makes a fartlek.
+  const JOG = 1.9; // m/s, about 8:45/km: faster than this between surges is still running
+  if (r.iv) {
+    if (r.ivr != null && r.ivr >= JOG) return { k: 'fartlek', why: `${r.iv} faster laps with the recoveries run at ${fmtPace(r.ivr)} (no standing rests)` };
+    return { k: 'intervals', why: `${r.iv} work laps with rest laps recorded by your watch${r.ivr != null ? `, resting at ${r.ivr < 0.5 ? 'a standstill' : fmtPace(r.ivr) + ' (walking or standing)'}` : ''}` };
+  }
+  if (r.alt && r.altr != null && !/interval|repeat|track|אינטרוול/i.test(nm)) {
+    if (r.altr >= JOG) return { k: 'fartlek', why: `${r.alt} faster laps taking turns with laps run at ${fmtPace(r.altr)} (no standing rests)` };
+    return { k: 'intervals', why: `${r.alt} fast laps with ${r.altr < 0.5 ? 'standing' : 'walking'} rests between them` };
+  }
   if (/interval|repeat|track|אינטרוול/i.test(nm)) return { k: 'intervals', why: 'named as an interval session' };
   const fast = share(pz, [4, 5]), slow = share(pz, [0]);
-  if (fast >= 0.08 && slow >= 0.15 && fast * tot >= 240) return { k: 'intervals', why: `${pct(fast)} of the time at VO2 max pace or faster, mixed with ${pct(slow)} at recovery pace` };
+  if (fast >= 0.08 && slow >= 0.15 && fast * tot >= 240) {
+    if (r.ws != null && r.ws < Math.max(90, 0.04 * mt)) return { k: 'fartlek', why: `${pct(fast)} of the time at VO2 max pace or faster, changing pace without stopping (${pct(slow)} at an easy pace)` };
+    return { k: 'intervals', why: `${pct(fast)} of the time at VO2 max pace or faster, with ${r.ws != null ? Math.round(r.ws / 60) + ' min walking or standing between' : pct(slow) + ' at recovery pace'}` };
+  }
   if (/tempo|threshold|טמפו/i.test(nm)) return { k: 'tempo', why: 'named as a tempo run' };
   if ((r.dist >= 14000 && r.dist >= typ * 1.5) || mt >= 5400) return { k: 'long', why: `${(r.dist / 1000).toFixed(1)} km${mt >= 5400 ? ` and ${fmtT(mt)} moving` : ''}, vs. your typical ${(typ / 1000).toFixed(1)} km` };
   const tq = share(pz, [2, 3]) * tot, hq = hshare([2, 3]) * hzTot;
@@ -3640,9 +3673,9 @@ const INFO = {
     <p><b>Heart-rate zones</b> are shares of your max heart rate (${hrMax()} bpm): Z1 below 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90%. Change max heart rate in Settings.</p>
     <p><b>Pace zones</b> are ranges around your threshold pace. ${infoBtn('paceNow', 'How pace zones are set')}</p>`],
   types: () => ['Run types', `<p><b>Race</b>: a race name, marathon distance, a hard half, or close-to-max heart rate held steadily.</p>
-    <p><b>Intervals</b>: work and rest laps from your watch, a name like intervals or repeats, or a mix of very fast and very slow stretches.</p>
+    <p><b>Intervals</b>: fast repeats with real rests between them, standing or walking. Found from your watch's work and rest laps, from a name like intervals or repeats, or from very fast stretches with stops between.</p>
     <p><b>Hills</b>: a name like hills or hill repeats. Telos can't tell hill sessions from a hilly route by itself, so set it by hand when it matters.</p>
-    <p><b>Fartlek</b>: any run with fartlek in its name.</p>
+    <p><b>Fartlek</b>: changes of speed while you keep running, with no standing rests: the recoveries are jogged. Found from your watch's laps or the pace itself, or from fartlek in the name.</p>
     <p><b>Tempo</b>: 20+ minutes at tempo or threshold pace or heart rate, or a name like tempo.</p>
     <p><b>Long run</b>: at least 14 km and 50% longer than your typical run of the last 8 weeks, or 90+ minutes.</p>
     <p><b>Easy</b>: everything else, and always when the name says easy, recovery, jog, warm-up or cool-down.</p>
