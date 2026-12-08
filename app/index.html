@@ -756,6 +756,12 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .map.zoomed{touch-action:none}
 
 .map img.tile.bg{z-index:0}.map img.tile:not(.bg){z-index:1}
+
+/* 3.13.1: totals for the period above the training chart */
+.tsum{margin:2px 0 14px}.tsum .tcap{font-size:13px;font-weight:600;margin-bottom:8px}.tsum .tcap em{font-style:normal;font-weight:400;color:var(--mute)}
+.tsum .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px 14px}
+.tsum .tc{display:flex;flex-direction:column;gap:1px}.tsum .tl{font-size:12px;color:var(--mute)}.tsum .tc b{font-size:20px;line-height:1.15}
+.tsum .dl{font-size:12px;color:var(--mute)}.tsum .dl.gd{color:var(--good,#6fcf6f)}.tsum .dl.bd{color:var(--bad,#f0885a)}
 </style>
 </head>
 <body>
@@ -861,6 +867,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   </div>
   <div class="blk">
   <div class="panel">
+    <div class="tsum" id="tSum"></div>
     <div class="chips" id="tMetric" role="group" aria-label="Measure"></div>
     <div class="chips" id="tRange" role="group" aria-label="Period"></div>
     <div class="fig" id="tFig"><svg id="tChart" role="img" aria-label="Training volume by period"></svg></div>
@@ -2154,7 +2161,34 @@ function renderTrain() {
   $('tLegend').classList.toggle('hide', !(S.tm === 'dist' || S.tm === 'time'));
   $('tLegend').innerHTML = tStack().map(k => `<span class="t-${k}"><i></i>${k === 'quality' ? 'Quality' : RT[k]}</span>`).join('')
     + `<span class="tq" role="group" aria-label="Quality runs"><button type="button" class="chip" data-q="0" aria-pressed="${!S.cfg.qMerge}">By type</button><button type="button" class="chip" data-q="1" aria-pressed="${!!S.cfg.qMerge}">Quality together</button></span>`;
-  tPickInfo(); drawTrain(); drawYTD(); renderAgg();
+  tSummary(); tPickInfo(); drawTrain(); drawYTD(); renderAgg();
+}
+// Totals for the whole period shown in the chart, each against the period of the same length just before it.
+function tTotals(a, b) {
+  const rs = [...runs.values()].filter(r => !r.x && r.start >= a && r.start < b);
+  let d = 0, mt = 0, hs = 0, ht = 0; for (const r of rs) { d += r.dist; mt += r.mt || r.time; if (r.hr) { hs += r.hr * (r.mt || r.time); ht += r.mt || r.time; } }
+  return { n: rs.length, d, mt, pace: d > 0 ? mt / (d / 1000) : null, hr: ht ? hs / ht : null };
+}
+function tSummary() {
+  const bs = S.tB || []; if (!bs.length) { $('tSum').innerHTML = ''; return; }
+  const a = bs[0].a, b = Math.min(bs[bs.length - 1].b, Date.now() / 1000 + 1), len = b - a;
+  const cur = tTotals(a, b), prev = S.tr === 'all' ? null : tTotals(a - len, a);
+  const lab = { '12w': 'Last 12 weeks', '6m': 'Last 6 months', '1y': 'Last 12 months', all: 'All years' }[S.tr];
+  // delta: % for sums; seconds per km for pace; bpm for heart rate. good = which way is better (null: neither)
+  const dl = (v, p, kind) => {
+    if (!prev || v == null || p == null || !prev.n) return '';
+    const x = kind === 'pct' ? (p ? (v - p) / p * 100 : 0) : v - p; if (!isFinite(x) || Math.abs(x) < (kind === 'pct' ? 0.5 : 0.5)) return '<small class="dl">same as before</small>';
+    const up = x > 0, txt = kind === 'pct' ? Math.abs(Math.round(x)) + '%' : kind === 'pace' ? Math.abs(Math.round(x)) + ' s/km' : Math.abs(Math.round(x)) + ' bpm';
+    const good = kind === 'pace' ? !up : kind === 'pct' ? up : null;
+    return `<small class="dl ${good == null ? '' : good ? 'gd' : 'bd'}">${up ? '▲' : '▼'} ${txt}${kind === 'pace' ? (up ? ' slower' : ' faster') : ''}</small>`;
+  };
+  const cell = (l, v, c) => `<div class="tc"><span class="tl">${l}</span><b class="num">${v}</b>${c}</div>`;
+  $('tSum').innerHTML = `<div class="tcap">${lab}${prev ? ' <em>vs the ' + (S.tr === '12w' ? '12 weeks' : S.tr === '6m' ? '6 months' : '12 months') + ' before</em>' : ''}</div><div class="tgrid">`
+    + cell('Distance', (cur.d / 1000 >= 100 ? Math.round(cur.d / 1000).toLocaleString() : (cur.d / 1000).toFixed(1)) + ' km', dl(cur.d, prev && prev.d, 'pct'))
+    + cell('Time', hm(cur.mt / 3600), dl(cur.mt, prev && prev.mt, 'pct'))
+    + cell('Avg pace', cur.pace ? paceS(cur.pace) : '–', dl(cur.pace, prev && prev.pace, 'pace'))
+    + cell('Avg heart rate', cur.hr ? Math.round(cur.hr) + ' bpm' : '–', dl(cur.hr, prev && prev.hr, 'bpm'))
+    + cell('Runs', String(cur.n), dl(cur.n, prev && prev.n, 'pct')) + '</div>';
 }
 // One compact run row: tag, name, date · distance · pace · type · heart rate, time. Used by week lists and the heatmap.
 function runRowHtml(r, tag) {
