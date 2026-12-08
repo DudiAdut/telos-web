@@ -726,6 +726,23 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .agd.up{color:var(--c-race)}.agd.down{color:var(--c-tempo)}
 .agsub{margin:12px 0 4px;font-size:14px}.agnote{margin:4px 0 8px;font-size:14px;font-weight:600}
 .agfoot{font-size:12px;margin:4px 0 0}
+
+/* 3.11.2: training zones card */
+.aghead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:6px 0 14px}
+.agbig{display:block;font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
+.aghead small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.agchg{text-align:right;flex:none}.agchg span{display:inline-block;padding:3px 8px;border-radius:8px;background:var(--card2);font-weight:800;font-size:14px}
+.agchg .dn,.agchg .upc{color:var(--ink)}
+.agz{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.agzr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center}
+.agzr b{font-size:15px}.agzr small{color:var(--mute);font-size:12px;white-space:nowrap}
+.agzb{display:flex;align-items:center;gap:8px;min-width:0}.agzb i{display:block;height:26px;border-radius:7px;flex:none;max-width:70%}
+.agzb em{font-style:normal;font-weight:800;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.agp{margin-top:2px}
+.agavg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 0}
+.agavg>div{background:var(--card2);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.agavg .num{font-size:22px;font-weight:800}
+.agnav small{font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -825,7 +842,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div id="tStats" style="margin:14px 0"></div>
   </div>
   <div class="blk">
-  <h3>Pace and heart rate</h3>
+  <h3>Training zones</h3>
   <div class="panel" id="aggTile"></div>
   </div>
   <div class="blk">
@@ -858,13 +875,11 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   </div>
   </div>
   <div class="blk">
-  <h3>Effort &amp; zones <button type="button" class="iicon" data-info="effort" aria-label="About effort and zones">i</button></h3>
+  <h3>Effort <button type="button" class="iicon" data-info="effort" aria-label="About effort and zones">i</button></h3>
   <p class="sub" id="eInfo"></p>
   <div class="panel">
     <div class="legend"><span><i style="background:var(--eff);opacity:.4;border-radius:2px"></i>Your usual weekly range</span></div>
     <div class="fig" style="height:180px"><svg id="eChart" role="img" aria-label="Weekly effort"></svg></div>
-    <div class="chips" id="zKind" role="group" aria-label="Zones" style="margin-top:10px"></div>
-    <div id="zBars"></div>
   </div>
   </div>
   <div class="blk">
@@ -2268,59 +2283,61 @@ const trainRO = new ResizeObserver(() => { if (S.view === 'train') { drawTrain()
 trainRO.observe(tSvg); trainRO.observe(ySvg);
 
 
-// ---------- 3.11: average pace and heart rate per period, step back and forth, compared with the period before ----------
-const AGP = [['w', 'Week'], ['m', 'Month'], ['3m', '3 months'], ['6m', '6 months'], ['y', 'Year']];
-S.ag = S.ag || { p: 'm', k: 0, f: 'all' };
-function agRange(p, k) { // [start, end) in seconds for period p, k steps back from the current one
-  const now = new Date();
-  if (p === 'w') { const s = weekStart(now.getTime()) / 1000 - k * 7 * DAY; return [s, s + 7 * DAY]; }
-  const n = { m: 1, '3m': 3, '6m': 6, y: 12 }[p];
-  // months: calendar months; 3, 6 and 12 months: blocks of whole months ending with this month
-  const endM = new Date(now.getFullYear(), now.getMonth() + 1 - k * n, 1), startM = new Date(endM.getFullYear(), endM.getMonth() - n, 1);
-  if (p === 'y') { const y = now.getFullYear() - k; return [+new Date(y, 0, 1) / 1000, +new Date(y + 1, 0, 1) / 1000]; }
-  return [+startM / 1000, +endM / 1000];
+// ---------- 3.11.2: training zones per period (like Strava): time in each zone, stepping back and forth, vs the period before ----------
+const AGP = [['7d', '7D', 7], ['1m', '1M', 28], ['3m', '3M', 91], ['6m', '6M', 182], ['ytd', 'YTD', 0], ['1y', '1Y', 365]];
+S.ag = S.ag || { p: '1m', k: 0 };
+function agRange(p, k) { // [start, end) in seconds: rolling windows ending today, k windows back; YTD is Jan 1 to today, k years back
+  const now = new Date(), end0 = +new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) / 1000;
+  if (p === 'ytd') { const y = now.getFullYear() - k; return [+new Date(y, 0, 1) / 1000, +new Date(y, now.getMonth(), now.getDate() + 1) / 1000]; }
+  const n = AGP.find(x => x[0] === p)[2] * DAY, e = end0 - k * n; return [e - n, e];
 }
-function agLabel(p, a, b) {
-  const da = new Date(a * 1000), db = new Date((b - 1) * 1000), o = { day: 'numeric', month: 'short' };
-  if (p === 'w') return da.toLocaleDateString(undefined, o) + ' – ' + db.toLocaleDateString(undefined, o);
-  if (p === 'm') return da.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  if (p === 'y') return String(da.getFullYear());
-  return da.toLocaleDateString(undefined, { month: 'short', year: da.getFullYear() === db.getFullYear() ? undefined : 'numeric' }) + ' – ' + db.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+function agLabel(a, b, k) {
+  const o = { day: 'numeric', month: 'short', year: 'numeric' };
+  return new Date(a * 1000).toLocaleDateString(undefined, o) + ' – ' + (k === 0 ? 'Today' : new Date((b - 1) * 1000).toLocaleDateString(undefined, o));
 }
-function agStats(a, b, f) {
-  const rs = list().filter(r => r.start >= a && r.start < b && (f === 'all' || runType(r).k === 'easy'));
+function agStats(a, b) {
+  const rs = list().filter(r => r.start >= a && r.start < b), hr = S.zk !== 'pace';
+  const z = hr ? [0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0];
   let d = 0, t = 0, hd = 0, ht = 0;
-  for (const r of rs) { const mt = r.mt || r.time; d += r.dist; t += mt; if (r.hr) { ht += mt; hd += r.hr * mt; } }
-  return { n: rs.length, d, t, pace: d > 0 ? t / (d / 1000) : null, hr: ht > 0 ? hd / ht : null };
+  for (const r of rs) { const mt = r.mt || r.time; d += r.dist; t += mt; if (r.hr) { ht += mt; hd += r.hr * mt; } const zz = hr ? hrZones(r) : paceZones(r); if (zz) zz.forEach((v, i) => z[i] += v); }
+  return { n: rs.length, d, t, z, zt: z.reduce((x, y) => x + y, 0), pace: d > 0 ? t / (d / 1000) : null, hr: ht > 0 ? hd / ht : null };
+}
+const hmShort = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s % 60}s`; };
+function zoneAdvice(z, hr) {
+  const tot = z.reduce((a, b) => a + b, 0); if (!tot) return '';
+  const sh = i => z[i] / tot, easy = hr ? sh(0) + sh(1) : sh(0) + sh(1), mid = hr ? sh(2) : sh(2) + sh(3), hard = hr ? sh(3) + sh(4) : sh(4) + sh(5);
+  if (mid >= 0.4) return `A lot of your time (${Math.round(mid * 100)}%) is in the middle zone: moderately hard, but neither truly easy nor truly hard. Most runners improve faster with more easy running and a little real intensity.`;
+  if (easy >= 0.7 && hard >= 0.05 && hard <= 0.25) return `A good balance: mostly easy running (${Math.round(easy * 100)}%) with some real intensity (${Math.round(hard * 100)}%). That's how most training plans are built.`;
+  if (easy >= 0.85 && hard < 0.05) return `Almost all easy running. Great for building a base; add one faster session a week when you want to get quicker.`;
+  if (hard > 0.3) return `${Math.round(hard * 100)}% of your time is hard. Make sure there are enough easy days in between to recover.`;
+  return '';
 }
 function renderAgg() {
   const el = $('aggTile'); if (!el) return;
-  const A = S.ag, [a, b] = agRange(A.p, A.k), [pa, pb] = agRange(A.p, A.k + 1);
-  const cur = agStats(a, b, A.f), prev = agStats(pa, pb, A.f), first = list()[0];
-  const canBack = first && first.start < a, inProgress = A.k === 0;
-  const dP = cur.pace && prev.pace ? cur.pace - prev.pace : null, dH = cur.hr && prev.hr ? cur.hr - prev.hr : null;
-  const sgn = (v, unit, f) => v == null ? '' : Math.abs(v) < (unit === 's' ? 1 : 0.5) ? 'same as before' : (unit === 's' ? fmtT(Math.round(Math.abs(v))) + (v < 0 ? ' faster' : ' slower') : Math.round(Math.abs(v)) + ' bpm ' + (v < 0 ? 'lower' : 'higher'));
-  const cls = (v, goodNeg) => v == null || Math.abs(v) < 1 ? '' : (v < 0) === goodNeg ? 'up' : 'down';
-  const box = (lbl, val, unit, dv, unitK, good) => `<div class="agb"><span class="agl">${lbl}</span><b class="num">${val}</b>${unit ? `<span class="agu">${unit}</span>` : ''}<span class="agd ${cls(dv, good)}">${dv == null ? (prev.n ? 'no data before' : 'nothing to compare') : sgn(dv, unitK)}</span></div>`;
-  let note = '';
-  if (dP != null && dH != null) {
-    if (dP < -2 && dH <= 1) note = 'Faster at the same or lower heart rate: your fitness is improving.';
-    else if (dP <= 1 && dH < -2) note = 'Same pace at a lower heart rate: a sign of better aerobic fitness.';
-    else if (dP > 2 && dH > 1) note = 'Slower and at a higher heart rate: maybe tiredness, heat or illness.';
-  }
-  el.innerHTML = `<div class="chips" role="group" aria-label="Period">${AGP.map(([v, l]) => `<button class="chip" type="button" data-agp="${v}" aria-pressed="${v === A.p}">${l}</button>`).join('')}</div>
-    <div class="agnav"><button type="button" class="agarr" data-agk="1" aria-label="Earlier period" ${canBack ? '' : 'disabled'}>‹</button><div><b>${agLabel(A.p, a, b)}</b><small>${inProgress ? 'so far · ' : ''}vs ${agLabel(A.p, pa, pb)}</small></div><button type="button" class="agarr" data-agk="-1" aria-label="Later period" ${A.k > 0 ? '' : 'disabled'}>›</button></div>
-    <div class="aggrid">${box('Average pace', cur.pace ? fmtT(Math.round(cur.pace)) : '–', '/km', dP, 's', true)}${box('Average heart rate', cur.hr ? Math.round(cur.hr) : '–', cur.hr ? 'bpm' : '', dH, 'b', true)}</div>
-    <p class="agsub">${cur.n} run${cur.n === 1 ? '' : 's'} · ${(cur.d / 1000).toFixed(cur.d >= 100000 ? 0 : 1)} km${prev.n ? ` <span class="muted">(before: ${prev.n} · ${(prev.d / 1000).toFixed(prev.d >= 100000 ? 0 : 1)} km)</span>` : ''}</p>
-    ${note ? `<p class="agnote">${note}</p>` : ''}
-    <div class="chips" role="group" aria-label="Runs counted"><button class="chip" type="button" data-agf="all" aria-pressed="${A.f === 'all'}">All runs</button><button class="chip" type="button" data-agf="easy" aria-pressed="${A.f === 'easy'}">Easy runs only</button></div>
-    <p class="muted agfoot">Averages weigh each run by its moving time. Easy runs only compares like with like, since races and workouts change the average a lot.</p>`;
+  const A = S.ag, hr = S.zk !== 'pace', [a, b] = agRange(A.p, A.k), [pa, pb] = agRange(A.p, A.k + 1);
+  const cur = agStats(a, b), prev = agStats(pa, pb), first = list()[0];
+  const names = hr ? ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] : ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6'], full = hr ? ZN : PZN;
+  const ranges = hr ? zoneRangesHR() : zoneRangesPace(), col = i => `var(--z${hr ? [0, 1, 3, 4, 5][i] : i})`;
+  const top = cur.zt ? cur.z.indexOf(Math.max(...cur.z)) : -1, mx = Math.max(...cur.z, 1);
+  const chg = top >= 0 && prev.z[top] ? (cur.z[top] - prev.z[top]) / prev.z[top] * 100 : null;
+  const prevLbl = A.p === 'ytd' ? 'same time last year' : `prior ${{ '7d': '7 days', '1m': '4 weeks', '3m': '3 months', '6m': '6 months', '1y': 'year' }[A.p]}`;
+  const delta = (v, unit, good) => v == null ? '' : Math.abs(v) < (unit === 's' ? 1 : 0.5) ? '<span class="agd">same</span>' : `<span class="agd ${(v < 0) === good ? 'up' : 'down'}">${unit === 's' ? fmtT(Math.round(Math.abs(v))) + (v < 0 ? ' faster' : ' slower') : Math.round(Math.abs(v)) + ' bpm ' + (v < 0 ? 'lower' : 'higher')}</span>`;
+  el.innerHTML = `<div class="chips" role="group" aria-label="Zones"><button class="chip" type="button" data-agz="hr" aria-pressed="${hr}">Heart rate</button><button class="chip" type="button" data-agz="pace" aria-pressed="${!hr}">Pace</button></div>
+    <div class="aghead"><div><b class="agbig">${top >= 0 ? `${Math.round(cur.z[top] / cur.zt * 100)}% in ${full[top]}` : 'No zone data'}</b><small>${agLabel(a, b, A.k)}</small></div>
+      ${chg != null ? `<div class="agchg"><span class="${chg < 0 ? 'dn' : 'upc'}">${chg < 0 ? '▼' : '▲'} ${Math.abs(Math.round(chg))}%</span><small>vs. ${prevLbl}</small></div>` : ''}</div>
+    <div class="agz">${cur.z.map((v, i) => i).reverse().map(i => `<div class="agzr"><b>${names[i]}</b><span class="agzb"><i style="width:${Math.max(cur.z[i] ? 2 : 0, cur.z[i] / mx * 100).toFixed(1)}%;background:${col(i)}"></i><em>${cur.z[i] ? hmShort(cur.z[i]) : '0m'}</em></span><small>${esc(ranges[i])}</small></div>`).join('')}</div>
+    <div class="chips agp" role="group" aria-label="Period">${AGP.map(([v, l]) => `<button class="chip" type="button" data-agp="${v}" aria-pressed="${v === A.p}">${l}</button>`).join('')}</div>
+    <div class="agnav"><button type="button" class="agarr" data-agk="1" aria-label="Earlier period" ${first && first.start < a ? '' : 'disabled'}>‹</button><small>${A.k ? agLabel(a, b, A.k) : 'Step back to earlier periods'}</small><button type="button" class="agarr" data-agk="-1" aria-label="Later period" ${A.k > 0 ? '' : 'disabled'}>›</button></div>
+    <div class="agavg"><div><span class="agl">Average pace</span><b class="num">${cur.pace ? fmtT(Math.round(cur.pace)) + '/km' : '–'}</b>${cur.pace && prev.pace ? delta(cur.pace - prev.pace, 's', true) : ''}</div><div><span class="agl">Average heart rate</span><b class="num">${cur.hr ? Math.round(cur.hr) + ' bpm' : '–'}</b>${cur.hr && prev.hr ? delta(cur.hr - prev.hr, 'b', true) : ''}</div></div>
+    <p class="agsub">${cur.n} run${cur.n === 1 ? '' : 's'} · ${(cur.d / 1000).toFixed(cur.d >= 100000 ? 0 : 1)} km · ${hmShort(cur.t)}${prev.n ? ` <span class="muted">(${prevLbl}: ${prev.n} runs · ${(prev.d / 1000).toFixed(prev.d >= 100000 ? 0 : 1)} km)</span>` : ''}</p>
+    ${zoneAdvice(cur.z, hr) ? `<p class="agnote">${zoneAdvice(cur.z, hr)}</p>` : ''}
+    ${hr ? `<p class="muted agfoot">Zones from max heart rate ${hrMax()} bpm${S.cfg.hrMax ? '' : S.cfg.gHrMax ? ' (from Garmin)' : ' (from your runs)'}; each run uses the max its watch had then.</p>` : ''}`;
 }
 $('aggTile').addEventListener('click', e => {
-  const b = e.target.closest('[data-agp],[data-agk],[data-agf]'); if (!b || b.disabled) return;
+  const b = e.target.closest('[data-agp],[data-agk],[data-agz]'); if (!b || b.disabled) return;
   if (b.dataset.agp) { S.ag.p = b.dataset.agp; S.ag.k = 0; }
   else if (b.dataset.agk) S.ag.k = Math.max(0, S.ag.k + +b.dataset.agk);
-  else S.ag.f = b.dataset.agf;
+  else S.zk = b.dataset.agz;
   renderAgg();
 });
 // ---------- Run page (Garmin-style) ----------
@@ -3425,13 +3442,7 @@ function renderEffort() {
   // zone breakdown, last 4 weeks
   const mix = {}; for (const r of rs.filter(r => r.start > Date.now() / 1000 - 28 * DAY)) { const k = runType(r).k; mix[k] = (mix[k] || 0) + 1; }
   $('eInfo').textContent += ' Last 4 weeks: ' + (Object.keys(RT).filter(k => mix[k]).map(k => `${mix[k]} ${RT[k].toLowerCase()}`).join(', ') || 'no runs') + '.';
-  $('zKind').innerHTML = [['hr', 'Heart rate zones'], ['pace', 'Pace zones']].map(([v, l]) => `<button class="chip" type="button" data-z="${v}" aria-pressed="${v === S.zk}">${l}</button>`).join('');
-  const cut = Date.now() / 1000 - 28 * DAY;
-  const recent = rs.filter(r => r.start > cut);
-  const tot = S.zk === 'hr' ? [0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0];
-  for (const r of recent) { const z = S.zk === 'hr' ? hrZones(r) : paceZones(r); if (z) z.forEach((v, i) => tot[i] += v); }
-  $('zBars').innerHTML = zoneBars(tot, S.zk === 'hr' ? ZN : PZN, S.zk === 'hr' ? zoneRangesHR() : zoneRangesPace()) +
-    `<p class="muted" style="margin:8px 0 0;font-size:14px">Last 4 weeks.${S.zk === 'hr' ? ` Max heart rate ${hrMax()} bpm${S.cfg.hrMax ? '' : S.cfg.gHrMax ? ' (from Garmin)' : ' (from your runs)'}; change it in Settings.` : ''}</p>` + (S.zk === 'pace' ? `<p style="margin:6px 0 0">${infoBtn('paceNow', 'How these pace zones are set')}</p>` : '');
+  // zones moved to the Training zones card (3.11.2)
 }
 const zoneRangesHR = () => { const m = hrMax(); const b = [0, ...HRZ.map(u => Math.round(u * m))]; return b.map((x, i) => i === 4 ? `${b[4]}+ bpm` : i === 0 ? `< ${b[1]} bpm` : `${x}–${b[i + 1]} bpm`); };
 const zoneRangesPace = (T = threshold()) => { const b = PZ.map(u => fmtT(Math.round(u * T))); return [`> ${b[0]}`, `${b[1]}–${b[0]}`, `${b[2]}–${b[1]}`, `${b[3]}–${b[2]}`, `${b[4]}–${b[3]}`, `< ${b[4]}`].map(x => x + '/km'); };
@@ -3461,7 +3472,7 @@ function drawEffort() {
   eSvg.innerHTML = g;
 }
 zoomable(eSvg, 'ef', drawEffort, 40, 8);
-$('zKind').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) { S.zk = b.dataset.z; renderEffort(); } });
+
 
 // ---------- Calendar ----------
 S.cal = null;
