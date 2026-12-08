@@ -710,7 +710,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 /* 3.10: run map zoom buttons, bottom left (the stats bar sits on top) */
 .map .mzr{top:auto;right:auto;left:8px;bottom:8px;z-index:3}
 .map .mzr button{background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);backdrop-filter:blur(6px)}
-.map.zoomed{touch-action:none} /* zoomed in: one finger moves the map instead of the page */
+.map{touch-action:none} /* one finger always moves the map, never the page under it */
 
 /* 3.11: period averages (Training) */
 .agnav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;text-align:center;margin:2px 0 12px}
@@ -746,10 +746,12 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 
 /* 3.12: smooth run map */
 .map .ml{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
-.map .ml .tl{position:absolute;inset:0}
+.map .ml .tl{position:absolute;inset:0;z-index:0}
 .map .ml.old{z-index:0}.map .ml:not(.old){z-index:1}
 .map .mzr .hide{display:none}
-.map{touch-action:pan-y}.map.zoomed{touch-action:none}
+.map.zoomed{touch-action:none}
+
+.map img.tile.bg{z-index:0}.map img.tile:not(.bg){z-index:1}
 </style>
 </head>
 <body>
@@ -2683,10 +2685,16 @@ function drawMap() {
   MV.z = Math.max(3, Math.min(18.5, MV.z));
   const zf = MV.z, Z = 2 ** zf, ox = MV.cx * Z - W / 2, oy = MV.cy * Z - H / 2;
   const zi = Math.min(19, Math.max(0, Math.floor(zf + 0.0001))), sc = 2 ** (zf - zi), ts = 256 * sc, n = 2 ** zi;
-  let tiles = '';
-  for (let tx = Math.floor(ox / ts); tx <= Math.floor((ox + W) / ts); tx++)
-    for (let ty = Math.max(0, Math.floor(oy / ts)); ty <= Math.min(n - 1, Math.floor((oy + H) / ts)); ty++)
-      tiles += `<img class="tile" alt="" draggable="false" src="${tileUrl(zi, ((tx % n) + n) % n, ty)}" style="left:${(tx * ts - ox).toFixed(1)}px;top:${(ty * ts - oy).toFixed(1)}px;width:${ts.toFixed(2)}px;height:${ts.toFixed(2)}px">`;
+  // tiles for a level, covering the view plus a margin m (so a drag or a pinch-out never shows empty edges)
+  const tileSet = (lv, m, cls) => {
+    const k = 2 ** (zf - lv), s = 256 * k, nn = 2 ** lv; let h = '';
+    for (let tx = Math.floor((ox - m) / s); tx <= Math.floor((ox + W + m) / s); tx++)
+      for (let ty = Math.max(0, Math.floor((oy - m) / s)); ty <= Math.min(nn - 1, Math.floor((oy + H + m) / s)); ty++)
+        h += `<img class="tile${cls}" alt="" draggable="false" src="${tileUrl(lv, ((tx % nn) + nn) % nn, ty)}" style="left:${(tx * s - ox).toFixed(1)}px;top:${(ty * s - oy).toFixed(1)}px;width:${s.toFixed(2)}px;height:${s.toFixed(2)}px">`;
+    return h;
+  };
+  // a coarse backdrop (2 levels up, few tiles, usually cached) under the sharp tiles: shows at once while those load
+  const tiles = (zi >= 2 ? tileSet(zi - 2, Math.max(W, H), ' bg') : '') + tileSet(zi, 128, '');
   const P = pts.map(p => proj(p[0], p[1], zf));
   const d = P.map((p, i) => (i ? 'L' : 'M') + (p[0] - ox).toFixed(1) + ',' + (p[1] - oy).toFixed(1)).join('');
   const s0 = P[0], s1 = P[P.length - 1];
@@ -2705,12 +2713,13 @@ function drawMap() {
     mapEl.innerHTML = `<div class="ml"><div class="tl">${tiles}</div>${svg}</div>` + MAP_ATTR +
       `<div class="hud hide" id="rHud"></div><div class="mz mzr"><button type="button" data-mz="1" aria-label="Zoom in">+</button><button type="button" data-mz="-1" aria-label="Zoom out">−</button><button type="button" data-mz="0" aria-label="Show the whole route">⤢</button></div>`;
   } else {
-    old.style.transform = ''; old.style.transition = '';
+    mapEl.querySelectorAll('.ml').forEach(l => { l.style.transform = ''; l.style.transition = ''; });
     const ml = document.createElement('div'); ml.className = 'ml'; ml.innerHTML = `<div class="tl">${tiles}</div>${svg}`;
-    old.insertAdjacentElement('afterend', ml);
-    old.classList.add('old'); old.querySelector('svg')?.remove();
-    const imgs = [...ml.querySelectorAll('img')]; let left = imgs.length;
-    const done = () => { if (old.isConnected) old.remove(); };
+    const prev = [...mapEl.querySelectorAll('.ml')];
+    prev[prev.length - 1].insertAdjacentElement('afterend', ml);
+    prev.forEach(l => { l.classList.add('old'); l.querySelector('svg')?.remove(); });
+    const imgs = [...ml.querySelectorAll('img:not(.bg)')]; let left = imgs.length;
+    const done = () => prev.forEach(l => { if (l.isConnected) l.remove(); });
     imgs.forEach(im => { if (im.complete) left--; else im.addEventListener('load', () => { if (--left <= 0) done(); }, { once: true }); });
     if (left <= 0) done(); else setTimeout(done, 1500);
   }
@@ -2810,11 +2819,12 @@ function mvZoomAt(f, qx, qy) { // zoom by factor f keeping screen point q still
   MV.z = nz; MV.cx = (wx * NZ - qx + W / 2) / NZ; MV.cy = (wy * NZ - qy + H / 2) / NZ;
 }
 function mvAnimate(f, qx, qy) {
-  const ml = curLayer(); if (!ml) { mvZoomAt(f, qx, qy); drawMap(); return; }
+  const ls = mapEl.querySelectorAll('.ml'); if (!ls.length) { mvZoomAt(f, qx, qy); drawMap(); return; }
+  if (mvAnimate.busy) return; // a second tap mid-animation would zoom from a stale view
   const nz = Math.max(3, Math.min(18.5, MV.z + Math.log2(f))); f = 2 ** (nz - MV.z); if (Math.abs(f - 1) < 0.01) return;
-  ml.style.transition = 'transform .22s cubic-bezier(.23,1,.32,1)';
-  ml.style.transform = `translate(${qx}px,${qy}px) scale(${f}) translate(${-qx}px,${-qy}px)`;
-  setTimeout(() => { mvZoomAt(f, qx, qy); drawMap(); }, 220);
+  mvAnimate.busy = true;
+  ls.forEach(ml => { ml.style.transition = 'transform .22s cubic-bezier(.23,1,.32,1)'; ml.style.transform = `translate(${qx}px,${qy}px) scale(${f}) translate(${-qx}px,${-qy}px)`; });
+  setTimeout(() => { mvAnimate.busy = false; mvZoomAt(f, qx, qy); drawMap(); }, 220);
 }
 mapEl.addEventListener('click', e => {
   const b = e.target.closest('[data-mz]'); if (!b) return; e.stopPropagation();
@@ -2824,7 +2834,7 @@ mapEl.addEventListener('click', e => {
 });
 { const ptr = new Map(); let g = null, lastTap = 0;
   const rel = e => { const r = mapEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const layer = curLayer;
+  const layers = () => mapEl.querySelectorAll('.ml'); let raf = 0; // every layer moves together, so an older one never peeks out
   const start = () => {
     const ps = [...ptr.values()].map(rel);
     if (ps.length === 1) g = { x: ps[0][0], y: ps[0][1], moved: false, t: performance.now() };
@@ -2848,12 +2858,13 @@ mapEl.addEventListener('click', e => {
     if (!ptr.has(e.pointerId) || !g) return; ptr.set(e.pointerId, e);
     const v = view();
     if (!g.moved) { if (Math.hypot(v.dx, v.dy) < 6) return; g.moved = true; }
-    const ml = layer(); if (!ml) return; ml.style.transition = '';
-    ml.style.transform = `translate(${v.dx}px,${v.dy}px) translate(${v.ax}px,${v.ay}px) scale(${v.s}) translate(${-v.ax}px,${-v.ay}px)`;
+    const tf = `translate(${v.dx}px,${v.dy}px) translate(${v.ax}px,${v.ay}px) scale(${v.s}) translate(${-v.ax}px,${-v.ay}px)`;
+    if (raf) return; // one style write per frame
+    raf = requestAnimationFrame(() => { raf = 0; layers().forEach(ml => { ml.style.transition = ''; ml.style.transform = tf; }); });
   });
   const end = e => {
     if (!ptr.has(e.pointerId)) return;
-    const v = g ? view() : null; ptr.delete(e.pointerId);
+    const v = g ? view() : null; ptr.delete(e.pointerId); if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (v && g.moved) commit(v);
     else if (v && e.type === 'pointerup' && performance.now() - g.t < 300) { // a tap; two quick taps zoom in there
       const now = performance.now(); if (now - lastTap < 320) { lastTap = 0; const [x, y] = rel(e); mvAnimate(2, x, y); } else lastTap = now;
