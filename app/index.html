@@ -4598,6 +4598,7 @@ async function cloudSync() {
     for (const row of got) {
       if (row.updated_at > newest) newest = row.updated_at;
       const loc = runs.get(row.id);
+      if (!loc && !row.deleted && sg[row.id] !== undefined) continue; // known here before and gone now: deleted on this device, the push below tells the server
       if (row.deleted) { if (loc) { runs.delete(row.id); IDB.del(row.id); changed++; } delete sg[row.id]; continue; }
       const r = row.r; if (!r || !r.id || !Array.isArray(r.e)) continue;
       if (loc && sg[row.id] === sig(loc) && sig(r) === sig(loc)) continue;
