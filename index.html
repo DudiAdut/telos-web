@@ -743,6 +743,13 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .agavg>div{background:var(--card2);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .agavg .num{font-size:22px;font-weight:800}
 .agnav small{font-size:13px;color:var(--mute)}
+
+/* 3.12: smooth run map */
+.map .ml{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.map .ml .tl{position:absolute;inset:0}
+.map .ml.old{z-index:0}.map .ml:not(.old){z-index:1}
+.map .mzr .hide{display:none}
+.map{touch-action:pan-y}.map.zoomed{touch-action:none}
 </style>
 </head>
 <body>
@@ -2648,7 +2655,8 @@ for (const t of ['pointerup', 'pointercancel', 'pointerleave']) rSvg.addEventLis
 $('rChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { S.rc = b.dataset.c; S.rPick = null; $('rChips').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); drawRunChart(); } });
 
 // Map: OpenStreetMap tiles under the route (the route alone shows where tiles can't load)
-const MV = { id: null, dz: 0, px: 0, py: 0 }; // run map zoom/pan
+const curLayer = () => { const l = mapEl.querySelectorAll('.ml'); return l[l.length - 1]; };
+const MV = { id: null, z: null, cx: 0, cy: 0 }; // run map view: zoom (may be between whole levels) and centre
 
 const mapEl = $('rMap');
 function drawMap() {
@@ -2661,35 +2669,55 @@ function drawMap() {
   const W = mapEl.clientWidth, H = mapEl.clientHeight;
   if (!W || !H) return;
   const proj = (lat, lon, z) => { const s = 256 * 2 ** z, sn = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * s, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s]; };
-  let z = 17, P, bx;
-  for (; z >= 2; z--) {
-    P = pts.map(p => proj(p[0], p[1], z));
-    bx = [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))];
-    if (bx[1] - bx[0] <= W - 48 && bx[3] - bx[2] <= H - 48) break;
+  // the view the route fits (whole levels), used on opening a run and for ⤢
+  if (MV.id !== S.runId || MV.z == null) {
+    let z = 17, P, bx;
+    for (; z >= 2; z--) {
+      P = pts.map(p => proj(p[0], p[1], z));
+      bx = [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))];
+      if (bx[1] - bx[0] <= W - 48 && bx[3] - bx[2] <= H - 48) break;
+    }
+    MV.id = S.runId; MV.fz = z; MV.z = z; MV.cx = (bx[0] + bx[1]) / 2 / 2 ** z; MV.cy = (bx[2] + bx[3]) / 2 / 2 ** z; MV.fcx = MV.cx; MV.fcy = MV.cy;
   }
-  // zoom and pan chosen by the user (reset for each run): dz levels from the fitted zoom, px/py pixels of pan
-  if (MV.id !== S.runId) { MV.id = S.runId; MV.dz = 0; MV.px = 0; MV.py = 0; }
-  const fz = z; z = Math.max(3, Math.min(18, fz + MV.dz)); MV.dz = z - fz;
-  if (z !== fz) { const k = 2 ** (z - fz); P = P.map(p => [p[0] * k, p[1] * k]); bx = bx.map(v => v * k); }
-  const ox = (bx[0] + bx[1]) / 2 - W / 2 - MV.px, oy = (bx[2] + bx[3]) / 2 - H / 2 - MV.py, n = 2 ** z;
+  // the view: any zoom (also between whole levels), centred on cx, cy (map pixels at zoom 0)
+  MV.z = Math.max(3, Math.min(18.5, MV.z));
+  const zf = MV.z, Z = 2 ** zf, ox = MV.cx * Z - W / 2, oy = MV.cy * Z - H / 2;
+  const zi = Math.min(19, Math.max(0, Math.floor(zf + 0.0001))), sc = 2 ** (zf - zi), ts = 256 * sc, n = 2 ** zi;
   let tiles = '';
-  for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++)
-    for (let ty = Math.max(0, Math.floor(oy / 256)); ty <= Math.min(n - 1, Math.floor((oy + H) / 256)); ty++)
-      tiles += `<img class="tile" alt="" draggable="false" src="${tileUrl(z, ((tx % n) + n) % n, ty)}" style="left:${(tx * 256 - ox).toFixed(1)}px;top:${(ty * 256 - oy).toFixed(1)}px">`;
+  for (let tx = Math.floor(ox / ts); tx <= Math.floor((ox + W) / ts); tx++)
+    for (let ty = Math.max(0, Math.floor(oy / ts)); ty <= Math.min(n - 1, Math.floor((oy + H) / ts)); ty++)
+      tiles += `<img class="tile" alt="" draggable="false" src="${tileUrl(zi, ((tx % n) + n) % n, ty)}" style="left:${(tx * ts - ox).toFixed(1)}px;top:${(ty * ts - oy).toFixed(1)}px;width:${ts.toFixed(2)}px;height:${ts.toFixed(2)}px">`;
+  const P = pts.map(p => proj(p[0], p[1], zf));
   const d = P.map((p, i) => (i ? 'L' : 'M') + (p[0] - ox).toFixed(1) + ',' + (p[1] - oy).toFixed(1)).join('');
   const s0 = P[0], s1 = P[P.length - 1];
   const dk = isDark(), RC = dk ? '#FF8A65' : '#b23c28';
-  mapEl.innerHTML = tiles + `<svg viewBox="0 0 ${W} ${H}" aria-label="Route map">` +
+  const svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Route map">` +
     (dk ? `<path d="${d}" fill="none" stroke="${RC}" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity=".18"/><path d="${d}" fill="none" stroke="#0E1014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>`
         : `<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`) +
     `<path d="${d}" fill="none" stroke="${RC}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` +
     (dk ? `<path id="trailGlow" d="" fill="none" stroke="#d4f53c" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" opacity=".22"/>` : '') +
     `<path id="trail" d="" fill="none" stroke="#d4f53c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<circle cx="${s1[0] - ox}" cy="${s1[1] - oy}" r="7" fill="#1a1716" stroke="#fff" stroke-width="2.5"/><circle cx="${s0[0] - ox}" cy="${s0[1] - oy}" r="7" fill="#d4f53c" stroke="#1a1716" stroke-width="2"/></svg>` +
-    MAP_ATTR + `<div class="hud hide" id="rHud"></div><div class="mz mzr"><button type="button" data-mz="1" aria-label="Zoom in">+</button><button type="button" data-mz="-1" aria-label="Zoom out">−</button>${MV.dz || MV.px || MV.py ? '<button type="button" data-mz="0" aria-label="Show the whole route">⤢</button>' : ''}</div>`;
-  tileFallback(mapEl);
-  mapEl.classList.toggle('zoomed', MV.dz > 0);
-  S.mapGeo = { proj, z, ox, oy, PX: det.la.map((la, i) => la != null && det.lo[i] != null ? proj(la, det.lo[i], z).map((v, k) => v - (k ? oy : ox)) : null) };
+    `<circle cx="${s1[0] - ox}" cy="${s1[1] - oy}" r="7" fill="#1a1716" stroke="#fff" stroke-width="2.5"/><circle cx="${s0[0] - ox}" cy="${s0[1] - oy}" r="7" fill="#d4f53c" stroke="#1a1716" stroke-width="2"/></svg>`;
+  const moved = Math.abs(MV.z - MV.fz) > 0.01 || Math.abs(MV.cx - MV.fcx) * Z > 2 || Math.abs(MV.cy - MV.fcy) * Z > 2;
+  // new layer over the old one; the old one (already showing the same view) goes once the new tiles are in, so nothing flashes
+  const old = mapEl.querySelector('.ml');
+  if (!old || !mapEl.querySelector('.mzr')) {
+    mapEl.innerHTML = `<div class="ml"><div class="tl">${tiles}</div>${svg}</div>` + MAP_ATTR +
+      `<div class="hud hide" id="rHud"></div><div class="mz mzr"><button type="button" data-mz="1" aria-label="Zoom in">+</button><button type="button" data-mz="-1" aria-label="Zoom out">−</button><button type="button" data-mz="0" aria-label="Show the whole route">⤢</button></div>`;
+  } else {
+    old.style.transform = ''; old.style.transition = '';
+    const ml = document.createElement('div'); ml.className = 'ml'; ml.innerHTML = `<div class="tl">${tiles}</div>${svg}`;
+    old.insertAdjacentElement('afterend', ml);
+    old.classList.add('old'); old.querySelector('svg')?.remove();
+    const imgs = [...ml.querySelectorAll('img')]; let left = imgs.length;
+    const done = () => { if (old.isConnected) old.remove(); };
+    imgs.forEach(im => { if (im.complete) left--; else im.addEventListener('load', () => { if (--left <= 0) done(); }, { once: true }); });
+    if (left <= 0) done(); else setTimeout(done, 1500);
+  }
+  mapEl.querySelector('[data-mz="0"]').classList.toggle('hide', !moved);
+  tileFallback(curLayer() || mapEl);
+  mapEl.classList.toggle('zoomed', MV.z > MV.fz + 0.01);
+  S.mapGeo = { proj, z: zf, ox, oy, PX: det.la.map((la, i) => la != null && det.lo[i] != null ? proj(la, det.lo[i], zf).map((v, k) => v - (k ? oy : ox)) : null) };
   if (RP.rt > 0 || S.rPick != null) rpRender(false);
 }
 // ---------- Replay: a dot runs the route with live stats ----------
@@ -2774,23 +2802,66 @@ $('rpBack').addEventListener('click', () => { RP.rt -= 30; rpRender(true); });
 $('rpFwd').addEventListener('click', () => { RP.rt += 30; rpRender(true); });
 $('rpSlider').addEventListener('input', e => { if (!curDet) return; RP.rt = +e.target.value / 1000 * curDet.t[curDet.t.length - 1]; RP.chartT = 0; rpRender(true); });
 rpUI();
-// Run map: + / − zoom around the centre, ⤢ back to the whole route, drag to move
+// Run map gestures: drag to move, pinch or double-tap to zoom, + / − zoom smoothly, ⤢ back to the whole route.
+// While a gesture runs only a CSS transform moves the drawn layer (smooth); the map is redrawn once, when it ends.
+function mvZoomAt(f, qx, qy) { // zoom by factor f keeping screen point q still
+  const W = mapEl.clientWidth, H = mapEl.clientHeight, Z = 2 ** MV.z, ox = MV.cx * Z - W / 2, oy = MV.cy * Z - H / 2;
+  const wx = (ox + qx) / Z, wy = (oy + qy) / Z, nz = Math.max(3, Math.min(18.5, MV.z + Math.log2(f))), NZ = 2 ** nz;
+  MV.z = nz; MV.cx = (wx * NZ - qx + W / 2) / NZ; MV.cy = (wy * NZ - qy + H / 2) / NZ;
+}
+function mvAnimate(f, qx, qy) {
+  const ml = curLayer(); if (!ml) { mvZoomAt(f, qx, qy); drawMap(); return; }
+  const nz = Math.max(3, Math.min(18.5, MV.z + Math.log2(f))); f = 2 ** (nz - MV.z); if (Math.abs(f - 1) < 0.01) return;
+  ml.style.transition = 'transform .22s cubic-bezier(.23,1,.32,1)';
+  ml.style.transform = `translate(${qx}px,${qy}px) scale(${f}) translate(${-qx}px,${-qy}px)`;
+  setTimeout(() => { mvZoomAt(f, qx, qy); drawMap(); }, 220);
+}
 mapEl.addEventListener('click', e => {
   const b = e.target.closest('[data-mz]'); if (!b) return; e.stopPropagation();
   const d = +b.dataset.mz;
-  if (!d) { MV.dz = 0; MV.px = 0; MV.py = 0; } else { MV.dz += d; MV.px *= d > 0 ? 2 : 0.5; MV.py *= d > 0 ? 2 : 0.5; }
-  drawMap();
+  if (!d) { MV.z = null; drawMap(); return; }
+  mvAnimate(d > 0 ? 2 : 0.5, mapEl.clientWidth / 2, mapEl.clientHeight / 2);
 });
-{ let drag = null;
-  mapEl.addEventListener('pointerdown', e => { if (e.target.closest('.mz,.attr,a,button')) return; drag = { x: e.clientX, y: e.clientY, px: MV.px, py: MV.py, moved: false }; });
-  mapEl.addEventListener('pointermove', e => {
-    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    if (!drag.moved) { drag.moved = true; try { mapEl.setPointerCapture(e.pointerId); } catch (er) {} }
-    for (const c of mapEl.querySelectorAll('img.tile,svg')) c.style.transform = `translate(${dx}px,${dy}px)`;
+{ const ptr = new Map(); let g = null, lastTap = 0;
+  const rel = e => { const r = mapEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const layer = curLayer;
+  const start = () => {
+    const ps = [...ptr.values()].map(rel);
+    if (ps.length === 1) g = { x: ps[0][0], y: ps[0][1], moved: false, t: performance.now() };
+    else { const [p, q] = ps; g = { pinch: true, d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, mx: (p[0] + q[0]) / 2, my: (p[1] + q[1]) / 2, moved: true }; }
+  };
+  const view = () => { // current gesture as dx, dy, scale about the starting midpoint
+    const ps = [...ptr.values()].map(rel);
+    if (g.pinch && ps.length >= 2) { const [p, q] = ps, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; return { s: (Math.hypot(p[0] - q[0], p[1] - q[1]) || 1) / g.d, dx: mx - g.mx, dy: my - g.my, ax: g.mx, ay: g.my }; }
+    return { s: 1, dx: ps[0][0] - g.x, dy: ps[0][1] - g.y, ax: 0, ay: 0 };
+  };
+  const commit = v => { // apply a finished gesture to the view
+    if (v.s !== 1) mvZoomAt(v.s, v.ax, v.ay);
+    const Z = 2 ** MV.z; MV.cx -= v.dx / Z; MV.cy -= v.dy / Z; drawMap();
+  };
+  mapEl.addEventListener('pointerdown', e => {
+    if (e.target.closest('.mz,.attr,a,button')) return;
+    if (g && !g.pinch && ptr.size === 1) { const v = view(); if (v.dx || v.dy) commit(v); }
+    ptr.set(e.pointerId, e); try { mapEl.setPointerCapture(e.pointerId); } catch (er) {} start();
   });
-  const end = e => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return; MV.px = d.px + (e.clientX - d.x); MV.py = d.py + (e.clientY - d.y); drawMap(); };
+  mapEl.addEventListener('pointermove', e => {
+    if (!ptr.has(e.pointerId) || !g) return; ptr.set(e.pointerId, e);
+    const v = view();
+    if (!g.moved) { if (Math.hypot(v.dx, v.dy) < 6) return; g.moved = true; }
+    const ml = layer(); if (!ml) return; ml.style.transition = '';
+    ml.style.transform = `translate(${v.dx}px,${v.dy}px) translate(${v.ax}px,${v.ay}px) scale(${v.s}) translate(${-v.ax}px,${-v.ay}px)`;
+  });
+  const end = e => {
+    if (!ptr.has(e.pointerId)) return;
+    const v = g ? view() : null; ptr.delete(e.pointerId);
+    if (v && g.moved) commit(v);
+    else if (v && e.type === 'pointerup' && performance.now() - g.t < 300) { // a tap; two quick taps zoom in there
+      const now = performance.now(); if (now - lastTap < 320) { lastTap = 0; const [x, y] = rel(e); mvAnimate(2, x, y); } else lastTap = now;
+    }
+    g = null; if (ptr.size) start();
+  };
   mapEl.addEventListener('pointerup', end); mapEl.addEventListener('pointercancel', end);
+  mapEl.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = rel(e); mvZoomAt(e.deltaY < 0 ? 1.25 : 0.8, x, y); drawMap(); }, { passive: false });
 }
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
