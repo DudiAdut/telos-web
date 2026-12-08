@@ -3177,6 +3177,7 @@ function classify(r) {
   if (r.dist >= 41800 && r.dist <= 43500) return { k: 'race', why: 'marathon distance' };
   if (r.dist >= 20900 && r.dist <= 21700 && r.hr && r.hr >= 0.84 * mx) return { k: 'race', why: `half-marathon distance at ${pct(r.hr / mx)} of max heart rate` };
   if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return { k: 'hills', why: 'named as a hill session' };
+  if (/interval|אינטרוול/i.test(nm)) return { k: 'intervals', why: 'named as an interval session' }; // the owner's rule: a title saying intervals always wins
   // Fast parts with recoveries: standing or walking between them makes intervals, running on between them makes a fartlek.
   const JOG = 1.9; // m/s, about 8:45/km: faster than this between surges is still running
   if (r.iv) {
