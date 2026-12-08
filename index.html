@@ -833,6 +833,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div class="panel">
     <div class="chips" id="rangeChips" role="group" aria-label="Time range"></div>
     <div class="chips" id="yChips" role="group" aria-label="Show as"></div>
+    <div class="chips" id="topChips" role="group" aria-label="Which runs"></div>
     <div class="legend"><span id="lgDots"><i></i>Best 5 km inside a run</span><span><i class="p"></i>New PB</span><span class="lgm"><i style="background:radial-gradient(circle at 35% 30%,#FFF4B8,#E8B923 55%,#8F6200)"></i><i style="background:radial-gradient(circle at 35% 30%,#fff,#C3CAD3 55%,#6A7380)"></i><i style="background:radial-gradient(circle at 35% 30%,#F6C597,#C9803F 55%,#6E3A12)"></i>Top 3</span></div>
     <div class="checks"><button type="button" class="iicon" data-info="trend" aria-label="About the lines" style="align-self:center">i</button><label><input type="checkbox" id="cbPB" checked><i class="l"></i>PB progression</label><label><input type="checkbox" id="cbTrend" checked><i class="l dash"></i>Trend line</label></div>
     <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Times over the years"></svg></div>
@@ -1722,6 +1723,7 @@ function renderProgress(rs) {
   $('lrRange').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
   $('rangeChips').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
   $('yChips').innerHTML = [['time', 'Time'], ['pace', 'Pace']].map(([v, l]) => `<button class="chip" type="button" data-y="${v}" aria-pressed="${v === S.py}">${l}</button>`).join('');
+  $('topChips').innerHTML = [[0, 'All runs'], [1, 'Top 10']].map(([v, l]) => `<button class="chip" type="button" data-top="${v}" aria-pressed="${!!S.top10 === !!v}">${l}</button>`).join('');
   const all = rs.filter(r => r.e[k] != null);
   const B = bests(rs)[k];
   $('pTitle').textContent = d.label;
@@ -1737,11 +1739,12 @@ function renderProgress(rs) {
   if (all.length) {
     const firstPB = all[0];
     const gain = firstPB.e[k] - B.e[k];
-    $('pSub').textContent = `${all.length} runs covered ${d.label}. ${gain > 0 ? `${fmtT(gain, k < 2)} faster than your first one on ${dfmt(firstPB.start)}.` : ''}`;
+    $('pSub').textContent = `${all.length} runs covered ${d.label}${S.top10 ? ' · showing the 10 fastest in this period' : ''}. ${gain > 0 ? `${fmtT(gain, k < 2)} faster than your first one on ${dfmt(firstPB.start)}.` : ''}`;
   } else $('pSub').textContent = `No run of ${d.label} or longer yet.`;
   const top = [...all].sort((a, b) => a.e[k] - b.e[k]).slice(0, 10);
   $('top10').innerHTML = top.length ? top.map((r, i) => `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${i < 3 ? medalSvg(i, 26) : i + 1}</span><span>${esc(r.name || dfmt(r.start))}<small>${r.name ? esc(dfmt(r.start)) + ' · ' : ''}${(r.dist / 1000).toFixed(1)} km run · ${pace(r.e[k], d.m)}</small></span><span class="num">${timeOf(r, k)}</span></li>`).join('') : '<li><span></span><span class="muted">Nothing yet</span><span></span></li>';
-  S.pts = all.filter(inRange);
+  S.ptsAll = all.filter(inRange); // every run in the period: the PB line is always drawn from these
+  S.pts = S.top10 ? [...S.ptsAll].sort((a, b) => a.e[k] - b.e[k]).slice(0, 10).sort((a, b) => a.start - b.start) : S.ptsAll; // Top 10: the ten fastest in the period
   { const w = rWin(); S.before = all.filter(r => w && r.start <= w.s).reduce((m, r) => Math.min(m, r.e[k]), Infinity); } // PB going into the period
   const pvT = r => S.py === 'pace' ? r.e[k] / (d.m / 1000) : r.e[k];
   const tf = trendFit(S.pts, pvT);
@@ -1842,14 +1845,14 @@ function draw() {
   // PB progression step line (starting from the PB you already had before this period)
   let best = S.before || Infinity, path = '', pbs = [];
   if (best < Infinity) { const bv = S.py === 'pace' ? best / (DISTS[k].m / 1000) : best; if (bv <= y1 && bv >= y0) path = `M${L},${Y(bv)}`; }
-  for (const r of pts) if (r.e[k] < best) { const y = Y(pv(r)); path += path ? `H${X(r.start)}V${y}` : `M${X(r.start)},${y}`; best = r.e[k]; pbs.push(r); }
+  for (const r of (S.ptsAll || pts)) if (r.e[k] < best) { const y = Y(pv(r)); path += path ? `H${X(r.start)}V${y}` : `M${X(r.start)},${y}`; best = r.e[k]; pbs.push(r); }
   path += `H${W - R}`;
   const tf = trendFit(pts, pv);
   const clampY = v => Y(Math.max(y0, Math.min(y1, v)));
   const trend = tf && S.showTrend !== false ? `<line x1="${X(x0)}" y1="${clampY(tf.at(x0))}" x2="${X(x1)}" y2="${clampY(tf.at(x1))}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>` : '';
   const dots = pts.map((r, i) => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="4.5" fill="var(--m-pace)" stroke="var(--card)" stroke-width="2" opacity=".8"/>`).join('');
   const podIds = podium(list(), k).map(r => r.id);
-  const pbd0 = pbs.filter(r => !podIds.includes(r.id));
+  const pbd0 = pbs.filter(r => !podIds.includes(r.id) && pts.includes(r));
   const medD = podium(list(), k).map((r, i) => [r, i]).reverse().map(([r, i]) => pts.some(p => p.id === r.id) ? medalDisc(X(r.start), Y(pv(r)), i) : '').join('');
   const pbd = pbd0.map(r => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="6" fill="var(--best)" stroke="var(--ink)" stroke-width="1.5"/>`).join('') + medD;
   const sel = S.pick && pts.includes(S.pick) ? `<circle cx="${X(S.pick.start)}" cy="${Y(pv(S.pick))}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>` : '';
@@ -1940,6 +1943,8 @@ $('distChips').addEventListener('click', e => { const b = e.target.closest('[dat
 $('cbPB').addEventListener('change', e => { S.showPB = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
 $('cbTrend').addEventListener('change', e => { S.showTrend = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
 try { const ln = JSON.parse(localStorage.getItem('pbl.lines') || 'null'); if (ln) { S.showPB = ln[0]; S.showTrend = ln[1]; } } catch (x) {}
+$('topChips').addEventListener('click', e => { const b = e.target.closest('[data-top]'); if (b) { S.top10 = b.dataset.top === '1'; S.pick = null; try { localStorage.setItem('pbl.top10', S.top10 ? '1' : ''); } catch (x) {} render(); } });
+try { S.top10 = !!localStorage.getItem('pbl.top10'); } catch (x) {}
 $('yChips').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (b) { S.py = b.dataset.y; render(); } });
 $('top10').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
 $('rangeChips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.range = b.dataset.r; S.roff = 0; render(); } });
