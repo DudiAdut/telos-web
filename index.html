@@ -2610,8 +2610,22 @@ function scrubAt(clientX) {
   moveMarker(i);
 }
 let scrubbing = false;
-rSvg.addEventListener('pointerdown', ev => { scrubbing = true; scrubAt(ev.clientX); });
-rSvg.addEventListener('pointermove', ev => { if (rSvg._zmode === 'scroll' || rSvg._zmode === 'pinch' || rSvg._zmode === 'pan') return; if (scrubbing || ev.pointerType === 'mouse') scrubAt(ev.clientX); });
+// Touch: a finger only moves the point once it clearly drags sideways (the zoom code decides: scrub, pan, scroll or pinch);
+// a light tap picks a point when the finger lifts. Before 3.11.1 any touch made the point (and the map marker) jump.
+let tap = null;
+rSvg.addEventListener('pointerdown', ev => {
+  if (ev.pointerType === 'mouse') { scrubbing = true; scrubAt(ev.clientX); return; }
+  tap = { x: ev.clientX, y: ev.clientY, t: performance.now(), id: ev.pointerId };
+});
+rSvg.addEventListener('pointermove', ev => {
+  if (ev.pointerType === 'mouse') { scrubAt(ev.clientX); return; }
+  if (tap && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) > 8) tap = null;
+  if (rSvg._zmode === 'scrub') scrubAt(ev.clientX);
+});
+rSvg.addEventListener('pointerup', ev => {
+  if (tap && tap.id === ev.pointerId && performance.now() - tap.t < 500 && !rSvg._zmode) scrubAt(ev.clientX);
+  tap = null;
+});
 zoomable(rSvg, 'run', () => drawRunChart(), 46, 10, { scrub: true });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) rSvg.addEventListener(t, () => { scrubbing = false; });
 $('rChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { S.rc = b.dataset.c; S.rPick = null; $('rChips').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); drawRunChart(); } });
