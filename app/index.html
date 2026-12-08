@@ -961,7 +961,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div class="row hide" id="namesRow"><span>Run names<br><small class="muted">Reads every run's name from Garmin again</small><br><small class="muted" id="namesDiag" style="overflow-wrap:anywhere"></small></span><button class="ghost" id="namesBtn" type="button">Refresh</button></div>
   <div class="row hide" id="resyncRow"><span>Re-measure all runs<br><small class="muted">Downloads every run from Garmin again and recalculates best efforts. Takes a while; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Re-download</button></div>
   <h3 class="sh">Heart rate</h3>
-  <div class="row"><span>Max heart rate<br><small class="muted">Blank = from your runs</small></span><span><input class="sin" id="hrMaxIn" type="number" inputmode="numeric" min="120" max="230"> bpm</span></div>
+  <div class="row"><span>Max heart rate<br><small class="muted" id="hrMaxSrc">Blank = from your runs</small></span><span><input class="sin" id="hrMaxIn" type="number" inputmode="numeric" min="120" max="230"> bpm</span></div>
   <div class="row"><span>Resting heart rate</span><span><input class="sin" id="hrRestIn" type="number" inputmode="numeric" min="30" max="100" placeholder="55"> bpm</span></div>
   <h3 class="sh">Runs and predictions</h3>
   <div class="row"><span>Count treadmill and indoor runs<br><small class="muted">Watch-estimated distance is often off</small></span><input type="checkbox" class="sw" id="tread"></div>
@@ -2793,11 +2793,13 @@ async function backfill() {
 // ---------- heart-rate limits, effort (TRIMP), zones ----------
 function hrMax() {
   if (S.cfg.hrMax) return S.cfg.hrMax;
+  if (S.cfg.gHrMax) return S.cfg.gHrMax; // from Garmin Connect
   const cut = Date.now() / 1000 - 2 * 365 * DAY;
   const m = [...runs.values()].filter(r => r.mhr && r.start > cut).map(r => r.mhr).sort((a, b) => b - a);
   return m.length >= 2 ? m[1] : m[0] || 190;
 }
-const hrRest = () => S.cfg.hrRest || 55;
+const hrRestOwn = () => S.cfg.hrRestSet ?? (!!S.cfg.hrRest && S.cfg.hrRest !== 55); // typed in Telos (older settings: anything but the default)
+const hrRest = () => (hrRestOwn() ? S.cfg.hrRest : S.cfg.gHrRest || S.cfg.hrRest) || 55;
 const HRZ = [0.6, 0.7, 0.8, 0.9]; // upper bounds of zones 1-4 as share of max HR
 const ZN = ['Z1 Recovery', 'Z2 Endurance', 'Z3 Tempo', 'Z4 Threshold', 'Z5 Max'];
 function effort(r) {
@@ -2856,7 +2858,7 @@ function typicalDist(t) { // median distance of the 8 weeks before t
   return ds.length >= 4 ? ds[Math.floor(ds.length / 2)] : 8000;
 }
 function runType(r) {
-  const key = runs.size + ':' + S.cfg.hrMax + ':' + S.cfg.pf;
+  const key = runs.size + ':' + hrMax() + ':' + S.cfg.pf;
   if (key !== RTkey) { RT_CACHE.clear(); RTkey = key; }
   const own = r.rt === 'recovery' ? 'easy' : r.rt; // Recovery was merged into Easy
   if (own && RT[own]) { const auto = classifyCached(r); return { k: own, why: 'set by you', auto }; }
@@ -3059,7 +3061,7 @@ function paceExplain(t) {
 // Weekly history of one prediction (k = distance index)
 const PHC = new Map();
 function predHistory(k) {
-  const key = k + ':' + S.cfg.pf + ':' + LISTK + ':' + S.cfg.hrMax;
+  const key = k + ':' + S.cfg.pf + ':' + LISTK + ':' + hrMax();
   if (PHC.has(key)) return PHC.get(key);
   if (PHC.size > 40) PHC.clear();
   const res = predHistoryCalc(k); PHC.set(key, res); return res;
@@ -3281,7 +3283,7 @@ function renderEffort() {
   const tot = S.zk === 'hr' ? [0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0];
   for (const r of recent) { const z = S.zk === 'hr' ? hrZones(r) : paceZones(r); if (z) z.forEach((v, i) => tot[i] += v); }
   $('zBars').innerHTML = zoneBars(tot, S.zk === 'hr' ? ZN : PZN, S.zk === 'hr' ? zoneRangesHR() : zoneRangesPace()) +
-    `<p class="muted" style="margin:8px 0 0;font-size:14px">Last 4 weeks.${S.zk === 'hr' ? ` Max heart rate ${hrMax()} bpm${S.cfg.hrMax ? '' : ' (from your runs)'}; change it in Settings.` : ''}</p>` + (S.zk === 'pace' ? `<p style="margin:6px 0 0">${infoBtn('paceNow', 'How these pace zones are set')}</p>` : '');
+    `<p class="muted" style="margin:8px 0 0;font-size:14px">Last 4 weeks.${S.zk === 'hr' ? ` Max heart rate ${hrMax()} bpm${S.cfg.hrMax ? '' : S.cfg.gHrMax ? ' (from Garmin)' : ' (from your runs)'}; change it in Settings.` : ''}</p>` + (S.zk === 'pace' ? `<p style="margin:6px 0 0">${infoBtn('paceNow', 'How these pace zones are set')}</p>` : '');
 }
 const zoneRangesHR = () => { const m = hrMax(); const b = [0, ...HRZ.map(u => Math.round(u * m))]; return b.map((x, i) => i === 4 ? `${b[4]}+ bpm` : i === 0 ? `< ${b[1]} bpm` : `${x}–${b[i + 1]} bpm`); };
 const zoneRangesPace = (T = threshold()) => { const b = PZ.map(u => fmtT(Math.round(u * T))); return [`> ${b[0]}`, `${b[1]}–${b[0]}`, `${b[2]}–${b[1]}`, `${b[3]}–${b[2]}`, `${b[4]}–${b[3]}`, `< ${b[4]}`].map(x => x + '/km'); };
@@ -3654,9 +3656,9 @@ $('smSave').addEventListener('click', async () => {
 });
 
 // ---------- Settings: heart rate ----------
-function renderHRSet() { $('hrMaxIn').placeholder = String(hrMax()); $('hrMaxIn').value = S.cfg.hrMax || ''; $('hrRestIn').value = S.cfg.hrRest || ''; }
+function renderHRSet() { $('hrMaxIn').placeholder = String(hrMax()); $('hrMaxIn').value = S.cfg.hrMax || ''; $('hrRestIn').value = hrRestOwn() ? S.cfg.hrRest || '' : ''; $('hrRestIn').placeholder = String(hrRest()); $('hrMaxSrc').textContent = S.cfg.gHrMax ? `Blank = from Garmin (${S.cfg.gHrMax} bpm)` : 'Blank = from your runs'; }
 $('hrMaxIn').addEventListener('change', e => { const v = Math.round(+e.target.value); S.cfg.hrMax = v >= 120 && v <= 230 ? v : null; saveCfg(); render(); });
-$('hrRestIn').addEventListener('change', e => { const v = Math.round(+e.target.value); S.cfg.hrRest = v >= 30 && v <= 100 ? v : 55; saveCfg(); render(); });
+$('hrRestIn').addEventListener('change', e => { S.cfg.hrRestSet = e.target.value !== ''; const v = Math.round(+e.target.value); S.cfg.hrRest = v >= 30 && v <= 100 ? v : 55; saveCfg(); render(); });
 renderHRSet();
 
 // ---------- ⓘ explanations in a pop-up ----------
@@ -4693,6 +4695,10 @@ function ago(ms) { const m = Math.round((Date.now() - ms) / 60000); return m < 1
 function nRefresh(err) {
   const s = nState();
   if (s.name && s.name !== S.runner) { S.runner = String(s.name).slice(0, 60); status(); }
+  // Max / resting heart rate from Garmin Connect: kept in settings (so the website gets them too), used unless typed in Telos
+  if (s.hrMax >= 120 && s.hrMax <= 240 && (s.hrMax !== S.cfg.gHrMax || (s.hrRest || null) !== (S.cfg.gHrRest || null))) {
+    S.cfg.gHrMax = s.hrMax; S.cfg.gHrRest = s.hrRest >= 30 && s.hrRest <= 100 ? s.hrRest : null; saveCfg(); render();
+  }
   $('garminRow').classList.toggle('hide', !s.signedIn);
   $('namesRow').classList.toggle('hide', !(s.signedIn && TA.refreshNames));
   $('namesDiag').textContent = [nameStats, s.diag].filter(Boolean).join(' ');
