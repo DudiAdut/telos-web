@@ -186,9 +186,9 @@ td.nil{color:var(--mute)}
 .map img.tile{position:absolute;width:256px;height:256px;user-select:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .map .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
-:root[data-theme=dark] .map img.tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+:root[data-theme=dark] .map img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .map img.tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+  :root:not([data-theme=light]) .map img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 }
 td.barc,th.barc{width:30%;min-width:70px}
 td.barc i{display:block;height:10px;border-radius:5px;background:var(--m-pace)}
@@ -272,9 +272,9 @@ input.sin{width:5.5em}
 .mapv .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
 .mz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mz button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:600}
-:root[data-theme=dark] .mapv img.tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+:root[data-theme=dark] .mapv img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .mapv img.tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+  :root:not([data-theme=light]) .mapv img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 }
 .map .hud{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 16px);background:rgba(18,16,16,.78);color:#fff;border-radius:12px;padding:6px 10px;font:600 14px/1.3 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
 .map .hud b{font-size:20px}
@@ -701,6 +701,11 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .mo-thumb>.mo-pic{position:absolute;inset:0;opacity:0}.mo-thumb>.mo-pic.on{opacity:1}
 .mo-add{margin:0 0 12px}.mo-add .ghost{display:inline-flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){.mo-hero>.mo-pic{transition:none}}
+
+/* 3.9: map attribution holds two links; quieter in dark mode */
+.attr a{color:inherit;text-decoration:none}
+:root[data-theme=dark] .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}}
 </style>
 </head>
 <body>
@@ -1602,6 +1607,22 @@ async function importFiles(files) {
   saveLocal(); render();
 }
 
+
+// Map tiles. CARTO basemaps (made from OpenStreetMap): Dark Matter in dark mode, Voyager in light mode, sharp on phone screens.
+// If CARTO fails, the tile falls back to plain OpenStreetMap (tinted dark by CSS in dark mode).
+function tileUrl(z, x, y) {
+  const dark = typeof isDark === 'function' && isDark(), r = (window.devicePixelRatio || 1) > 1 ? '@2x' : '';
+  return `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/${z}/${x}/${y}${r}.png`;
+}
+function tileFallback(root) {
+  root.querySelectorAll('img.tile').forEach(im => im.addEventListener('error', () => {
+    if (im.dataset.osm) { im.remove(); return; }
+    im.dataset.osm = '1'; im.classList.add('osm');
+    const m = im.src.match(/\/(\d+)\/(\d+)\/(\d+)(@2x)?\.png/); if (!m) { im.remove(); return; }
+    im.src = `https://tile.openstreetmap.org/${m[1]}/${m[2]}/${m[3]}.png`;
+  }));
+}
+const MAP_ATTR = '<span class="attr"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://carto.com/attributions">© CARTO</a></span>';
 // ---------- views ----------
 function renderBests(rs) {
   const B = bests(rs), P = DISTS.map((_, k) => podium(rs, k));
@@ -2547,13 +2568,19 @@ function drawMap() {
   let tiles = '';
   for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++)
     for (let ty = Math.max(0, Math.floor(oy / 256)); ty <= Math.min(n - 1, Math.floor((oy + H) / 256)); ty++)
-      tiles += `<img class="tile" alt="" draggable="false" src="https://tile.openstreetmap.org/${z}/${((tx % n) + n) % n}/${ty}.png" style="left:${(tx * 256 - ox).toFixed(1)}px;top:${(ty * 256 - oy).toFixed(1)}px">`;
+      tiles += `<img class="tile" alt="" draggable="false" src="${tileUrl(z, ((tx % n) + n) % n, ty)}" style="left:${(tx * 256 - ox).toFixed(1)}px;top:${(ty * 256 - oy).toFixed(1)}px">`;
   const d = P.map((p, i) => (i ? 'L' : 'M') + (p[0] - ox).toFixed(1) + ',' + (p[1] - oy).toFixed(1)).join('');
   const s0 = P[0], s1 = P[P.length - 1];
-  mapEl.innerHTML = tiles + `<svg viewBox="0 0 ${W} ${H}" aria-label="Route map"><path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/><path d="${d}" fill="none" stroke="#b23c28" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path id="trail" d="" fill="none" stroke="#d4f53c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+  const dk = isDark(), RC = dk ? '#FF8A65' : '#b23c28';
+  mapEl.innerHTML = tiles + `<svg viewBox="0 0 ${W} ${H}" aria-label="Route map">` +
+    (dk ? `<path d="${d}" fill="none" stroke="${RC}" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity=".18"/><path d="${d}" fill="none" stroke="#0E1014" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>`
+        : `<path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`) +
+    `<path d="${d}" fill="none" stroke="${RC}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+    (dk ? `<path id="trailGlow" d="" fill="none" stroke="#d4f53c" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" opacity=".22"/>` : '') +
+    `<path id="trail" d="" fill="none" stroke="#d4f53c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<circle cx="${s1[0] - ox}" cy="${s1[1] - oy}" r="7" fill="#1a1716" stroke="#fff" stroke-width="2.5"/><circle cx="${s0[0] - ox}" cy="${s0[1] - oy}" r="7" fill="#d4f53c" stroke="#1a1716" stroke-width="2"/></svg>` +
-    `<a class="attr" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a><div class="hud hide" id="rHud"></div>`;
-  mapEl.querySelectorAll('img.tile').forEach(im => im.addEventListener('error', () => im.remove()));
+    MAP_ATTR + `<div class="hud hide" id="rHud"></div>`;
+  tileFallback(mapEl);
   S.mapGeo = { proj, z, ox, oy, PX: det.la.map((la, i) => la != null && det.lo[i] != null ? proj(la, det.lo[i], z).map((v, k) => v - (k ? oy : ox)) : null) };
   if (RP.rt > 0 || S.rPick != null) rpRender(false);
 }
@@ -2585,7 +2612,7 @@ function rpRender(chart) {
       let dd = '', pen = false;
       for (let k = 0; k <= i; k++) { const p = G.PX[k]; if (!p) continue; dd += (pen ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); pen = true; }
       if (pen) dd += 'L' + x.toFixed(1) + ',' + y.toFixed(1);
-      const tr = svgEl.querySelector('#trail'); if (tr) tr.setAttribute('d', dd);
+      const tr = svgEl.querySelector('#trail'); if (tr) tr.setAttribute('d', dd); const tg = svgEl.querySelector('#trailGlow'); if (tg) tg.setAttribute('d', dd);
     }
   }
   const pc = (S.paceCache || [])[i];
@@ -2649,7 +2676,7 @@ function setTheme(t) {
   try { localStorage.setItem('pbl.theme', t); } catch (e) {}
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   themeUI();
-  if (S.view === 'run') { drawRunChart(); }
+  if (S.view === 'run') { drawRunChart(); drawMap(); } else if (S.view === 'routes') { try { render(); } catch (e) {} }
 }
 function curTheme() { let t = 'auto'; try { t = localStorage.getItem('pbl.theme') || 'auto'; } catch (e) {} return t; }
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
@@ -3470,7 +3497,7 @@ function MapView(el) {
   const V = { el, lat: 0, lon: 0, z: 13, draw: null };
   const proj = (lat, lon, z) => { const s = 256 * 2 ** z, sn = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * s, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s]; };
   const unproj = (x, y, z) => { const s = 256 * 2 ** z; const lon = x / s * 360 - 180; const nn = Math.PI - 2 * Math.PI * y / s; return [180 / Math.PI * Math.atan(0.5 * (Math.exp(nn) - Math.exp(-nn))), lon]; };
-  el.innerHTML = '<div class="tiles"></div><canvas></canvas><div class="mz"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div><a class="attr" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+  el.innerHTML = '<div class="tiles"></div><canvas></canvas><div class="mz"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>' + MAP_ATTR;
   const tl = el.querySelector('.tiles'), cv = el.querySelector('canvas');
   V.fit = pts => {
     if (!pts.length) return;
@@ -3487,9 +3514,9 @@ function MapView(el) {
     let h = '';
     for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++)
       for (let ty = Math.max(0, Math.floor(oy / 256)); ty <= Math.min(n - 1, Math.floor((oy + H) / 256)); ty++)
-        h += `<img class="tile" alt="" draggable="false" src="https://tile.openstreetmap.org/${V.z}/${((tx % n) + n) % n}/${ty}.png" style="left:${(tx * 256 - ox).toFixed(0)}px;top:${(ty * 256 - oy).toFixed(0)}px">`;
+        h += `<img class="tile" alt="" draggable="false" src="${tileUrl(V.z, ((tx % n) + n) % n, ty)}" style="left:${(tx * 256 - ox).toFixed(0)}px;top:${(ty * 256 - oy).toFixed(0)}px">`;
     tl.innerHTML = h;
-    tl.querySelectorAll('img').forEach(im => im.addEventListener('error', () => im.remove()));
+    tileFallback(tl);
     const dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
@@ -3547,7 +3574,7 @@ async function renderRoutes() {
   heatMV.draw = (ctx, P, z) => {
     ctx.lineJoin = ctx.lineCap = 'round';
     ctx.lineWidth = z >= 15 ? 3 : 2;
-    ctx.strokeStyle = 'rgba(178,60,40,0.28)';
+    ctx.strokeStyle = isDark() ? 'rgba(255,138,101,0.34)' : 'rgba(178,60,40,0.28)';
     for (const t of sel) { ctx.beginPath(); t.pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.stroke(); }
   };
   if (S.heatFit !== S.area) { S.heatFit = S.area; heatMV.fit(A[S.area].flatMap(r => r.sig || [])); } else heatMV.render();
