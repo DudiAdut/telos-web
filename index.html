@@ -1020,7 +1020,7 @@ const MAX_SPEED = 11; // m/s; faster jumps between samples are treated as GPS/se
 // ---------- FIT ----------
 function parseFit(buf) {
   const dv = new DataView(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength);
-  const out = { records: [], laps: [], sess: null, sport: null, subSport: null, start: null, name: null };
+  const out = { records: [], laps: [], hx: null, sess: null, sport: null, subSport: null, start: null, name: null };
   let pos = 0;
   while (pos + 12 <= dv.byteLength) {
     const hs = dv.getUint8(pos);
@@ -1111,6 +1111,12 @@ function handleMsg(g, m, out) {
     if (m[5] != null && out.sport == null) out.sport = m[5];
     if (m[6] != null && out.subSport == null) out.subSport = m[6];
     if (m[2] != null && out.start == null) out.start = m[2] + FIT_EPOCH;
+  } else if (g === 7) { // zones target: the heart-rate settings the watch used for this run
+    if (m[1] >= 100 && m[1] <= 240) (out.hx || (out.hx = {})).max = m[1];
+  } else if (g === 3) { // user profile at the time of the run
+    const hx = out.hx || (out.hx = {});
+    if (hx.max == null) { const mx = m[11] || m[13]; if (mx >= 100 && mx <= 240) hx.max = mx; }
+    if (m[8] >= 25 && m[8] <= 110) hx.rest = m[8];
   } else if (g === 12) { // sport
     if (m[0] != null && out.sport == null) out.sport = m[0];
     if (m[1] != null && out.subSport == null) out.subSport = m[1];
@@ -1293,6 +1299,8 @@ function summarize(p, name) {
     cut: s.cut > 5 ? Math.round(s.cut) : undefined,
     time: Math.round(T[T.length - 1] - T[0]),
     name: p.name || null,
+    hx: p.hx && p.hx.max ? p.hx.max : undefined, // max heart rate set on the watch when this run was recorded
+    hxr: p.hx && p.hx.rest ? p.hx.rest : undefined,
     file: name ? name.split('/').pop() : null,
     src: p.src || null,
     tread: p.tread != null ? (p.tread ? 1 : 0) : (p.subSport === 1 || p.subSport === 45 || (!p.records.some(r => r.lat != null)) ? 1 : 0),
@@ -1974,6 +1982,7 @@ function addRun(r) {
   const ex = runs.get(r.id);
   if (ex) {
     if (!ex.dt && det) { IDB.put(ex.id, det); ex.dt = 1; for (const k of ['mt', 'hr', 'asc']) if (ex[k] == null && r[k] != null) ex[k] = r[k]; derive(ex, det); segOnNewRun(ex, det); TRACKS = null; }
+    if (ex.hx == null && r.hx) { ex.hx = r.hx; if (r.hxr) ex.hxr = r.hxr; RT_CACHE.clear(); } // heart-rate settings from the run's own file
     if (r.name && (!ex.name || r.src === 'garmin')) ex.name = r.name; // Garmin's current name wins
     return false;
   }
@@ -2798,12 +2807,15 @@ function hrMax() {
   const m = [...runs.values()].filter(r => r.mhr && r.start > cut).map(r => r.mhr).sort((a, b) => b - a);
   return m.length >= 2 ? m[1] : m[0] || 190;
 }
+// For one run: a value typed in Telos wins; else the max/resting heart rate the watch had set when the run was recorded; else today's.
+const hrMaxR = r => S.cfg.hrMax || (r && r.hx) || hrMax();
+const hrRestR = r => (hrRestOwn() ? S.cfg.hrRest : (r && r.hxr) || hrRest()) || 55;
 const hrRestOwn = () => S.cfg.hrRestSet ?? (!!S.cfg.hrRest && S.cfg.hrRest !== 55); // typed in Telos (older settings: anything but the default)
 const hrRest = () => (hrRestOwn() ? S.cfg.hrRest : S.cfg.gHrRest || S.cfg.hrRest) || 55;
 const HRZ = [0.6, 0.7, 0.8, 0.9]; // upper bounds of zones 1-4 as share of max HR
 const ZN = ['Z1 Recovery', 'Z2 Endurance', 'Z3 Tempo', 'Z4 Threshold', 'Z5 Max'];
 function effort(r) {
-  const mx = hrMax(), rs = hrRest();
+  const mx = hrMaxR(r), rs = hrRestR(r);
   if (r.hh) {
     let e = 0;
     r.hh.forEach((sec, b) => {
@@ -2818,7 +2830,7 @@ function effort(r) {
   return { v: Math.round((r.mt || r.time) / 60 * 1.4 * (IF / 0.8) ** 2), est: true };
 }
 function hrZones(r) {
-  const z = [0, 0, 0, 0, 0], mx = hrMax();
+  const z = [0, 0, 0, 0, 0], mx = hrMaxR(r);
   if (!r.hh) return null;
   r.hh.forEach((sec, b) => { const f = (HB0 + 5 * b + 2.5) / mx; let k = HRZ.findIndex(u => f < u); if (k < 0) k = 4; z[k] += sec; });
   return z;
@@ -2865,14 +2877,14 @@ function runType(r) {
   return classifyCached(r);
 }
 function classifyCached(r) {
-  const ck = r.id + ':' + (r.name || '') + ':' + (r.v || 0) + ':' + (r.ivr ?? '') + ':' + (r.ws ?? '') + ':' + (r.altr ?? '');
+  const ck = r.id + ':' + (r.name || '') + ':' + (r.v || 0) + ':' + (r.hx || '') + ':' + (r.ivr ?? '') + ':' + (r.ws ?? '') + ':' + (r.altr ?? '');
   if (RT_CACHE.has(ck)) return RT_CACHE.get(ck);
   const res = classify(r);
   RT_CACHE.set(ck, res);
   return res;
 }
 function classify(r) {
-  const nm = r.name || '', mx = hrMax(), mt = r.mt || r.time;
+  const nm = r.name || '', mx = hrMaxR(r), mt = r.mt || r.time;
   const pz = r.ph ? paceZones(r) : null, hz = hrZones(r);
   const tot = pz ? pz.reduce((a, b) => a + b, 0) : 0;
   const share = (z, ks) => z && tot ? ks.reduce((a, k) => a + z[k], 0) / tot : 0;
@@ -2917,7 +2929,7 @@ const RACE_RE = /race|parkrun|marathon|half|10k|5k|tempo|interval|threshold|fart
 function isHard(r) {
   if (QUALITY.has(runType(r).k)) return true;
   if (RACE_RE.test(r.name || '')) return true;
-  const mx = hrMax();
+  const mx = hrMaxR(r);
   if (r.hr && r.hr >= 0.85 * mx) return true;
   if (r.hh) { let hard = 0, tot = 0; r.hh.forEach((s, b) => { tot += s; if (HB0 + 5 * b + 2.5 >= 0.8 * mx) hard += s; }); if (tot && hard / tot >= 0.4) return true; }
   return false;
