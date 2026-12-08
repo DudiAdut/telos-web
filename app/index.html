@@ -186,9 +186,9 @@ td.nil{color:var(--mute)}
 .map img.tile{position:absolute;width:256px;height:256px;user-select:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .map .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
-:root[data-theme=dark] .map img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+:root[data-theme=dark] .map img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .map img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+  :root:not([data-theme=light]) .map img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
 }
 td.barc,th.barc{width:30%;min-width:70px}
 td.barc i{display:block;height:10px;border-radius:5px;background:var(--m-pace)}
@@ -272,9 +272,9 @@ input.sin{width:5.5em}
 .mapv .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
 .mz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mz button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:600}
-:root[data-theme=dark] .mapv img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+:root[data-theme=dark] .mapv img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .mapv img.tile.osm{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+  :root:not([data-theme=light]) .mapv img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
 }
 .map .hud{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 16px);background:rgba(18,16,16,.78);color:#fff;border-radius:12px;padding:6px 10px;font:600 14px/1.3 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
 .map .hud b{font-size:20px}
@@ -1608,21 +1608,11 @@ async function importFiles(files) {
 }
 
 
-// Map tiles. CARTO basemaps (made from OpenStreetMap): Dark Matter in dark mode, Voyager in light mode, sharp on phone screens.
-// If CARTO fails, the tile falls back to plain OpenStreetMap (tinted dark by CSS in dark mode).
-function tileUrl(z, x, y) {
-  const dark = typeof isDark === 'function' && isDark(), r = (window.devicePixelRatio || 1) > 1 ? '@2x' : '';
-  return `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/${z}/${x}/${y}${r}.png`;
-}
-function tileFallback(root) {
-  root.querySelectorAll('img.tile').forEach(im => im.addEventListener('error', () => {
-    if (im.dataset.osm) { im.remove(); return; }
-    im.dataset.osm = '1'; im.classList.add('osm');
-    const m = im.src.match(/\/(\d+)\/(\d+)\/(\d+)(@2x)?\.png/); if (!m) { im.remove(); return; }
-    im.src = `https://tile.openstreetmap.org/${m[1]}/${m[2]}/${m[3]}.png`;
-  }));
-}
-const MAP_ATTR = '<span class="attr"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://carto.com/attributions">© CARTO</a></span>';
+// Map tiles: OpenStreetMap (free, no key). Dark mode tints them with CSS (see styles: img.tile).
+// 3.9.0 tried CARTO basemaps, but they now need an API key and answer with an "API key required" picture instead of failing.
+function tileUrl(z, x, y) { return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`; }
+function tileFallback(root) { root.querySelectorAll('img.tile').forEach(im => im.addEventListener('error', () => im.remove())); }
+const MAP_ATTR = '<span class="attr"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></span>';
 // ---------- views ----------
 function renderBests(rs) {
   const B = bests(rs), P = DISTS.map((_, k) => podium(rs, k));
