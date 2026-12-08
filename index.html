@@ -186,9 +186,9 @@ td.nil{color:var(--mute)}
 .map img.tile{position:absolute;width:256px;height:256px;user-select:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
 .map .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
-:root[data-theme=dark] .map img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
+:root[data-theme=dark] .map img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .map img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
+  :root:not([data-theme=light]) .map img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 }
 td.barc,th.barc{width:30%;min-width:70px}
 td.barc i{display:block;height:10px;border-radius:5px;background:var(--m-pace)}
@@ -272,9 +272,9 @@ input.sin{width:5.5em}
 .mapv .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
 .mz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mz button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:600}
-:root[data-theme=dark] .mapv img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
+:root[data-theme=dark] .mapv img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .mapv img.tile{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
+  :root:not([data-theme=light]) .mapv img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 }
 .map .hud{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 16px);background:rgba(18,16,16,.78);color:#fff;border-radius:12px;padding:6px 10px;font:600 14px/1.3 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
 .map .hud b{font-size:20px}
@@ -706,6 +706,11 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .attr a{color:inherit;text-decoration:none}
 :root[data-theme=dark] .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}}
+
+/* 3.10: run map zoom buttons, bottom left (the stats bar sits on top) */
+.map .mzr{top:auto;right:auto;left:8px;bottom:8px;z-index:3}
+.map .mzr button{background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--ink);backdrop-filter:blur(6px)}
+.map.zoomed{touch-action:none} /* zoomed in: one finger moves the map instead of the page */
 </style>
 </head>
 <body>
@@ -1608,7 +1613,7 @@ async function importFiles(files) {
 }
 
 
-// Map tiles: OpenStreetMap (free, no key). Dark mode tints them with CSS (see styles: img.tile).
+// Map tiles: OpenStreetMap (free, no key). Dark mode shows the same map dimmed (CSS, img.tile): chosen over inverted looks in 3.10.
 // 3.9.0 tried CARTO basemaps, but they now need an API key and answer with an "API key required" picture instead of failing.
 function tileUrl(z, x, y) { return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`; }
 function tileFallback(root) { root.querySelectorAll('img.tile').forEach(im => im.addEventListener('error', () => im.remove())); }
@@ -2537,6 +2542,8 @@ for (const t of ['pointerup', 'pointercancel', 'pointerleave']) rSvg.addEventLis
 $('rChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { S.rc = b.dataset.c; S.rPick = null; $('rChips').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); drawRunChart(); } });
 
 // Map: OpenStreetMap tiles under the route (the route alone shows where tiles can't load)
+const MV = { id: null, dz: 0, px: 0, py: 0 }; // run map zoom/pan
+
 const mapEl = $('rMap');
 function drawMap() {
   const det = curDet;
@@ -2554,7 +2561,11 @@ function drawMap() {
     bx = [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))];
     if (bx[1] - bx[0] <= W - 48 && bx[3] - bx[2] <= H - 48) break;
   }
-  const ox = (bx[0] + bx[1]) / 2 - W / 2, oy = (bx[2] + bx[3]) / 2 - H / 2, n = 2 ** z;
+  // zoom and pan chosen by the user (reset for each run): dz levels from the fitted zoom, px/py pixels of pan
+  if (MV.id !== S.runId) { MV.id = S.runId; MV.dz = 0; MV.px = 0; MV.py = 0; }
+  const fz = z; z = Math.max(3, Math.min(18, fz + MV.dz)); MV.dz = z - fz;
+  if (z !== fz) { const k = 2 ** (z - fz); P = P.map(p => [p[0] * k, p[1] * k]); bx = bx.map(v => v * k); }
+  const ox = (bx[0] + bx[1]) / 2 - W / 2 - MV.px, oy = (bx[2] + bx[3]) / 2 - H / 2 - MV.py, n = 2 ** z;
   let tiles = '';
   for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++)
     for (let ty = Math.max(0, Math.floor(oy / 256)); ty <= Math.min(n - 1, Math.floor((oy + H) / 256)); ty++)
@@ -2569,8 +2580,9 @@ function drawMap() {
     (dk ? `<path id="trailGlow" d="" fill="none" stroke="#d4f53c" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" opacity=".22"/>` : '') +
     `<path id="trail" d="" fill="none" stroke="#d4f53c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
     `<circle cx="${s1[0] - ox}" cy="${s1[1] - oy}" r="7" fill="#1a1716" stroke="#fff" stroke-width="2.5"/><circle cx="${s0[0] - ox}" cy="${s0[1] - oy}" r="7" fill="#d4f53c" stroke="#1a1716" stroke-width="2"/></svg>` +
-    MAP_ATTR + `<div class="hud hide" id="rHud"></div>`;
+    MAP_ATTR + `<div class="hud hide" id="rHud"></div><div class="mz mzr"><button type="button" data-mz="1" aria-label="Zoom in">+</button><button type="button" data-mz="-1" aria-label="Zoom out">−</button>${MV.dz || MV.px || MV.py ? '<button type="button" data-mz="0" aria-label="Show the whole route">⤢</button>' : ''}</div>`;
   tileFallback(mapEl);
+  mapEl.classList.toggle('zoomed', MV.dz > 0);
   S.mapGeo = { proj, z, ox, oy, PX: det.la.map((la, i) => la != null && det.lo[i] != null ? proj(la, det.lo[i], z).map((v, k) => v - (k ? oy : ox)) : null) };
   if (RP.rt > 0 || S.rPick != null) rpRender(false);
 }
@@ -2656,6 +2668,24 @@ $('rpBack').addEventListener('click', () => { RP.rt -= 30; rpRender(true); });
 $('rpFwd').addEventListener('click', () => { RP.rt += 30; rpRender(true); });
 $('rpSlider').addEventListener('input', e => { if (!curDet) return; RP.rt = +e.target.value / 1000 * curDet.t[curDet.t.length - 1]; RP.chartT = 0; rpRender(true); });
 rpUI();
+// Run map: + / − zoom around the centre, ⤢ back to the whole route, drag to move
+mapEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-mz]'); if (!b) return; e.stopPropagation();
+  const d = +b.dataset.mz;
+  if (!d) { MV.dz = 0; MV.px = 0; MV.py = 0; } else { MV.dz += d; MV.px *= d > 0 ? 2 : 0.5; MV.py *= d > 0 ? 2 : 0.5; }
+  drawMap();
+});
+{ let drag = null;
+  mapEl.addEventListener('pointerdown', e => { if (e.target.closest('.mz,.attr,a,button')) return; drag = { x: e.clientX, y: e.clientY, px: MV.px, py: MV.py, moved: false }; });
+  mapEl.addEventListener('pointermove', e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    if (!drag.moved) { drag.moved = true; try { mapEl.setPointerCapture(e.pointerId); } catch (er) {} }
+    for (const c of mapEl.querySelectorAll('img.tile,svg')) c.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  const end = e => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return; MV.px = d.px + (e.clientX - d.x); MV.py = d.py + (e.clientY - d.y); drawMap(); };
+  mapEl.addEventListener('pointerup', end); mapEl.addEventListener('pointercancel', end);
+}
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
 $('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
