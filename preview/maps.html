@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telos dark map options</title>
+<style>
+body{margin:0;background:#0E1014;color:#F3F4F6;font:16px/1.4 system-ui,sans-serif;padding:16px}
+h1{font-size:22px;margin:4px 0 4px}p{margin:0 0 14px;color:#A1A7B3}
+.opt{margin:0 0 22px}.opt h2{font-size:17px;margin:0 0 6px}.opt h2 b{color:#B5F23D;margin-right:6px}
+.map{position:relative;height:260px;border-radius:18px;overflow:hidden;background:#1a1d24}
+.map img{position:absolute;width:256px;height:256px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:sticky;top:8px;z-index:5;display:flex;gap:8px;margin:0 0 14px}
+.zoom button{min-width:48px;height:44px;border:0;border-radius:14px;background:#262A33;color:#F3F4F6;font-size:22px}
+.attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(14,16,20,.7);color:#A1A7B3;padding:1px 6px;border-radius:6px}
+/* the options */
+.A img{filter:brightness(.6) invert(1) contrast(3) hue-rotate(200deg) saturate(.3) brightness(.7)}
+.B img{filter:invert(.93) hue-rotate(180deg) saturate(.75) brightness(.78) contrast(1.08)}
+.C img{filter:grayscale(1) invert(1) brightness(.78) contrast(1.15)}
+.C::after{content:"";position:absolute;inset:0;background:#1d2b4a;mix-blend-mode:color;opacity:.55;pointer-events:none}
+.D img{filter:brightness(.58) saturate(.85) contrast(1.05)}
+</style></head><body>
+<h1>Dark map options</h1>
+<p>Same run, four looks. Use + and − to zoom all maps together. Tell Claude the letter you like.</p>
+<div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div>
+<div class="opt"><h2><b>A</b>Midnight (what 3.9.1 has now)</h2><div class="map A"></div></div>
+<div class="opt"><h2><b>B</b>Night colour: water stays blue, parks stay green</h2><div class="map B"></div></div>
+<div class="opt"><h2><b>C</b>Ink blue: calm, one colour</h2><div class="map C"></div></div>
+<div class="opt"><h2><b>D</b>Dimmed: the light map, just darker</h2><div class="map D"></div></div>
+<script>
+const route=[[32.1055,34.7895],[32.1012,34.7868],[32.0968,34.7846],[32.0921,34.7828],[32.0876,34.7812],[32.0834,34.7796],[32.0792,34.7781],[32.0751,34.7768],[32.0712,34.7757]];
+let z=14;const proj=(la,lo,z)=>{const s=256*2**z,sn=Math.sin(la*Math.PI/180);return[(lo+180)/360*s,(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s]};
+function draw(){document.querySelectorAll('.map').forEach(el=>{const W=el.clientWidth,H=el.clientHeight,P=route.map(p=>proj(p[0],p[1],z));
+const cx=(Math.min(...P.map(p=>p[0]))+Math.max(...P.map(p=>p[0])))/2,cy=(Math.min(...P.map(p=>p[1]))+Math.max(...P.map(p=>p[1])))/2,ox=cx-W/2,oy=cy-H/2,n=2**z;let h='';
+for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+W)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+H)/256);ty++)h+=`<img alt="" src="https://tile.openstreetmap.org/${z}/${(tx%n+n)%n}/${ty}.png" style="left:${tx*256-ox}px;top:${ty*256-oy}px">`;
+const d=P.map((p,i)=>(i?'L':'M')+(p[0]-ox).toFixed(1)+','+(p[1]-oy).toFixed(1)).join('');
+el.innerHTML=h+`<svg><path d="${d}" fill="none" stroke="#FF8A65" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".18"/><path d="${d}" fill="none" stroke="#0E1014" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="${d}" fill="none" stroke="#FF8A65" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${P[0][0]-ox}" cy="${P[0][1]-oy}" r="7" fill="#d4f53c" stroke="#1a1716" stroke-width="2"/><circle cx="${P[P.length-1][0]-ox}" cy="${P[P.length-1][1]-oy}" r="7" fill="#1a1716" stroke="#fff" stroke-width="2.5"/></svg><span class="attr">© OpenStreetMap</span>`;})}
+zi.onclick=()=>{if(z<18){z++;draw()}};zo.onclick=()=>{if(z>11){z--;draw()}};addEventListener('resize',draw);draw();
+</script></body></html>
