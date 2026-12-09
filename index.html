@@ -1332,6 +1332,21 @@ function bestEffort(T, D, L) {
   return best < Infinity ? { time: Math.round(best * 10) / 10, at: Math.round(bs) } : null;
 }
 
+// Garmin's own rule for best efforts (it matches the PRs Garmin Connect shows to the second): the shortest stretch between two
+// recorded points that covers at least L metres, in whole recorded seconds, no interpolation. Needs full-rate records; on the
+// 5-second stored detail use bestEffort, which interpolates.
+function bestEffortRec(T, D, L) {
+  const n = T.length;
+  if (D[n - 1] - D[0] < L) return null;
+  let i = 0, best = Infinity, bs = 0;
+  for (let j = 1; j < n; j++) {
+    if (D[j] - D[0] < L) continue;
+    while (i + 1 < j && D[j] - D[i + 1] >= L) i++;
+    const el = T[j] - T[i];
+    if (el < best) { best = el; bs = D[i]; }
+  }
+  return best < Infinity ? { time: Math.round(best * 10) / 10, at: Math.round(bs) } : null;
+}
 // Parse one file (name + bytes) into a compact run summary, or {skip: reason}.
 function analyze(name, bytes) {
   const lower = name.toLowerCase();
@@ -1366,7 +1381,7 @@ function summarize(p, name) {
   const start = Math.round(p.start || T[0]);
   const Tp = T; // elapsed time: stops and pauses count against the effort, like Strava's best efforts
   const eff = DISTS.map((x, k) => {
-    const e = bestEffort(Tp, D, x.m);
+    const e = bestEffortRec(Tp, D, x.m);
     return e && e.time >= FLOOR[k] ? e : null;
   });
   return {
@@ -1382,6 +1397,7 @@ function summarize(p, name) {
     src: p.src || null,
     tread: p.tread != null ? (p.tread ? 1 : 0) : (p.subSport === 1 || p.subSport === 45 || (!p.records.some(r => r.lat != null)) ? 1 : 0),
     ev: 2, // best efforts measured on elapsed time (v1 skipped paused time)
+    mv: 2, // measured by this engine from the full-rate file (Garmin's whole-second rule); older runs are re-downloaded on Android
     e: eff.map(x => x ? x.time : null),
     a: eff.map(x => x ? x.at : null),
     mt: Math.round(ss.tm || moving || (T[T.length - 1] - T[0])),
@@ -1488,7 +1504,7 @@ async function walk(name, blob, onFile, onSkip) {
   } else if (onSkip) onSkip(name);
 }
 
-const Core = { DISTS, FLOOR, makeDetail, parseFit, parseGpx, parseTcx, buildStream, bestEffort, analyze, summarize, zipEntries, walk };
+const Core = { DISTS, FLOOR, makeDetail, parseFit, parseGpx, parseTcx, buildStream, bestEffort, bestEffortRec, analyze, summarize, zipEntries, walk };
 if (typeof module !== 'undefined') module.exports = Core;
 
 // ===== Window stepping: move a chart's time window back or forward by its own length =====
@@ -2962,7 +2978,7 @@ mapEl.addEventListener('click', e => {
 }
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
-$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
+$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; if (S.remeasure) { $('rRemMsg').textContent = 'Telos is re-measuring older runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
 $('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
 
 // ---------- Appearance ----------
@@ -5035,6 +5051,7 @@ function nRefresh(err) {
   if (!s.signedIn) syncMsg(err ? `Garmin sign-in didn't finish: ${String(err).slice(0, 140)}` : 'Connect Garmin to sync your runs automatically.', 'Sign in');
   else if (s.syncing) syncMsg('Syncing with Garmin…', 'Syncing…');
   else syncMsg(s.lastSync ? `Garmin synced ${ago(s.lastSync)}` : 'Garmin connected', 'Sync now');
+  if (s.signedIn && !s.syncing) remScan();
 }
 async function nImport() {
   if (importing) return 0;
@@ -5124,11 +5141,36 @@ async function nNames() {
     return changed;
   } finally { naming = false; }
 }
+// Older runs measured by an earlier engine (before 3.14.1) can be a few seconds off Garmin's best efforts: the 2.1.3 glitch fix and
+// Garmin's whole-second rule only apply when the full-rate file is read again. On the phone each such run is downloaded from
+// Garmin once more, quietly and one at a time; a run that fails is not tried again.
+const REM = { q: [], auto: false, total: 0 };
+function remEligible(r) { return r.mv !== 2 && !r.mvFail && (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')); }
+function remScan() {
+  if (!TA || !TA.resyncOne || REM.q.length || S.remeasure) { remNext(); return; }
+  REM.q = [...runs.values()].filter(remEligible).sort((a, b) => b.start - a.start).map(r => r.id); // newest first
+  REM.total = REM.q.length; remNext();
+}
+function remNext() {
+  if (!TA || !TA.resyncOne || S.remeasure || nState().syncing) return;
+  let r; while (REM.q.length && !(r = runs.get(REM.q[0]))) REM.q.shift();
+  if (!r) { if (REM.total) { REM.total = 0; syncMsg('Older runs re-measured to match Garmin', 'Sync now'); } return; }
+  REM.q.shift(); REM.auto = true; S.remeasure = r.id;
+  syncMsg(`Re-measuring older runs to match Garmin: ${REM.total - REM.q.length} of ${REM.total}`, 'Syncing…');
+  TA.resyncOne(r.start, r.file || '');
+}
 window.telosNative = {
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
   async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
   async oneDone(ok, msg) {
+    if (REM.auto) { // the quiet background re-measure: no page change, next one after a pause
+      const id = S.remeasure; REM.auto = false;
+      if (ok) await nImport();
+      const r = runs.get(S.remeasure) || runs.get(id);
+      if (r && !(ok && r.mv === 2)) { r.mvFail = 1; saveLocal(); }
+      S.remeasure = null; setTimeout(remNext, 3000); return;
+    }
     if (!ok) { S.remeasure = null; $('rRemBtn').disabled = false; $('rRemMsg').textContent = msg || 'Could not re-measure this run.'; return; }
     const old = S.remeasure;
     await nImport();
