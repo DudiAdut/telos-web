@@ -243,10 +243,10 @@ input.sin{width:5.5em}
 .ring{align-items:center;gap:14px;padding:6px 0}
 .ring svg{flex:none}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.calhead b{font-size:18px}
+.calhead b{font-size:16px;white-space:nowrap}.calhead .ghost{padding:0 8px!important;font-size:14px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 2.6em;gap:2px;text-align:center}
 .cdn{font-size:12px;color:var(--mute);padding:4px 0}
-.cday{position:relative;min-height:56px;border:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0}
+.cday{position:relative;min-height:68px;border:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:17px 0 2px}
 .cday .cn{position:absolute;top:2px;left:4px;font-size:11px;color:var(--mute)}
 .cday i{display:block;border-radius:50%;background:var(--c,var(--vol));opacity:.9}
 .cday small{font-size:11px;font-weight:600;margin-top:1px}
@@ -3733,9 +3733,9 @@ function renderCal() {
   for (let d = 1; d <= days; d++) {
     const a = byDay[d] || [], km = a.reduce((s, r) => s + r.dist, 0) / 1000;
     wkKm += km;
-    const sz = km ? Math.round(14 + 26 * Math.sqrt(km / maxKm)) : 0;
+    const sz = km ? Math.round(12 + 20 * Math.sqrt(km / maxKm)) : 0;
     const today = d === now.getDate() && m === now.getMonth() && y === now.getFullYear();
-    h += `<button type="button" class="cday${today ? ' today' : ''}${S.calSel === d ? ' sel' : ''}${raceBy[d] ? ' race' : ''}" data-d="${d}" ${a.length || raceBy[d] ? '' : 'disabled'} aria-label="${d}${km ? `, ${km.toFixed(1)} km` : ''}${raceBy[d] ? ', race: ' + esc(raceBy[d][0].name || 'Race') : ''}"><span class="cn">${d}</span>${raceBy[d] ? '<svg class="cflag" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1v14M3 2h9l-2 3 2 3H3" fill="var(--track)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/></svg>' : ''}${km ? `<i class="t-${runType(a.reduce((m, r) => r.dist > m.dist ? r : m)).k}" style="width:${sz}px;height:${sz}px"></i><small>${km >= 10 ? Math.round(km) : km.toFixed(1)}</small>` : ''}</button>`;
+    h += `<button type="button" class="cday${today ? ' today' : ''}${S.calSel === d ? ' sel' : ''}${raceBy[d] ? ' race' : ''}" data-d="${d}" ${a.length || raceBy[d] ? '' : 'disabled'} aria-label="${d}${km ? `, ${km.toFixed(1)} km` : ''}${raceBy[d] ? ', race: ' + esc(raceBy[d][0].name || 'Race') : ''}"><span class="cn">${d}</span>${raceBy[d] ? '<svg class="cflag" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1v14M3 2h9l-2 3 2 3H3" fill="var(--track)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/></svg>' : ''}${km ? `<i class="t-${runType(a.reduce((m, r) => r.dist > m.dist ? r : m)).k}" style="width:${sz}px;height:${sz}px;margin:${(32 - sz) / 2}px 0"></i><small>${km >= 10 ? Math.round(km) : km.toFixed(1)}</small>` : ''}</button>`;
     cell();
     if (col % 7 === 0) { h += `<span class="cwk num">${wkKm ? wkKm.toFixed(0) : ''}</span>`; wkKm = 0; }
   }
