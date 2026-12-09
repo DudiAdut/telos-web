@@ -1036,7 +1036,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <h3 class="sh">Garmin</h3>
   <div class="row hide" id="garminRow"><span>Garmin account<br><small class="muted">Syncs new runs about every hour</small></span><button class="ghost" id="garminOut" type="button">Sign out</button></div>
   <div class="row hide" id="namesRow"><span>Run names<br><small class="muted">Reads every run's name from Garmin again</small><br><small class="muted" id="namesDiag" style="overflow-wrap:anywhere"></small></span><button class="ghost" id="namesBtn" type="button">Refresh</button></div>
-  <div class="row hide" id="resyncRow"><span>Re-measure all runs<br><small class="muted">Downloads every run from Garmin again and recalculates best efforts. Takes a while; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Re-download</button></div>
+  <div class="row hide" id="resyncRow"><span>Re-measure all runs<br><small class="muted">Downloads every run from Garmin again, 4 at a time, and recalculates best efforts. A few minutes; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Re-download</button></div>
   <h3 class="sh">Heart rate</h3>
   <div class="row"><span>Max heart rate<br><small class="muted" id="hrMaxSrc">Blank = from your runs</small></span><span><input class="sin" id="hrMaxIn" type="number" inputmode="numeric" min="120" max="230"> bpm</span></div>
   <div class="row"><span>Resting heart rate</span><span><input class="sin" id="hrRestIn" type="number" inputmode="numeric" min="30" max="100" placeholder="55"> bpm</span></div>
@@ -2978,7 +2978,7 @@ mapEl.addEventListener('click', e => {
 }
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
-$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; if (S.remeasure) { $('rRemMsg').textContent = 'Telos is re-measuring older runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
+$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; if (REM.busy) { $('rRemMsg').textContent = 'Telos is re-measuring runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
 $('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
 
 // ---------- Appearance ----------
@@ -4054,7 +4054,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('infoSheet
 const BK_KEY = 'pbl.lastBackup';
 function bkLast() { try { return +localStorage.getItem(BK_KEY) || 0; } catch (e) { return 0; } }
 function renderBackup() {
-  $('resyncRow').classList.toggle('hide', !(window.TelosAndroid && TelosAndroid.resync));
+  $('resyncRow').classList.toggle('hide', !(window.TelosAndroid && (TelosAndroid.remeasureMany || TelosAndroid.resync)));
   garminHdr();
   const t = bkLast();
   $('bkNote').textContent = t ? `Last backup ${new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` + (Date.now() - t > 30 * 864e5 ? ' (over 30 days ago)' : '') : 'Not backed up yet';
@@ -4145,7 +4145,7 @@ $('bkGo').addEventListener('click', () => { $('setSheet').classList.remove('hide
 new MutationObserver(() => {}); 
 function garminHdr() { const h = $('garminRow').previousElementSibling; if (h) h.classList.toggle('hide', $('garminRow').classList.contains('hide') && $('namesRow').classList.contains('hide') && $('resyncRow').classList.contains('hide')); }
 
-$('resyncAll').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
+$('resyncAll').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.remeasureMany) { resyncAll(); bkMsg('Re-measuring your runs from Garmin, 4 at a time. The sync line shows progress.'); } else if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
 // ---------- Target race: date + distance, predicted with every model ----------
 const RACE_OPTS = [[5000, '5 km'], [10000, '10 km'], [15000, '15 km'], [21097.5, 'Half marathon'], [30000, '30 km'], [42195, 'Marathon'], [0, 'Other distance']];
 function parseGoal(v) {
@@ -5141,36 +5141,57 @@ async function nNames() {
     return changed;
   } finally { naming = false; }
 }
-// Older runs measured by an earlier engine (before 3.14.1) can be a few seconds off Garmin's best efforts: the 2.1.3 glitch fix and
-// Garmin's whole-second rule only apply when the full-rate file is read again. On the phone each such run is downloaded from
-// Garmin once more, quietly and one at a time; a run that fails is not tried again.
-const REM = { q: [], auto: false, total: 0 };
+// Older runs measured by an earlier engine (before 3.14.1) can be a few seconds off Garmin's best efforts: the fixes only apply when
+// the full-rate file is read again. The phone downloads them again in batches of 50 (Garmin ids are known, so no searching;
+// 4 downloads at a time), runs that show in any top 10 first, and the screens save and redraw once per batch, not per run.
+const REM = { q: [], busy: false, total: 0, done: 0 };
 function remEligible(r) { return r.mv !== 2 && !r.mvFail && (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')); }
-function remScan() {
-  if (!TA || !TA.resyncOne || REM.q.length || S.remeasure) { remNext(); return; }
-  REM.q = [...runs.values()].filter(remEligible).sort((a, b) => b.start - a.start).map(r => r.id); // newest first
-  REM.total = REM.q.length; remNext();
+function remScan(all) {
+  if (!TA || !TA.remeasureMany || REM.busy || (!all && REM.q.length)) return;
+  if (all) for (const r of runs.values()) if (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')) { delete r.mv; delete r.mvFail; }
+  const todo = [...runs.values()].filter(remEligible); if (!todo.length) return;
+  const top = new Set(); // runs holding a top-10 time at any distance: they decide what the screens show
+  DISTS.forEach((_, k) => [...runs.values()].filter(r => r.e && r.e[k] != null).sort((x, y) => x.e[k] - y.e[k]).slice(0, 10).forEach(r => top.add(r.id)));
+  REM.q = todo.sort((x, y) => (top.has(y.id) - top.has(x.id)) || y.start - x.start).map(r => r.id);
+  REM.total = REM.q.length; REM.done = 0; remNext();
 }
 function remNext() {
-  if (!TA || !TA.resyncOne || S.remeasure || nState().syncing) return;
-  let r; while (REM.q.length && !(r = runs.get(REM.q[0]))) REM.q.shift();
-  if (!r) { if (REM.total) { REM.total = 0; syncMsg('Older runs re-measured to match Garmin', 'Sync now'); } return; }
-  REM.q.shift(); REM.auto = true; S.remeasure = r.id;
-  syncMsg(`Re-measuring older runs to match Garmin: ${REM.total - REM.q.length} of ${REM.total}`, 'Syncing…');
-  TA.resyncOne(r.start, r.file || '');
+  if (!REM.q.length) { if (REM.total) { syncMsg(`Re-measured ${REM.total} run${REM.total === 1 ? '' : 's'} to match Garmin`, 'Sync now'); REM.total = 0; } return; }
+  if (nState().syncing) { setTimeout(remNext, 5000); return; }
+  const ids = REM.q.splice(0, 50), batch = ids.map(id => runs.get(id)).filter(Boolean);
+  REM.busy = true; REM.batch = batch;
+  syncMsg(`Re-measuring runs to match Garmin: ${REM.done} of ${REM.total}`, 'Syncing…');
+  TA.remeasureMany(JSON.stringify(batch.map(r => ({ s: Math.round(r.start), f: r.file || '' }))));
+}
+async function remImport(missing) {
+  const names = JSON.parse(TA.remList() || '[]'), used = new Set();
+  for (let i = 0; i < names.length; i++) {
+    try {
+      const bin = atob(TA.remRead(names[i])), u = new Uint8Array(bin.length);
+      for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+      const r = Core.analyze(names[i], u);
+      const old = !r.skip && REM.batch.find(o => !used.has(o.id) && Math.abs(o.start - r.start) <= 120);
+      if (old) { used.add(old.id); r.src = 'garmin'; try { const mt = JSON.parse(TA.remMeta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} replaceRun(r, old.id); }
+    } catch (e) { report('re-measure ' + names[i], e); }
+    TA.remDel(names[i]);
+    if (i % 10 === 9) await new Promise(res => setTimeout(res, 0));
+  }
+  for (const o of REM.batch) if (!used.has(o.id) && runs.get(o.id) === o) o.mvFail = 1; // not found on Garmin: not tried again
+  S.remDiff = null; saveLocal(); render();
 }
 window.telosNative = {
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
   async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
+  remProgress(d, n) { syncMsg(`Re-measuring runs to match Garmin: ${REM.done + d} of ${REM.total}`, 'Syncing…'); },
+  async remDone(ok, missing, err) {
+    if (ok) { await remImport(JSON.parse(missing || '[]')); REM.done += REM.batch.length; }
+    else if (err !== 'busy') { report('re-measure', new Error(err)); REM.q = []; syncMsg('Re-measuring stopped: ' + String(err).slice(0, 120), 'Sync now'); }
+    else REM.q.unshift(...REM.batch.map(r => r.id)); // a sync was running: try this batch again shortly
+    REM.busy = false; REM.batch = null;
+    setTimeout(remNext, ok ? 200 : 8000);
+  },
   async oneDone(ok, msg) {
-    if (REM.auto) { // the quiet background re-measure: no page change, next one after a pause
-      const id = S.remeasure; REM.auto = false;
-      if (ok) await nImport();
-      const r = runs.get(S.remeasure) || runs.get(id);
-      if (r && !(ok && r.mv === 2)) { r.mvFail = 1; saveLocal(); }
-      S.remeasure = null; setTimeout(remNext, 3000); return;
-    }
     if (!ok) { S.remeasure = null; $('rRemBtn').disabled = false; $('rRemMsg').textContent = msg || 'Could not re-measure this run.'; return; }
     const old = S.remeasure;
     await nImport();
@@ -5213,7 +5234,7 @@ function initNative() {
   try { if (TA.updates) updBar(JSON.parse(TA.updates())); } catch (e) {}
   return true;
 }
-function resyncAll() { if (TA && TA.resync) TA.resync(); }
+function resyncAll() { if (TA && TA.remeasureMany) remScan(true); else if (TA && TA.resync) TA.resync(); }
 function refreshNames() { if (TA && TA.refreshNames) { TA.refreshNames(); syncMsg('Reading run names from Garmin…', 'Syncing…'); } }
 function syncClick() {
   if (!TA) return typeof cloudSync === 'function' ? cloudSync() : undefined;
