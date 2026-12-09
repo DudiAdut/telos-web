@@ -309,6 +309,12 @@ details{margin:8px 0}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .sh{font:700 14px/1 "Inter Tight",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:20px 0 4px}
 #setSheet .row{padding:10px 0}
+#setSheet .row>span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+#setSheet .row>button,#setSheet .row>label.ghost{flex:none;white-space:nowrap}
+#setSheet #accRow{flex-wrap:wrap}
+#setSheet #accRow>span:first-child{flex:1 1 100%}
+#setSheet .accb{display:flex;gap:8px;flex-wrap:wrap;flex:none}
+#setSheet .accb button{white-space:nowrap}
 .tabs{position:fixed;z-index:6;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;font-weight:600}
 .tabs a svg{width:24px;height:24px;margin-bottom:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -972,7 +978,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <h2 id="rTitle"></h2>
   <p class="sub" id="rSub"></p>
   <p id="rType" style="margin:-6px 0 12px"></p>
-  <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-measure this run</button> <span class="muted" id="rRemMsg"></span></p>
+  <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
   <div id="moRun" class="hide"></div>
   <input id="picFile" type="file" accept="image/*" hidden>
   <div class="stats rstats" id="rStats"></div>
@@ -1036,7 +1042,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <h3 class="sh">Garmin</h3>
   <div class="row hide" id="garminRow"><span>Garmin account<br><small class="muted">Syncs new runs about every hour</small></span><button class="ghost" id="garminOut" type="button">Sign out</button></div>
   <div class="row hide" id="namesRow"><span>Run names<br><small class="muted">Reads every run's name from Garmin again</small><br><small class="muted" id="namesDiag" style="overflow-wrap:anywhere"></small></span><button class="ghost" id="namesBtn" type="button">Refresh</button></div>
-  <div class="row hide" id="resyncRow"><span>Re-measure all runs<br><small class="muted">Downloads every run from Garmin again, 4 at a time, and recalculates best efforts. A few minutes; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Re-download</button></div>
+  <div class="row hide" id="resyncRow"><span>Re-download all runs<br><small class="muted">Downloads every run from Garmin again, 4 at a time, and recalculates best efforts. A few minutes; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Start</button></div>
   <h3 class="sh">Heart rate</h3>
   <div class="row"><span>Max heart rate<br><small class="muted" id="hrMaxSrc">Blank = from your runs</small></span><span><input class="sin" id="hrMaxIn" type="number" inputmode="numeric" min="120" max="230"> bpm</span></div>
   <div class="row"><span>Resting heart rate</span><span><input class="sin" id="hrRestIn" type="number" inputmode="numeric" min="30" max="100" placeholder="55"> bpm</span></div>
@@ -3091,7 +3097,30 @@ function derive(r, det) {
     }
     if (nf >= 3 && turns >= 5) { r.alt = nf; r.altr = se ? Math.round(sd / se * 100) / 100 : null; }
   }
-  r.v = 6;
+  // 3.15.1: hill repeats from the elevation: up and down the same short climb again and again (the owner's rule).
+  const hr2 = hillRepeats(det); r.hrp = hr2.n; r.hrr = hr2.rise;
+  r.v = 7;
+}
+// Hill repeats: climbs of at least 3 m (barometric altimeter, median of 3 points against noise) over at most 500 m at 2.5% or
+// steeper, each starting within 1 km of the last one's top. Returns the longest such chain and its average rise.
+function hillRepeats(det) {
+  const al = det.al, d = det.d; if (!al || !d) return { n: 0, rise: 0 };
+  const A = [], D = []; for (let i = 0; i < al.length; i++) if (al[i] != null && d[i] != null) { A.push(al[i]); D.push(d[i]); }
+  if (A.length < 20) return { n: 0, rise: 0 };
+  const S = A.map((_, i) => { const w = A.slice(Math.max(0, i - 1), i + 2).sort((a, b) => a - b); return w[Math.floor(w.length / 2)]; });
+  const H = 3, tp = []; let dir = 0, ext = 0;
+  for (let i = 1; i < S.length; i++) {
+    if (dir >= 0) { if (S[i] > S[ext]) ext = i; else if (S[ext] - S[i] >= H) { tp.push([1, ext]); dir = -1; ext = i; } }
+    if (dir < 0) { if (S[i] < S[ext]) ext = i; else if (S[i] - S[ext] >= H) { tp.push([0, ext]); dir = 1; ext = i; } }
+  }
+  const cl = [];
+  for (let j = 1; j < tp.length; j++) if (tp[j - 1][0] === 0 && tp[j][0] === 1) {
+    const a = tp[j - 1][1], b = tp[j][1], rise = S[b] - S[a], run = D[b] - D[a];
+    if (run > 20 && run <= 500 && rise / run >= 0.025) cl.push({ at: D[a], end: D[b], rise });
+  }
+  let best = [], cur = [];
+  for (const c of cl) { if (cur.length && c.at - cur[cur.length - 1].end > 1000) cur = []; cur.push(c); if (cur.length > best.length) best = cur.slice(); }
+  return { n: best.length, rise: best.length ? Math.round(best.reduce((t, c) => t + c.rise, 0) / best.length) : 0 };
 }
 // Sufficient statistics [n, Σhr, Σv, Σhr², Σhr·v] of steady 60-s blocks (after 10 min, flat, no stops),
 // so runs can be pooled into one heart-rate → speed regression.
@@ -3121,13 +3150,13 @@ let backfilling = false;
 async function backfill() {
   if (backfilling) return;
   backfilling = true;
-  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 6 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
+  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 7 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
   let n = 0;
   for (const r of todo) {
     try {
       const det = await IDB.get(r.id);
-      if (det) { if (r.v !== 6) derive(r, det); else fixEfforts(r, det); n++; }
-      else { r.v = 6; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
+      if (det) { if (r.v !== 7) derive(r, det); else fixEfforts(r, det); n++; }
+      else { r.v = 7; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     } catch (e) { report('re-measure run ' + r.id, e); if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
   }
@@ -3237,6 +3266,7 @@ function classify(r) {
   if (r.dist >= 20900 && r.dist <= 21700 && r.hr && r.hr >= 0.84 * mx) return { k: 'race', why: `half-marathon distance at ${pct(r.hr / mx)} of max heart rate` };
   if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return { k: 'hills', why: 'named as a hill session' };
   if (/interval|אינטרוול/i.test(nm)) return { k: 'intervals', why: 'named as an interval session' }; // the owner's rule: a title saying intervals always wins
+  if (r.hrp >= 5 && r.hrr >= 4) return { k: 'hills', why: `${r.hrp} times up and down a short climb (about ${r.hrr} m each)` };
   // Fast parts with recoveries: standing or walking between them makes intervals, running on between them makes a fartlek.
   const JOG = 1.9; // m/s, about 8:45/km: faster than this between surges is still running
   if (r.iv) {
