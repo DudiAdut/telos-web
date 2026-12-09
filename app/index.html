@@ -762,6 +762,17 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .tsum .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px 14px}
 .tsum .tc{display:flex;flex-direction:column;gap:1px}.tsum .tl{font-size:12px;color:var(--mute)}.tsum .tc b{font-size:20px;line-height:1.15}
 .tsum .dl{font-size:12px;color:var(--mute)}.tsum .dl.gd{color:var(--good,#6fcf6f)}.tsum .dl.bd{color:var(--bad,#f0885a)}
+
+/* 3.14.0: achievements on a run, Strava style */
+.ach{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:14px 0 4px}
+.ach-m{flex:none;display:flex}.ach-m.r1,.ach-dot.r1,.ach-ms i.r1,.ach-cnt i.r1{color:#F5C24B}.ach-m.r2,.ach-dot.r2,.ach-ms i.r2,.ach-cnt i.r2{color:#B8C0CC}.ach-m.r3,.ach-dot.r3,.ach-ms i.r3,.ach-cnt i.r3{color:#D08A55}
+.ach-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.ach-t b{font-size:17px;line-height:1.25}
+.ach-d{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--line,#2A2F38);color:var(--ink)}
+.ach-d.up{background:#1F6B2E;color:#E9FBE9}
+.ach-n{flex:none;display:flex;align-items:center;gap:4px;font-size:20px;font-weight:700}
+.ach-ms{display:flex}.ach-ms i,.ach-cnt i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-left:-3px;box-shadow:0 0 0 2px var(--card,#181B21)}
+.ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:#0E1014!important}.ach-dot.r2{background:#B8C0CC}.ach-dot.r3{background:#D08A55}
+.ach-cnt{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -965,6 +976,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div id="moRun" class="hide"></div>
   <input id="picFile" type="file" accept="image/*" hidden>
   <div class="stats rstats" id="rStats"></div>
+  <div id="rAch" class="hide"></div>
   <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
   <div class="dc dA">
   <div id="rMapW" class="fsable">
@@ -1594,6 +1606,24 @@ const MG = ['G', 'S', 'B'], MINK = ['#4A3400', '#2E3540', '#3F1F06'], MRIB = [['
 const medalSvg = (i, sz = 18) => `<svg class="medal" viewBox="0 0 24 24" width="${sz}" height="${sz}" role="img" aria-label="${MEDAL_N[i]}"><path d="M6 1.5h4.3l2.4 8.2H8.4z" fill="${MRIB[i][0]}"/><path d="M18 1.5h-4.3l-2.4 8.2h4.3z" fill="${MRIB[i][1]}"/><circle cx="12" cy="15.6" r="7.7" fill="url(#mr${MG[i]})" stroke="rgba(0,0,0,.35)" stroke-width=".6"/><circle cx="12" cy="15.6" r="5.9" fill="url(#mf${MG[i]})" stroke="rgba(0,0,0,.22)" stroke-width=".5"/><path d="M7.9 13.6a4.7 4.7 0 0 1 5.4-2.9" stroke="#fff" stroke-opacity=".6" stroke-width="1" fill="none" stroke-linecap="round"/><text x="12" y="18.7" text-anchor="middle" font-size="8.6" font-weight="800" fill="${MINK[i]}" font-family="Inter Tight,sans-serif">${i + 1}</text></svg>`;
 const medalDisc = (cx, cy, i) => { const R = i === 0 ? 12.5 : 11; return `<g filter="url(#${i === 0 ? 'mGl' : 'mSh'})"><circle cx="${cx}" cy="${cy}" r="${R + 2}" fill="var(--card)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#mr${MG[i]})" stroke="rgba(0,0,0,.4)" stroke-width=".8"/><circle cx="${cx}" cy="${cy}" r="${R - 2.8}" fill="url(#mf${MG[i]})" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><path d="M${cx - R * .55} ${cy - R * .1}a${R * .62} ${R * .62} 0 0 1 ${R * .75} -${R * .55}" stroke="#fff" stroke-opacity=".65" stroke-width="1.3" fill="none" stroke-linecap="round"/><text x="${cx}" y="${cy + 4.4}" text-anchor="middle" font-size="${i === 0 ? 13 : 12}" font-weight="800" fill="${MINK[i]}" font-family="Inter Tight,sans-serif">${i + 1}</text></g>`; };
 function podium(rs, k) { return rs.filter(r => r.e[k] != null).sort((a, b) => a.e[k] - b.e[k]).slice(0, 3); }
+// Strava-style achievements: for each distance, where this run ranked among all runs up to and including it
+// (so a run keeps the medal it earned on the day). gold = fastest ever at the time, with how much it beat the old best;
+// silver/bronze = 2nd/3rd fastest at the time, with how far it was off the best.
+function achievements(r) {
+  if (!ok(r)) return [];
+  const prior = [...runs.values()].filter(o => o !== r && ok(o) && o.start < r.start), out = [];
+  for (const k of DORD) {
+    const t = r.e[k]; if (t == null) continue;
+    const ts = prior.map(o => o.e[k]).filter(v => v != null).sort((a, b) => a - b);
+    const rank = 1 + ts.filter(v => v < t).length; if (rank > 3) continue;
+    out.push({ k, rank, first: !ts.length, d: rank === 1 ? (ts.length ? ts[0] - t : null) : t - ts[0] });
+  }
+  return out;
+}
+const ORD = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+function achHead(a) { // the one to show big: the longest distance with the best rank
+  return a.slice().sort((x, y) => x.rank - y.rank || DISTS[y.k].m - DISTS[x.k].m)[0];
+}
 function bests(rs) { return DISTS.map((_, k) => rs.reduce((b, r) => r.e[k] != null && (!b || r.e[k] < b.e[k]) ? r : b, null)); }
 
 // Run summaries live in IndexedDB, one record per run, so a save only writes the runs that changed.
@@ -1902,7 +1932,7 @@ function renderRuns() {
     const off = !ok(r);
     const ty = runType(r).k;
     let th = '', med = '';
-    try { if (r.pic || ty === 'long' || ty === 'race') th = moThumb(r); if (pbs) med = `<span class="mo-pbi">${MO.medal(18)}</span>`; } catch (e) { report('moments', e); }
+    try { if (r.pic || ty === 'long' || ty === 'race') th = moThumb(r); if (pbs) med = `<span class="mo-pbi">${MO.medal(18)}</span>`; const ac = achievements(r); if (ac.length) med += `<span class="ach-cnt" title="Records set in this run"><i class="r${Math.min(...ac.map(a => a.rank))}"></i>${ac.length}</span>`; } catch (e) { report('moments', e); }
     return `<div class="run t-${ty}${off ? ' off' : ''}${th ? ' mo-has' : ''}${S.view === 'run' && S.runId === r.id ? ' cur' : ''}">${th}<a class="rl" href="#run-${esc(r.id)}"><b>${esc(dfmt(r.start))}</b>${med} <span class="tpill t-${ty}" data-edit="${esc(r.id)}" title="Change type">${RT[ty]}${r.rt ? ' ✎' : ''}</span>${pbs}<small>${r.name ? esc(r.name) + ' · ' : ''}${r.tread ? 'indoor · ' : ''}${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}</small></a>
       <a class="num rl" href="#run-${esc(r.id)}">${fmtT(r.time)}</a><button class="eye" type="button" data-id="${esc(r.id)}" aria-label="${r.x ? 'Count this run again' : 'Hide this run from PBs'}">${r.x ? 'Show' : 'Hide'}</button></div>`;
   }).join('') : '<p class="muted">No runs yet.</p>';
@@ -2433,6 +2463,9 @@ function smoothPace(det) {
   return out;
 }
 const fmtDist = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km';
+function achMedal(n) { // a small medal: gold, silver or bronze, with PB or the rank on it
+  return `<svg viewBox="0 0 40 44" width="40" height="44" aria-hidden="true"><path d="M8 2h9l4 12h-9zM32 2h-9l-4 12h9z" fill="currentColor" opacity=".55"/><circle cx="20" cy="28" r="14" fill="currentColor"/><circle cx="20" cy="28" r="10.5" fill="none" stroke="#0E1014" stroke-opacity=".25" stroke-width="1.5"/><text x="20" y="${n === 1 ? 32 : 33}" text-anchor="middle" font-size="${n === 1 ? 11 : 13}" font-weight="800" fill="#0E1014" fill-opacity=".75">${n === 1 ? 'PR' : n}</text></svg>`;
+}
 async function renderRun() {
   const r = runs.get(S.runId);
   if (!r) { location.hash = 'runs'; return; }
@@ -2462,6 +2495,15 @@ async function renderRun() {
   ].filter(x => x[1]);
   $('rStats').innerHTML = st.map(([l, v]) => `<div class="stat"><span class="num">${esc(v)}</span><span>${l}</span></div>`).join('');
 
+  // Achievements, Strava style: the headline record and how many medals this run earned on the day
+  const ach = achievements(r), hd = achHead(ach);
+  $('rAch').classList.toggle('hide', !hd);
+  if (hd) {
+    const d = DISTS[hd.k], dl = hd.d != null && hd.d >= 1 ? fmtT(Math.round(hd.d)) : null;
+    const line = hd.rank === 1 ? (hd.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(hd.rank)} fastest ${d.label}`;
+    const delta = dl ? (hd.rank === 1 ? `<span class="ach-d up">▼ ${dl} faster</span>` : `<span class="ach-d">${dl} off your best</span>`) : '';
+    $('rAch').innerHTML = `<div class="ach panel"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</div>`;
+  }
   // Best efforts inside this run, ranked against all runs
   const all = list();
   $('rEff').innerHTML = DORD.map(k => {
@@ -2469,7 +2511,8 @@ async function renderRun() {
     if (r.e[k] == null) return '';
     const rank = 1 + all.filter(o => o !== r && o.e[k] != null && o.e[k] < r.e[k]).length;
     const of = all.filter(o => o.e[k] != null).length;
-    return `<li><span class="rk">${rank === 1 && ok(r) ? '<span class="pill">PB</span>' : ''}</span><span>${d.label}<small>${paceS(r.e[k] / (d.m / 1000))} · from ${(r.a[k] / 1000).toFixed(1)} km${ok(r) ? ` · #${rank} of ${of}` : ''}</small></span><span class="num">${timeOf(r, k)}</span></li>`;
+    const a = ach.find(x => x.k === k);
+    return `<li><span class="rk">${rank === 1 && ok(r) ? '<span class="pill">PB</span>' : a ? `<span class="ach-dot r${a.rank}" title="${ORD(a.rank)} fastest at the time">${a.rank}</span>` : ''}</span><span>${d.label}<small>${paceS(r.e[k] / (d.m / 1000))} · from ${(r.a[k] / 1000).toFixed(1)} km${ok(r) ? ` · #${rank} of ${of}` : ''}</small></span><span class="num">${timeOf(r, k)}</span></li>`;
   }).join('') || '<li><span></span><span class="muted">Shorter than 400 m</span><span></span></li>';
 
   runExtras(r, det);
