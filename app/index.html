@@ -1624,7 +1624,7 @@ const medalDisc = (cx, cy, i) => { const R = i === 0 ? 12.5 : 11; return `<g fil
 function podium(rs, k) { return rs.filter(r => r.e[k] != null).sort((a, b) => a.e[k] - b.e[k]).slice(0, 3); }
 // Strava-style achievements: for each distance, where this run ranked among all runs up to and including it
 // (so a run keeps the medal it earned on the day). gold = fastest ever at the time, with how much it beat the old best;
-// silver/bronze = 2nd/3rd fastest at the time, with how far it was off the best.
+// silver/bronze = 2nd/3rd fastest at the time; d = how much it beat the previous 2nd/3rd fastest, as Strava shows it.
 function achievements(r) {
   if (!ok(r)) return [];
   const prior = [...runs.values()].filter(o => o !== r && ok(o) && o.start < r.start), out = [];
@@ -1632,7 +1632,7 @@ function achievements(r) {
     const t = r.e[k]; if (t == null) continue;
     const ts = prior.map(o => o.e[k]).filter(v => v != null).sort((a, b) => a - b);
     const rank = 1 + ts.filter(v => v < t).length; if (rank > 3) continue;
-    out.push({ k, rank, first: !ts.length, d: rank === 1 ? (ts.length ? ts[0] - t : null) : t - ts[0] });
+    out.push({ k, rank, first: !ts.length, d: ts.length >= rank ? ts[rank - 1] - t : null }); // Strava: beat the old holder of that place by d
   }
   return out;
 }
@@ -2517,7 +2517,7 @@ async function renderRun() {
   if (hd) {
     const d = DISTS[hd.k], dl = hd.d != null && hd.d >= 1 ? fmtT(Math.round(hd.d)) : null;
     const line = hd.rank === 1 ? (hd.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(hd.rank)} fastest ${d.label}`;
-    const delta = dl ? (hd.rank === 1 ? `<span class="ach-d up">▼ ${dl} faster</span>` : `<span class="ach-d">${dl} off your best</span>`) : '';
+    const delta = dl ? `<span class="ach-d up" title="Faster than your previous ${hd.rank === 1 ? 'best' : ORD(hd.rank) + ' fastest'}">▼ ${dl}</span>` : '';
     $('rAch').innerHTML = `<div class="ach panel"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</div>`;
   }
   // Best efforts inside this run, ranked against all runs
