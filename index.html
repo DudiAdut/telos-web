@@ -779,6 +779,13 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .ach-ms{display:flex}.ach-ms i,.ach-cnt i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-left:-3px;box-shadow:0 0 0 2px var(--card,#181B21)}
 .ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:#0E1014!important}.ach-dot.r2{background:#B8C0CC}.ach-dot.r3{background:#D08A55}
 .ach-cnt{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle}
+
+.tbrk{list-style:none;margin:10px 0 6px;padding:0}
+.tbrk li{display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.tbrk i{width:12px;height:12px;border-radius:50%;background:var(--c,currentColor);grid-row:1/3}
+.tbrk b{font-size:17px;text-align:right}
+.tbrk small{grid-column:2/4;color:var(--mute);font-size:12px;text-align:right}
+.tnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.tnav .ghost{min-height:40px;padding:0 12px;white-space:nowrap}.tnav .ghost:disabled{opacity:.4}.tnav span{flex:1;text-align:center;font-size:13px}
 </style>
 </head>
 <body>
@@ -887,6 +894,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
     <div class="tsum" id="tSum"></div>
     <div class="chips" id="tMetric" role="group" aria-label="Measure"></div>
     <div class="chips" id="tRange" role="group" aria-label="Period"></div>
+    <div class="tnav" id="tNav"><button class="ghost" id="tPrev" type="button">‹ Earlier</button><span class="muted" id="tNavT"></span><button class="ghost hide" id="tNow" type="button">Latest</button><button class="ghost" id="tNext" type="button">Later ›</button></div>
     <div class="fig" id="tFig"><svg id="tChart" role="img" aria-label="Training volume by period"></svg></div>
     <div class="tlegend" id="tLegend"></div>
     <div class="pick" id="tPick"></div>
@@ -923,7 +931,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div class="blk">
   <h3>Calendar</h3>
   <div class="panel">
-    <div class="calhead"><button class="pbtn" id="calPrev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><b id="calTitle"></b><button class="pbtn" id="calNext" type="button" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
+    <div class="calhead"><button class="pbtn" id="calPrev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><b id="calTitle"></b><button class="ghost hide" id="calToday" type="button" style="min-height:40px;padding:0 12px">Today</button><button class="pbtn" id="calNext" type="button" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
     <p class="muted" id="calSum" style="text-align:center;margin:0 0 8px"></p>
     <div class="cal" id="cal"></div>
     <div id="calDay"></div>
@@ -2152,12 +2160,12 @@ const TM = {
   pace: { label: 'Avg pace', val: g => g.d > 0 ? g.mt / (g.d / 1000) : null, fmt: v => paceS(v), tick: v => fmtT(Math.round(v)) },
   runs: { label: 'Runs', val: g => g.n, fmt: v => v + (v === 1 ? ' run' : ' runs'), tick: v => String(Math.round(v)) },
 };
-function buckets(range) {
+function buckets(range, off = 0) { // off: whole periods back from now (the arrows under the chart)
   const now = new Date(), out = [];
   const short = d => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   if (range === '12w' || range === '6m') {
     const n = range === '12w' ? 12 : 26;
-    const w = new Date(); w.setHours(0, 0, 0, 0); w.setDate(w.getDate() - w.getDay()); // weeks start on Sunday
+    const w = new Date(); w.setHours(0, 0, 0, 0); w.setDate(w.getDate() - w.getDay() - 7 * n * off); // weeks start on Sunday
     for (let i = n - 1; i >= 0; i--) {
       const a = new Date(w); a.setDate(a.getDate() - 7 * i);
       const b = new Date(a); b.setDate(b.getDate() + 7);
@@ -2165,7 +2173,7 @@ function buckets(range) {
     }
   } else if (range === '1y') {
     for (let i = 11; i >= 0; i--) {
-      const a = new Date(now.getFullYear(), now.getMonth() - i, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 1);
+      const a = new Date(now.getFullYear(), now.getMonth() - i - 12 * off, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 1);
       out.push({ a: +a / 1000, b: +b / 1000, lab: a.toLocaleDateString(undefined, { month: 'short' }), long: a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) });
     }
   } else {
@@ -2180,7 +2188,7 @@ function aggregate(bs) {
   for (const b of bs) { b.d = 0; b.mt = 0; b.n = 0; b.ty = {}; }
   for (const r of rs) {
     const b = bs.find(x => r.start >= x.a && r.start < x.b);
-    if (b) { b.d += r.dist; b.mt += r.mt || r.time; b.n++; const k = runType(r).k, t = b.ty[k] || (b.ty[k] = { d: 0, mt: 0 }); t.d += r.dist; t.mt += r.mt || r.time; }
+    if (b) { b.d += r.dist; b.mt += r.mt || r.time; b.n++; const k = runType(r).k, t = b.ty[k] || (b.ty[k] = { d: 0, mt: 0, n: 0 }); t.d += r.dist; t.mt += r.mt || r.time; t.n++; }
   }
   return bs;
 }
@@ -2208,7 +2216,10 @@ function renderTrain() {
   const lw = wk[wk.length - 2], tw = wk[wk.length - 1];
   const avg = wk.slice(0, -1).reduce((s, g) => s + g.d, 0) / 11 / 1000;
   $('tSub').textContent = `Last week: ${(lw.d / 1000).toFixed(1)} km in ${lw.n} runs. Your 11-week average is ${avg.toFixed(1)} km a week${tw.d / 1000 > avg ? ', and this week is already above it.' : '.'}`;
-  S.tB = aggregate(buckets(S.tr));
+  S.tB = aggregate(buckets(S.tr, S.tr === 'all' ? 0 : (S.tOff = Math.max(0, S.tOff || 0))));
+  { const t0 = S.tB[0], t1 = S.tB[S.tB.length - 1], f = x => new Date(x * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+    $('tNav').classList.toggle('hide', S.tr === 'all'); $('tNavT').textContent = S.tOff ? f(t0.a) + ' – ' + f(t1.b - 1) : 'Latest';
+    $('tNext').disabled = !S.tOff; $('tNow').classList.toggle('hide', !S.tOff); }
   if (S.tSel == null || S.tSel >= S.tB.length) S.tSel = S.tB.length - 1;
   $('tLegend').classList.toggle('hide', !(S.tm === 'dist' || S.tm === 'time'));
   $('tLegend').innerHTML = tStack().map(k => `<span class="t-${k}"><i></i>${k === 'quality' ? 'Quality' : RT[k]}</span>`).join('')
@@ -2253,14 +2264,16 @@ function tPickInfo() {
   if (!g) { $('tPick').innerHTML = ''; return; }
   const wr = list().filter(r => r.start >= g.a && r.start < g.b).sort((x, y) => x.start - y.start);
   const rows = wr.length && wr.length <= 40 ? `<ul class="list wkruns">${wr.map(r => runRowHtml(r, new Date(r.start * 1000).toLocaleDateString(undefined, { weekday: 'short' }))).join('')}</ul>` : '';
-  $('tPick').innerHTML = `<b>${esc(g.long)}</b><br><span class="muted">${(g.d / 1000).toFixed(1)} km · ${hm(g.mt / 3600)} · ${g.d ? paceS(g.mt / (g.d / 1000)) : '–'} · ${g.n} run${g.n === 1 ? '' : 's'}</span>` + rows;
+  const tl = tStack().map(k => [k, tPart(g.ty, k)]).filter(x => x[1] && x[1].d > 0);
+  const brk = tl.length ? `<ul class="tbrk">${tl.map(([k, t]) => `<li class="t-${k}"><i></i><span>${k === 'quality' ? 'Quality' : RT[k]}</span><b class="num">${(t.d / 1000).toFixed(1)} km</b><small>${t.n} run${t.n === 1 ? '' : 's'} · ${hm(t.mt / 3600)}</small></li>`).join('')}</ul>` : '';
+  $('tPick').innerHTML = `<b>${esc(g.long)}</b><br><span class="muted">${(g.d / 1000).toFixed(1)} km · ${hm(g.mt / 3600)} · ${g.d ? paceS(g.mt / (g.d / 1000)) : '–'} · ${g.n} run${g.n === 1 ? '' : 's'}</span>` + brk + rows;
 }
 $('tPick').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
 const tSvg = $('tChart');
 const TSTACK = ['easy', 'long', 'tempo', 'fartlek', 'hills', 'intervals', 'race'];
 const TSTACK_Q = ['easy', 'long', 'quality', 'race']; // quality runs combined into one colour
 const tStack = () => S.cfg.qMerge ? TSTACK_Q : TSTACK;
-const tPart = (ty, k) => k === 'quality' ? [...QUALITY].reduce((a, q) => { const t = ty[q]; if (t) { a.d += t.d; a.mt += t.mt; } return a; }, { d: 0, mt: 0 }) : ty[k];
+const tPart = (ty, k) => k === 'quality' ? [...QUALITY].reduce((a, q) => { const t = ty[q]; if (t) { a.d += t.d; a.mt += t.mt; a.n += t.n || 0; } return a; }, { d: 0, mt: 0, n: 0 }) : ty[k];
 function drawTrain() {
   const W = tSvg.clientWidth, H = tSvg.clientHeight, bs = S.tB || [], m = TM[S.tm];
   if (!W || !H || !bs.length) return;
@@ -2321,7 +2334,10 @@ tSvg.addEventListener('click', ev => {
 });
 $('tLegend').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { S.cfg.qMerge = b.dataset.q === '1'; saveCfg(); renderTrain(); } });
 $('tMetric').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.tm = b.dataset.m; renderTrain(); } });
-$('tRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.tr = b.dataset.r; S.tSel = null; renderTrain(); } });
+$('tRange').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.tr = b.dataset.r; S.tOff = 0; S.tSel = null; renderTrain(); } });
+$('tPrev').addEventListener('click', () => { S.tOff = (S.tOff || 0) + 1; S.tSel = null; renderTrain(); });
+$('tNext').addEventListener('click', () => { S.tOff = Math.max(0, (S.tOff || 0) - 1); S.tSel = null; renderTrain(); });
+$('tNow').addEventListener('click', () => { S.tOff = 0; S.tSel = null; renderTrain(); });
 
 // Year-to-date distance, this year against earlier years
 const ySvg = $('yChart');
@@ -2859,6 +2875,10 @@ function rpRender(chart) {
     if (!b) b = a;
     if (a) {
       const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      const W0 = mapEl.clientWidth, H0 = mapEl.clientHeight;
+      if (!rpRender.pan && MV.z > MV.fz + 0.01 && (x < 36 || x > W0 - 36 || y < 36 || y > H0 - 36) && !mvAnimate.busy) { // zoomed in: the map follows the dot
+        rpRender.pan = true; MV.cx = (G.ox + x) / 2 ** G.z; MV.cy = (G.oy + y) / 2 ** G.z; try { drawMap(); } finally { rpRender.pan = false; } return;
+      }
       let m = svgEl.querySelector('#mk');
       if (!m) { svgEl.insertAdjacentHTML('beforeend', '<g id="mk"><circle r="14" fill="#B5F23D" opacity=".3"/><circle r="7" fill="#fff" stroke="#b23c28" stroke-width="3.5"/></g>'); m = svgEl.querySelector('#mk'); }
       m.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
@@ -3703,6 +3723,7 @@ function renderCal() {
   const raceBy = {};
   if (typeof raceList === 'function') for (const x of raceList()) { const d = new Date(x.date + 'T12:00:00'); if (d.getFullYear() === y && d.getMonth() === m) (raceBy[d.getDate()] ||= []).push(x); }
   const maxKm = Math.max(10, ...Object.values(byDay).map(a => a.reduce((s, r) => s + r.dist, 0) / 1000));
+  $('calToday').classList.toggle('hide', y === now.getFullYear() && m === now.getMonth());
   $('calTitle').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const dn = [...Array(7)].map((_, i) => new Date(2023, 11, 31 + i).toLocaleDateString(undefined, { weekday: "narrow" }));
   let h = dn.map(x => `<span class="cdn">${esc(x)}</span>`).join('') + '<span class="cdn">km</span>';
@@ -3745,6 +3766,7 @@ $('calDay').addEventListener('click', e => {
   }
   const b = e.target.closest('[data-rid]'); if (b) { S.raceSel = b.dataset.rid; S.raceOther = false; location.hash = 'bests'; setTimeout(() => { if (typeof renderRace === 'function') renderRace(); const bx = $('raceBox'); if (bx) bx.scrollIntoView(); }, 120); } });
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { S.calSel = +b.dataset.d; S.calMenu = null; renderCal(); } });
+$('calToday').addEventListener('click', () => { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.calSel = null; S.calMenu = null; renderCal(); });
 $('calPrev').addEventListener('click', () => { S.cal.m--; if (S.cal.m < 0) { S.cal.m = 11; S.cal.y--; } S.calSel = null; S.calMenu = null; renderCal(); });
 $('calNext').addEventListener('click', () => { S.cal.m++; if (S.cal.m > 11) { S.cal.m = 0; S.cal.y++; } S.calSel = null; S.calMenu = null; renderCal(); });
 
