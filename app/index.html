@@ -3590,6 +3590,30 @@ function migFartlek() {
   } catch (e) { report('fartlek type update', e); return 0; }
 }
 READY.then(migFartlek);
+// 3.16.1: a title that names the type decides it (fartlek, hills, intervals, LSD / long run). Types set by hand or by an older version
+// before the run had its name are cleared once the names are here; after that your own choice stays.
+const RACE_NAME_RE = /race|parkrun|מרוץ|מירוץ|תחרות/i;
+function titleType(nm) {
+  nm = nm || ''; if (!nm || RACE_NAME_RE.test(nm)) return null;
+  if (FARTLEK_RE.test(nm)) return 'fartlek';
+  if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return 'hills';
+  if (/interval|אינטרוול/i.test(nm)) return 'intervals';
+  if (/\blsd\b|\blong\s*run\b|ריצה\s*ארוכה/i.test(nm)) return 'long';
+  return null;
+}
+function migTitles() {
+  try {
+    if (localStorage.getItem('pbl.migTitles') || !runs.size) return 0;
+    let named = 0, n = 0; const ch = [];
+    for (const r of runs.values()) { if (r.name) named++; const k = titleType(r.name); if (k && r.rt && r.rt !== k && !(r.rt === 'recovery' && k === 'easy')) { ch.push(r); } }
+    if (named < 20) return 0; // names not loaded yet: try again next time
+    for (const r of ch) { delete r.rt; n++; }
+    localStorage.setItem('pbl.migTitles', '1');
+    if (n) { RT_CACHE.clear(); saveLocal(); render(); S.titleMig = n; }
+    return n;
+  } catch (e) { report('title types', e); return 0; }
+}
+READY.then(migTitles);
 // ---------- Fitness & freshness ----------
 S.fr = '6m'; S.fro = 0;
 const fNav = winNav($('fRange'), d => { S.fro = Math.max(0, S.fro - d); S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); });
@@ -4761,6 +4785,7 @@ function applyStravaNames(entries) {
     if (isDefName(e.n)) { noName++; continue; }
     const before = runType(best).k;
     best.name = e.n.slice(0, 120); best.nm = 'strava'; taken++;
+    const tt = titleType(best.name); if (tt && best.rt && best.rt !== tt) delete best.rt; // the title names the type
     const after = runType(best).k;
     if (after !== before) retyped.push({ r: best, from: before, to: after });
   }
@@ -4771,6 +4796,7 @@ $('stravaFile').addEventListener('change', async e => {
   const msg = $('stravaMsg');
   try {
     const res = applyStravaNames(stravaEntries(await f.text()));
+    migTitles(); // types set before the names were here
     if (res.taken) { saveLocal(); saveCfg(); render(); }
     const rt = res.retyped.map(x => `${dfmt(x.r.start)} "${x.r.name}": ${RT[x.from] || x.from} → ${RT[x.to] || x.to}`);
     msg.textContent = `Strava: ${res.total} runs read, ${res.matched} matched. Took Strava's name for ${res.taken}. Kept Garmin's own name for ${res.keptGarmin}, your own for ${res.keptYours}; ${res.noName} had only a default name on both.` + (rt.length ? ` Run type changed for ${rt.length}: ${rt.slice(0, 12).join('; ')}${rt.length > 12 ? '…' : ''}.` : ' No run type changed.');
@@ -5279,6 +5305,7 @@ async function nNames() {
     const sh = Object.entries(shifts).map(([h, c]) => `${c} by ${h > 0 ? '+' : ''}${h} h`).join(', ');
     nameStats = `Names from Garmin: ${total}, matched to runs here: ${matched}.${fixed ? ` Start times corrected: ${sh}.` : ''}`;
     if (changed) { saveLocal(); saveCfg(); render(); }
+    try { migTitles(); } catch (e) {}
     return changed;
   } finally { naming = false; }
 }
