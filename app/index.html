@@ -787,6 +787,13 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .tbrk b{font-size:18px;text-align:right;white-space:nowrap}
 .tbrk small{grid-column:1/3;color:var(--mute);font-size:12px}
 .map .hud{z-index:3}.map .attr{z-index:2}
+
+.plan{padding:12px 0;border-top:1px solid var(--line)}.plan:first-child{border-top:0}
+.plan .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.plan .ph b{font-size:17px}.plan .pd{font-size:13px;color:var(--mute);min-width:74px}.plan small{color:var(--mute);font-size:13px}
+.plan .ps{margin:6px 0 0 84px;padding:0 0 0 16px;font-size:14px;color:var(--ink2,var(--ink));display:grid;gap:3px}
+.plan .pk{display:inline-block;margin:6px 0 0 84px;font-size:13px;font-weight:700;color:var(--ok,#2f9e5b);text-decoration:none}.plan .pk.miss{color:var(--mute);font-weight:500}
+.plan.done .ph b{opacity:.7}
+@media(max-width:480px){.plan .ps,.plan .pk{margin-left:0}}
 </style>
 </head>
 <body>
@@ -928,6 +935,11 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
     <div class="legend"><span><i style="background:var(--eff);opacity:.4;border-radius:2px"></i>Your usual weekly range</span></div>
     <div class="fig" style="height:180px"><svg id="eChart" role="img" aria-label="Weekly effort"></svg></div>
   </div>
+  </div>
+  <div class="blk hide" id="planBlk">
+  <h3>Planned workouts</h3>
+  <div class="panel" id="planBody"></div>
+  <p class="muted" id="planMsg" style="font-size:13px;margin:6px 4px 0"></p>
   </div>
   <div class="blk">
   <h3>Calendar</h3>
@@ -2211,6 +2223,7 @@ function compareCard(wk, mo, yr) {
   return `<div class="panel cmp">${row('This week', tw, usual, 'usual ' + f(usual))}${row('This month', tm, lm, lastMonth + ' at this point ' + f(lm))}${row('This year', ty, ly, (now.getFullYear() - 1) + ' at this point ' + f(ly))}<span class="note"><i style="display:inline-block;width:3px;height:10px;border-radius:2px;background:var(--track);vertical-align:-1px;margin-right:6px"></i>where you were last time, at the same point</span></div>`;
 }
 function renderTrain() {
+  try { if (typeof renderPlan === 'function') renderPlan(); } catch (e) { report('plan', e); }
   try { moTrain(list(), Date.now() / 1000); } catch (e) { report('moments', e); }
   $('tMetric').innerHTML = Object.entries(TM).map(([k, m]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.tm}">${m.label}</button>`).join('');
   $('tRange').innerHTML = [['12w', '12 weeks'], ['6m', '6 months'], ['1y', '12 months'], ['all', 'By year']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.tr}">${l}</button>`).join('');
@@ -4802,6 +4815,53 @@ $('stravaFile').addEventListener('change', async e => {
     msg.textContent = `Strava: ${res.total} runs read, ${res.matched} matched. Took Strava's name for ${res.taken}. Kept Garmin's own name for ${res.keptGarmin}, your own for ${res.keptYours}; ${res.noName} had only a default name on both.` + (rt.length ? ` Run type changed for ${rt.length}: ${rt.slice(0, 12).join('; ')}${rt.length > 12 ? '…' : ''}.` : ' No run type changed.');
   } catch (err) { msg.textContent = 'Could not read that file: ' + err.message; }
 });
+// Planned workouts from the Garmin calendar (Android only). The phone saves them with the sync; this draws them in Training
+// and ticks a day off when you ran it.
+let PLAN = null, planAsked = 0;
+function planLoad() {
+  if (!TA || !TA.plan) return;
+  try { PLAN = JSON.parse(TA.plan() || '{}'); } catch (e) { PLAN = null; }
+  if (S.view === 'train') renderPlan();
+}
+function planFetch(force) {
+  if (!TA || !TA.refreshPlan || !nState().signedIn) return;
+  const age = PLAN && PLAN.at ? Date.now() - PLAN.at : Infinity;
+  if (!force && (age < 6 * 3600 * 1000 || Date.now() - planAsked < 120000)) return;
+  planAsked = Date.now(); TA.refreshPlan();
+}
+const planDur = s => { s = Math.round(s); if (s < 3600 && s % 60) return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`; };
+// One Garmin step -> a short line: "20 min · 5:21–5:17/km · LT1".
+function planStep(st) {
+  if (st.type === 'RepeatGroupDTO') return `${st.numberOfIterations || '?'} × ( ${(st.workoutSteps || []).map(planStep).join(' + ')} )`;
+  const k = st.stepType && st.stepType.stepTypeKey, ec = st.endCondition && st.endCondition.conditionTypeKey, v = st.endConditionValue;
+  const len = ec === 'time' && v ? planDur(v) : ec === 'distance' && v ? (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + ' km' : Math.round(v) + ' m') : ec === 'lap.button' ? 'until lap' : '';
+  const tg = st.targetType && st.targetType.workoutTargetTypeKey, a = st.targetValueOne, b = st.targetValueTwo;
+  let target = '';
+  if (/pace/.test(tg || '') && a && b) target = fmtPace(Math.min(a, b)).replace('/km', '') + '–' + fmtPace(Math.max(a, b));
+  else if (/heart/.test(tg || '') && a && b) target = Math.round(a) + '–' + Math.round(b) + ' bpm';
+  const nm = { warmup: 'Warm-up', cooldown: 'Cool-down', interval: '', recovery: 'Recovery', rest: 'Rest', other: '' }[k] ?? '';
+  return [nm, len, target, st.description].filter(Boolean).join(' · ');
+}
+function renderPlan() {
+  const blk = $('planBlk'); if (!blk) return;
+  if (!TA || !TA.plan) { blk.classList.add('hide'); return; }
+  blk.classList.remove('hide');
+  const p = PLAN || {}, msg = $('planMsg');
+  const todayD = new Date(); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const today = iso(todayD), from = iso(new Date(todayD.getTime() - 3 * 86400000));
+  const byDay = {}; for (const r of runs.values()) if (!r.x) (byDay[iso(new Date(r.start * 1000))] ||= []).push(r);
+  const items = (p.items || []).filter(i => i.d >= from).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, 14);
+  msg.textContent = p.err ? 'Could not read your Garmin calendar: ' + String(p.err).slice(0, 140) : (p.at ? 'Updated ' + new Date(p.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Read from your Garmin calendar at the next sync.');
+  $('planBody').innerHTML = items.length ? items.map(i => {
+    const w = (p.w || {})[i.id], segs = w && w.workoutSegments && w.workoutSegments[0] ? w.workoutSegments[0].workoutSteps || [] : [];
+    const day = new Date(i.d + 'T12:00:00'), lab = i.d === today ? 'Today' : day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const done = (byDay[i.d] || []).slice().sort((a, b) => b.dist - a.dist)[0];
+    const dur = i.dur || (w && w.estimatedDurationInSecs) || 0;
+    return `<div class="plan${done ? ' done' : ''}"><div class="ph"><span class="pd">${esc(lab)}</span><b>${esc(i.t || 'Workout')}</b>${dur ? `<small>${planDur(dur)}</small>` : ''}</div>`
+      + (segs.length ? `<ol class="ps">${segs.map(s => `<li>${esc(planStep(s))}</li>`).join('')}</ol>` : '')
+      + (done ? `<a class="pk" href="#run-${esc(done.id)}">✓ Done · ${(done.dist / 1000).toFixed(1)} km</a>` : i.d < today ? '<span class="pk miss">Not done</span>' : '') + '</div>';
+  }).join('') : '<p class="muted" style="margin:6px 0">No planned workouts in your Garmin calendar.</p>';
+}
 // ===================== Telos account + cloud sync (Supabase) =====================
 // One account, same data on every device. Runs: one row per run {r: summary, d: route/HR detail}.
 // Settings: one row per user {cfg, tread, segs}. Rows are private per user (row level security).
@@ -5348,9 +5408,10 @@ async function remImport(missing) {
   S.remDiff = null; saveLocal(); render();
 }
 window.telosNative = {
+  planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
-  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); },
+  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); planLoad(); },
   remProgress(d, n) { syncMsg(`Re-measuring runs to match Garmin: ${REM.done + d} of ${REM.total}`, 'Syncing…'); },
   async remDone(ok, missing, err) {
     if (ok) { await remImport(JSON.parse(missing || '[]')); REM.done += REM.batch.length; }
@@ -5373,6 +5434,7 @@ window.telosNative = {
   updMsg(m) { updBar(null, m); },
   async resume() {
     if (!TA) return;
+    planLoad(); planFetch(false);
     const n = await nImport();
     await nNames();
     const s = nState();
@@ -5420,6 +5482,8 @@ const WEB_BUILD = '2026-12-06 17:13';
   $('verLine').textContent = line; $('verFoot').textContent = line;
 }
 loadLocal().finally(() => { try { route(); } catch (e) { report('start', e); } initNative(); backfill(); });
+
+if (TA) { try { planLoad(); } catch (e) { report("plan", e); } }
 }
 
 </script>
