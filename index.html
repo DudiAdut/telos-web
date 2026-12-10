@@ -984,7 +984,8 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 
 <section data-d="dcols run" id="v-run" class="hide">
   <a class="back" href="#runs">‹ All runs</a>
-  <h2 id="rTitle"></h2>
+  <h2 id="rTitle"></h2><button type="button" class="ghost" id="rNameBtn" style="margin:-4px 0 8px;min-height:36px">Rename</button>
+  <form id="rNameF" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rNameIn" maxlength="120" autocomplete="off" placeholder="Run name" aria-label="Run name" style="flex:1 1 200px;min-width:0"><button class="pbtn" type="submit" style="width:auto;padding:0 14px">Save</button><button class="ghost" type="button" id="rNameX">Cancel</button><button class="ghost" type="button" id="rNameR" title="Back to the Garmin name">Garmin name</button></form>
   <p class="sub" id="rSub"></p>
   <p id="rType" style="margin:-6px 0 12px"></p>
   <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
@@ -1050,6 +1051,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div class="head"><h2 id="setT">Settings</h2><button class="ghost" id="closeSet" type="button">Close</button></div>
   <h3 class="sh">Garmin</h3>
   <div class="row hide" id="garminRow"><span>Garmin account<br><small class="muted">Syncs new runs about every hour</small></span><button class="ghost" id="garminOut" type="button">Sign out</button></div>
+  <div class="row" id="stravaRow"><span>Names from Strava<br><small class="muted">Pick Strava's activities.csv (from your Strava data export) or the names file I made. A run with only a default Garmin name ("Running", "Tel Aviv Running") takes Strava's name when that one is not a default ("Morning Run"). Names you typed yourself are never changed.</small><br><small class="muted" id="stravaMsg" style="overflow-wrap:anywhere"></small></span><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Choose file<input id="stravaFile" type="file" accept=".csv,.json,text/csv,application/json" hidden></label></div>
   <div class="row hide" id="namesRow"><span>Run names<br><small class="muted">Reads every run's name from Garmin again</small><br><small class="muted" id="namesDiag" style="overflow-wrap:anywhere"></small></span><button class="ghost" id="namesBtn" type="button">Refresh</button></div>
   <div class="row hide" id="resyncRow"><span>Re-download all runs<br><small class="muted">Downloads every run from Garmin again, 4 at a time, and recalculates best efforts. A few minutes; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Start</button></div>
   <h3 class="sh">Heart rate</h3>
@@ -1621,6 +1623,8 @@ const dfmt = t => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numer
 const DORD = DISTS.map((_, k) => k).sort((a, b) => DISTS[a].m - DISTS[b].m); // display order by distance
 const PRED_SKIP = 8; // 20 km: shown in Bests, but not used as a source for race predictions
 const timeOf = (r, k) => r.e[k] == null ? null : fmtT(r.e[k], k < 2);
+// A name nobody chose: Garmin's "Running" / "Tel Aviv Running" and Strava's "Morning Run".
+const isDefName = n => { n = String(n || '').trim(); return !n || /^([\p{L} .'-]{0,40}\s)?(running|run|indoor running|treadmill running|trail running)$/iu.test(n) || /^(early morning|morning|late morning|lunch|afternoon|evening|night)\s+run$/i.test(n) || /^ריצ(ה|ת)(\s*(בוקר|צהריים|אחר הצהריים|ערב|לילה))?$/.test(n); };
 const runLabel = r => r.name ? r.name : `${(r.dist / 1000).toFixed(1)} km run`;
 
 // ---------- data ----------
@@ -2102,7 +2106,7 @@ function replaceRun(r, oldId) {
   if (!ex) { r.det = det; return addRun(r); }
   const before = (ex.e || []).slice();
   for (const k of ['x', 'shoe', 'rt']) if (ex[k] != null) r[k] = ex[k];
-  if (!r.name && ex.name) r.name = ex.name;
+  if (ex.nm || !r.name) { if (ex.name) r.name = ex.name; if (ex.nm) r.nm = ex.nm; } // a name you set or took from Strava stays
   r.src = ex.src || r.src;
   if (ex.id !== r.id) { runs.delete(ex.id); IDB.del(ex.id); for (const sg of SEGS) if (sg.ef && sg.ef[ex.id]) delete sg.ef[ex.id]; }
   if (det) { IDB.put(r.id, det); r.dt = 1; derive(r, det); } else r.dt = 0;
@@ -2119,7 +2123,7 @@ function addRun(r) {
   if (ex) {
     if (!ex.dt && det) { IDB.put(ex.id, det); ex.dt = 1; for (const k of ['mt', 'hr', 'asc']) if (ex[k] == null && r[k] != null) ex[k] = r[k]; derive(ex, det); segOnNewRun(ex, det); TRACKS = null; }
     if (ex.hx == null && r.hx) { ex.hx = r.hx; if (r.hxr) ex.hxr = r.hxr; RT_CACHE.clear(); } // heart-rate settings from the run's own file
-    if (r.name && (!ex.name || r.src === 'garmin')) ex.name = r.name; // Garmin's current name wins
+    if (r.name && !ex.nm && (!ex.name || r.src === 'garmin')) ex.name = r.name; // Garmin's current name wins, unless you or Strava named it
     return false;
   }
   if (det) { IDB.put(r.id, det); r.dt = 1; derive(r, det); }
@@ -2509,7 +2513,7 @@ async function renderRun() {
   const r = runs.get(S.runId);
   if (!r) { location.hash = 'runs'; return; }
   const when = new Date(r.start * 1000);
-  $('rTitle').textContent = r.name || `${(r.dist / 1000).toFixed(1)} km run`;
+  $('rTitle').textContent = r.name || `${(r.dist / 1000).toFixed(1)} km run`; if (typeof nameFormShow === 'function') nameFormShow(false);
   $('rSub').textContent = when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + (r.tread ? ' · indoor' : '') + (r.src ? ' · from ' + (r.src === 'strava' ? 'Strava' : 'Garmin') : '');
   curDet = null;
   const id = r.id;
@@ -3281,6 +3285,7 @@ function classify(r) {
   const pct = x => Math.round(x * 100) + '%';
   if (FARTLEK_RE.test(nm)) return { k: 'fartlek', why: 'named as a fartlek (free-form faster running)' };
   if (/race|parkrun|מרוץ|מירוץ|תחרות/i.test(nm)) return { k: 'race', why: 'named as a race' };
+  if (/\blsd\b|\blong\s*run\b|ריצה\s*ארוכה/i.test(nm)) return { k: 'long', why: 'named as a long run (LSD)' }; // the owner's rule: LSD is the long run
   if (r.hr && r.hr >= 0.88 * mx && r.dist >= 3000 && share(pz, [3, 4, 5]) >= 0.6) return { k: 'race', why: `average heart rate ${r.hr} bpm (${pct(r.hr / mx)} of max), held at threshold pace or faster` };
   if (EASY_RE.test(nm)) return { k: 'easy', why: 'named as an easy run' };
   if (r.dist >= 41800 && r.dist <= 43500) return { k: 'race', why: 'marathon distance' };
@@ -4151,7 +4156,7 @@ async function restoreBackup(file) {
   let j; try { j = JSON.parse(await file.text()); } catch (e) { bkMsg('That file is not a Telos backup.'); return; }
   if (!j || j.app !== 'telos' || !Array.isArray(j.runs)) { bkMsg('That file is not a Telos backup.'); return; }
   let added = 0, merged = 0;
-  const USER = ['rt', 'shoe', 'x', 'note', 'rpe', 'name'];
+  const USER = ['rt', 'shoe', 'x', 'note', 'rpe', 'name', 'nm'];
   for (const r of j.runs) {
     if (!r || !r.id) continue;
     const ex = runs.get(r.id);
@@ -4690,6 +4695,87 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('.mo-card,.mo-hero[tabindex]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 document.addEventListener('scroll', e => { const row = e.target; if (!row || row.id !== 'moRow') return; const i = Math.round(row.scrollLeft / (row.firstElementChild.offsetWidth + 10)); const dots = row.nextElementSibling; if (dots) dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i)); }, true);
+// Run names: rename a run yourself, and take Strava's name for runs that only have a default Garmin name.
+// Order of preference: a name you typed (nm 'user') > Garmin's own title > Strava's title > a default name.
+function nameFormShow(on) { $('rNameF').classList.toggle('hide', !on); $('rNameBtn').classList.toggle('hide', on); }
+$('rNameBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r) return; $('rNameIn').value = r.name || ''; nameFormShow(true); $('rNameIn').focus(); });
+$('rNameX').addEventListener('click', () => nameFormShow(false));
+$('rNameF').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = runs.get(S.runId); if (!r) return;
+  const v = $('rNameIn').value.trim().slice(0, 120);
+  if (v) { r.name = v; r.nm = 'user'; } else { delete r.name; delete r.nm; }
+  nameFormShow(false); saveLocal(); render();
+});
+// Back to what Garmin calls it: drop the name and read Garmin's names again (on the phone); elsewhere the run just has no name.
+$('rNameR').addEventListener('click', () => {
+  const r = runs.get(S.runId); if (!r) return;
+  delete r.name; delete r.nm; nameFormShow(false); saveLocal(); render();
+  if (typeof refreshNames === 'function') refreshNames();
+});
+function csvRows(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+// -> [{t: epoch seconds, n: name, d: metres}]
+function stravaEntries(text) {
+  text = text.replace(/^﻿/, '');
+  if (/^\s*[\[{]/.test(text)) { const j = JSON.parse(text); return (Array.isArray(j) ? j : j.activities || []).map(x => ({ t: +x.t, n: String(x.n || x.name || ''), d: +x.d || 0 })).filter(x => x.t > 0 && x.n); }
+  const rows = csvRows(text); if (rows.length < 2) return [];
+  const h = rows[0].map(x => x.trim().toLowerCase());
+  const iD = h.indexOf('activity date'), iN = h.indexOf('activity name'), iT = h.indexOf('activity type'), iDist = h.indexOf('distance');
+  if (iD < 0 || iN < 0) throw new Error('This is not a Strava activities.csv');
+  const out = [];
+  for (const r of rows.slice(1)) {
+    if (iT >= 0 && !/run/i.test(r[iT] || '')) continue;
+    const t = Date.parse((r[iD] || '').replace(/,\s*(\d{1,2}:)/, ' $1') + ' UTC') / 1000;
+    let d = parseFloat(r[iDist]); if (d && d < 500) d *= 1000; // the export writes kilometres in this column
+    if (t > 0 && r[iN]) out.push({ t, n: r[iN].trim(), d: d || 0 });
+  }
+  return out;
+}
+function applyStravaNames(entries) {
+  const all = [...runs.values()].sort((a, b) => a.start - b.start), used = new Set();
+  let matched = 0, taken = 0, keptGarmin = 0, keptYours = 0, noName = 0; const retyped = [];
+  for (const e of entries) {
+    let best = null, sc = Infinity;
+    for (const c of all) {
+      if (used.has(c)) continue; const dt = Math.abs(c.start - e.t);
+      if (dt > 600) continue;
+      if (e.d && Math.abs(c.dist - e.d) > Math.max(250, e.d * 0.06)) continue;
+      if (dt < sc) { sc = dt; best = c; }
+    }
+    if (!best) continue;
+    used.add(best); matched++;
+    if (best.nm === 'user') { keptYours++; continue; }
+    if (!isDefName(best.name)) { keptGarmin++; continue; }
+    if (isDefName(e.n)) { noName++; continue; }
+    const before = runType(best).k;
+    best.name = e.n.slice(0, 120); best.nm = 'strava'; taken++;
+    const after = runType(best).k;
+    if (after !== before) retyped.push({ r: best, from: before, to: after });
+  }
+  return { total: entries.length, matched, taken, keptGarmin, keptYours, noName, retyped };
+}
+$('stravaFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const msg = $('stravaMsg');
+  try {
+    const res = applyStravaNames(stravaEntries(await f.text()));
+    if (res.taken) { saveLocal(); saveCfg(); render(); }
+    const rt = res.retyped.map(x => `${dfmt(x.r.start)} "${x.r.name}": ${RT[x.from] || x.from} → ${RT[x.to] || x.to}`);
+    msg.textContent = `Strava: ${res.total} runs read, ${res.matched} matched. Took Strava's name for ${res.taken}. Kept Garmin's own name for ${res.keptGarmin}, your own for ${res.keptYours}; ${res.noName} had only a default name on both.` + (rt.length ? ` Run type changed for ${rt.length}: ${rt.slice(0, 12).join('; ')}${rt.length > 12 ? '…' : ''}.` : ' No run type changed.');
+  } catch (err) { msg.textContent = 'Could not read that file: ' + err.message; }
+});
 // ===================== Telos account + cloud sync (Supabase) =====================
 // One account, same data on every device. Runs: one row per run {r: summary, d: route/HR detail}.
 // Settings: one row per user {cfg, tread, segs}. Rows are private per user (row level security).
@@ -5186,6 +5272,8 @@ async function nNames() {
       const shift = best.start - e.t;
       let r = best;
       if (Math.abs(shift) > 60) { const h = Math.round(shift / 900) / 4; shifts[h] = (shifts[h] || 0) + 1; r = await rekey(best, e.t); fixed++; changed++; }
+      if (r.nm === 'user') continue;
+      if (r.nm === 'strava') { if (isDefName(e.n)) continue; delete r.nm; } // a real Garmin title beats a Strava one
       if (r.name !== e.n) { r.name = String(e.n).slice(0, 120); changed++; }
     }
     const sh = Object.entries(shifts).map(([h, c]) => `${c} by ${h > 0 ? '+' : ''}${h} h`).join(', ');
