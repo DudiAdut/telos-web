@@ -5466,12 +5466,14 @@ async function remImport(missing) {
   S.remDiff = null; saveLocal(); render();
 }
 // Runs that are on Garmin but missing here (the normal sync only looks for new ones): ask the app to fetch them.
+// Runs hidden as treadmill (while those are off) count as missing: the file is read again, and a run that has GPS is shown again.
+// Runs you hid yourself count as present.
 let gapsBusy = false, gapsManual = false, gapsAuto = false;
 function nGaps(days, manual) {
   if (!TA || !TA.fillGaps || gapsBusy) return;
   gapsBusy = true; gapsManual = !!manual;
   if (manual) { const m = $('gapsMsg'); if (m) m.textContent = 'Checking Garmin for runs that are missing here…'; }
-  try { TA.fillGaps(JSON.stringify([...runs.values()].map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
+  try { TA.fillGaps(JSON.stringify([...runs.values()].filter(r => !r.tread || S.tread).map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
 }
 window.telosNative = {
   async gapsDone(ok, n, err) {
