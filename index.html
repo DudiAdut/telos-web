@@ -1135,7 +1135,7 @@ const MAX_SPEED = 11; // m/s; faster jumps between samples are treated as GPS/se
 // ---------- FIT ----------
 function parseFit(buf) {
   const dv = new DataView(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength);
-  const out = { records: [], laps: [], hx: null, sess: null, sport: null, subSport: null, start: null, name: null };
+  const out = { records: [], laps: [], hx: null, sess: null, sport: null, subSport: null, start: null, name: null, sports: [] };
   let pos = 0;
   while (pos + 12 <= dv.byteLength) {
     const hs = dv.getUint8(pos);
@@ -1146,6 +1146,7 @@ function parseFit(buf) {
     const end = Math.min(p + dataSize, dv.byteLength);
     const defs = {};
     let lastTs = 0;
+    try {
     while (p < end) {
       const h = dv.getUint8(p++);
       let local, compressedTs = null;
@@ -1174,7 +1175,7 @@ function parseFit(buf) {
         local = h & 0x0F;
       }
       const d = defs[local];
-      if (!d) throw new Error('FIT: data before definition');
+      if (!d) throw new Error('FIT: data before definition at byte ' + (p - 1));
       const msg = {};
       for (const [num, size, bt] of d.fields) {
         msg[num] = readVal(dv, p, size, bt & 0x1F, d.le);
@@ -1185,6 +1186,7 @@ function parseFit(buf) {
       if (msg[253] != null) lastTs = msg[253];
       handleMsg(d.gnum, msg, out);
     }
+    } catch (e) { out.err = String(e && e.message || e); break; } // damaged file: keep everything read before the broken spot
     pos = pos + hs + dataSize + 2; // skip CRC; handles chained FIT files
   }
   return out;
@@ -1223,7 +1225,7 @@ function handleMsg(g, m, out) {
     out.laps.push({ t0: m[2] != null ? m[2] + FIT_EPOCH : null, el: m[7] / 1000, tm: m[8] != null ? m[8] / 1000 : null, d: m[9] != null ? m[9] / 100 : null, hr: m[15], mhr: m[16], asc: m[21], int: m[23] });
   } else if (g === 18) { // session
     if (!out.sess) out.sess = { dist: m[9] != null ? m[9] / 100 : null, tm: m[8] != null ? m[8] / 1000 : null, cal: m[11], hr: m[16], mhr: m[17], asc: m[22], desc: m[23] };
-    if (m[5] != null && out.sport == null) out.sport = m[5];
+    if (m[5] != null) { out.sports.push(m[5]); if (out.sport == null || m[5] === 1) out.sport = m[5]; }
     if (m[6] != null && out.subSport == null) out.subSport = m[6];
     if (m[2] != null && out.start == null) out.start = m[2] + FIT_EPOCH;
   } else if (g === 7) { // zones target: the heart-rate settings the watch used for this run
@@ -1233,7 +1235,7 @@ function handleMsg(g, m, out) {
     if (hx.max == null) { const mx = m[11] || m[13]; if (mx >= 100 && mx <= 240) hx.max = mx; }
     if (m[8] >= 25 && m[8] <= 110) hx.rest = m[8];
   } else if (g === 12) { // sport
-    if (m[0] != null && out.sport == null) out.sport = m[0];
+    if (m[0] != null) { out.sports.push(m[0]); if (out.sport == null) out.sport = m[0]; }
     if (m[1] != null && out.subSport == null) out.subSport = m[1];
   }
   // Note: the activity message (34) holds a *local* timestamp; never use it as the start (UTC comes from session/records).
@@ -1386,7 +1388,7 @@ function bestEffortRec(T, D, L) {
   return best < Infinity ? { time: Math.round(best * 10) / 10, at: Math.round(bs) } : null;
 }
 // Parse one file (name + bytes) into a compact run summary, or {skip: reason}.
-function analyze(name, bytes) {
+function analyze(name, bytes, opt) {
   const lower = name.toLowerCase();
   let p;
   if (lower.endsWith('.fit')) p = parseFit(bytes);
@@ -1396,8 +1398,11 @@ function analyze(name, bytes) {
     else if (lower.endsWith('.tcx')) p = parseTcx(txt);
     else return { skip: 'type' };
   }
-  if (p.sport != null && p.sport !== 1) return { skip: 'notrun' };
-  return summarize(p, name);
+  // Not a run only when nothing in the file says running, and the source (Garmin's activity type) didn't say run either.
+  if (!(opt && opt.run) && p.sport != null && p.sport !== 1 && !(p.sports || []).includes(1)) return { skip: 'notrun' };
+  const r = summarize(p, name);
+  if (r.skip && p.err) r.why = p.err;
+  return r;
 }
 // Shared by file imports and Strava sync. p = {records, start, name, subSport, tread?}
 function summarize(p, name) {
@@ -5322,7 +5327,7 @@ function nRefresh(err) {
   else syncMsg(s.lastSync ? `Garmin synced ${ago(s.lastSync)}` : 'Garmin connected', 'Sync now');
   if (s.signedIn && !s.syncing) remScan();
 }
-let lastLost = [];
+let lastLost = [], hidden = [], unhid = [];
 const SKIP_WHY = { type: 'unknown file type', notrun: 'the file says it is not a run', empty: 'no usable GPS/distance records', short: 'shorter than 300 m' };
 function lostWhy(file, why) { const t = +String(file).split('_')[0]; return (t > 1e9 ? dfmt(t) + ' ' : '') + (SKIP_WHY[why] || why); }
 async function nImport() {
@@ -5333,14 +5338,19 @@ async function nImport() {
     const names = JSON.parse(TA.pending() || '[]');
     if (!names.length) return 0;
     const before = bests(list());
-    let remDone = false, lost = 0; lastLost = [];
+    let remDone = false, lost = 0; lastLost = []; hidden = []; unhid = [];
     for (let i = 0; i < names.length; i++) {
       try {
         const bin = atob(TA.read(names[i]));
         const u = new Uint8Array(bin.length);
         for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
-        const r = Core.analyze(names[i], u);
-        if (r.skip) { lost++; lastLost.push(lostWhy(names[i], r.skip)); }
+        const r = Core.analyze(names[i], u, { run: true }); // Garmin only sends activities whose type is a run
+        if (r.skip) { lost++; lastLost.push(lostWhy(names[i], r.skip)); if (TA.keepFailed) { TA.keepFailed(names[i], r.skip + (r.why ? ': ' + r.why : '')); continue; } }
+        const ex = !r.skip && runs.get(r.id);
+        if (ex && !ok(ex)) { // already here but not shown: say why, and undo a wrong treadmill label when the file has GPS
+          if (ex.tread && !r.tread) { ex.tread = 0; S.listV = (S.listV || 0) + 1; unhid.push(lostWhy(names[i], 'was marked as treadmill; now shown')); }
+          else hidden.push(lostWhy(names[i], ex.x ? 'already here, hidden by you (Runs list, eye button)' : 'already here as a treadmill run (shown when treadmill runs are on)'));
+        }
         if (!r.skip) { r.src = 'garmin'; try { const mt = JSON.parse(TA.meta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} const tgt = S.remeasure && !remDone ? runs.get(S.remeasure) : null; if (tgt && Math.abs(tgt.start - r.start) <= 120) { const nid = replaceRun(r, S.remeasure); remDone = true; S.remeasure = nid; } else if (addRun(r)) added++; }
       } catch (e) { lost++; lastLost.push(lostWhy(names[i], 'error: ' + (e && e.message || e))); report('Garmin import: ' + names[i], e); }
       TA.done(names[i]);
@@ -5349,7 +5359,7 @@ async function nImport() {
     saveLocal(); render();
     const after = bests(list());
     const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
-    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added: ${lastLost.slice(0, 3).join('; ')}` : ''}`);
+    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added: ${lastLost.slice(0, 3).join('; ')}` : ''}${unhid.length ? ' · ' + unhid.join('; ') : ''}${hidden.length ? ' · ' + hidden.join('; ') : ''}`);
   } catch (e) { report('Garmin import', e); } finally { importing = false; }
   return added;
 }
@@ -5461,7 +5471,7 @@ function nGaps(days, manual) {
   if (!TA || !TA.fillGaps || gapsBusy) return;
   gapsBusy = true; gapsManual = !!manual;
   if (manual) { const m = $('gapsMsg'); if (m) m.textContent = 'Checking Garmin for runs that are missing here…'; }
-  try { TA.fillGaps(JSON.stringify(list().map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
+  try { TA.fillGaps(JSON.stringify([...runs.values()].map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
 }
 window.telosNative = {
   async gapsDone(ok, n, err) {
@@ -5469,12 +5479,12 @@ window.telosNative = {
     const m = $('gapsMsg'), man = gapsManual; gapsManual = false;
     if (!ok) { if (err !== 'busy' && man && m) m.textContent = 'Could not check: ' + String(err).slice(0, 120); return; }
     let got = 0; if (n > 0) got = await nImport();
-    if (m && man) m.textContent = n ? `Found ${n} missing run${n === 1 ? '' : 's'} on Garmin and added ${got}${got < n ? ` (${n - got} could not be read: ${lastLost.slice(0, 3).join('; ')})` : ''}.` : 'No missing runs: everything on Garmin is already here.';
+    if (m && man) m.textContent = n ? `Found ${n} run${n === 1 ? '' : 's'} on Garmin that ${n === 1 ? 'was' : 'were'} not showing; added ${got}.` + [lastLost.length ? ' Could not read: ' + lastLost.slice(0, 3).join('; ') + '.' : '', unhid.length ? ' Fixed: ' + unhid.join('; ') + '.' : '', hidden.length ? ' ' + hidden.join('; ') + '.' : ''].join('') : 'No missing runs: everything on Garmin is already here.';
   },
   planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
-  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); planLoad(); if (!gapsAuto) { gapsAuto = true; nGaps(60, false); } },
+  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); planLoad(); if (!gapsAuto) { gapsAuto = true; let full = false; try { full = Date.now() - (+localStorage.getItem('pbl.gapsFull') || 0) > 7 * 864e5; if (full) localStorage.setItem('pbl.gapsFull', Date.now()); } catch (e) {} nGaps(full ? 0 : 60, false); } },
   remProgress(d, n) { syncMsg(`Re-measuring runs to match Garmin: ${REM.done + d} of ${REM.total}`, 'Syncing…'); },
   async remDone(ok, missing, err) {
     if (ok) { await remImport(JSON.parse(missing || '[]')); REM.done += REM.batch.length; }
