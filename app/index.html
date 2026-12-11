@@ -5322,6 +5322,9 @@ function nRefresh(err) {
   else syncMsg(s.lastSync ? `Garmin synced ${ago(s.lastSync)}` : 'Garmin connected', 'Sync now');
   if (s.signedIn && !s.syncing) remScan();
 }
+let lastLost = [];
+const SKIP_WHY = { type: 'unknown file type', notrun: 'the file says it is not a run', empty: 'no usable GPS/distance records', short: 'shorter than 300 m' };
+function lostWhy(file, why) { const t = +String(file).split('_')[0]; return (t > 1e9 ? dfmt(t) + ' ' : '') + (SKIP_WHY[why] || why); }
 async function nImport() {
   if (importing) return 0;
   importing = true;
@@ -5330,23 +5333,23 @@ async function nImport() {
     const names = JSON.parse(TA.pending() || '[]');
     if (!names.length) return 0;
     const before = bests(list());
-    let remDone = false, lost = 0;
+    let remDone = false, lost = 0; lastLost = [];
     for (let i = 0; i < names.length; i++) {
       try {
         const bin = atob(TA.read(names[i]));
         const u = new Uint8Array(bin.length);
         for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
         const r = Core.analyze(names[i], u);
-        if (r.skip) lost++;
+        if (r.skip) { lost++; lastLost.push(lostWhy(names[i], r.skip)); }
         if (!r.skip) { r.src = 'garmin'; try { const mt = JSON.parse(TA.meta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} const tgt = S.remeasure && !remDone ? runs.get(S.remeasure) : null; if (tgt && Math.abs(tgt.start - r.start) <= 120) { const nid = replaceRun(r, S.remeasure); remDone = true; S.remeasure = nid; } else if (addRun(r)) added++; }
-      } catch (e) { lost++; report('Garmin import: ' + names[i], e); }
+      } catch (e) { lost++; lastLost.push(lostWhy(names[i], 'error: ' + (e && e.message || e))); report('Garmin import: ' + names[i], e); }
       TA.done(names[i]);
       if (i % 10 === 9) { syncMsg(`Reading runs ${i + 1} of ${names.length}…`, 'Syncing…'); await new Promise(res => setTimeout(res, 0)); }
     }
     saveLocal(); render();
     const after = bests(list());
     const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
-    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added (too short or unreadable)` : ''}`);
+    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added: ${lastLost.slice(0, 3).join('; ')}` : ''}`);
   } catch (e) { report('Garmin import', e); } finally { importing = false; }
   return added;
 }
@@ -5466,7 +5469,7 @@ window.telosNative = {
     const m = $('gapsMsg'), man = gapsManual; gapsManual = false;
     if (!ok) { if (err !== 'busy' && man && m) m.textContent = 'Could not check: ' + String(err).slice(0, 120); return; }
     let got = 0; if (n > 0) got = await nImport();
-    if (m && man) m.textContent = n ? `Found ${n} missing run${n === 1 ? '' : 's'} on Garmin and added ${got}${got < n ? ` (${n - got} could not be read)` : ''}.` : 'No missing runs: everything on Garmin is already here.';
+    if (m && man) m.textContent = n ? `Found ${n} missing run${n === 1 ? '' : 's'} on Garmin and added ${got}${got < n ? ` (${n - got} could not be read: ${lastLost.slice(0, 3).join('; ')})` : ''}.` : 'No missing runs: everything on Garmin is already here.';
   },
   planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
