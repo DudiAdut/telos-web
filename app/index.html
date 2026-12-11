@@ -794,6 +794,10 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .plan .pk{display:inline-block;margin:6px 0 0 84px;font-size:13px;font-weight:700;color:var(--ok,#2f9e5b);text-decoration:none}.plan .pk.miss{color:var(--mute);font-weight:500}
 .plan.done .ph b{opacity:.7}
 @media(max-width:480px){.plan .ps,.plan .pk{margin-left:0}}
+
+.pimp h3{margin:0 0 4px}.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.pt{display:grid;gap:2px;justify-items:center;text-align:center;padding:6px 0}.pt .pl{font-size:13px;font-weight:700;color:var(--mute)}.pt b{font-size:26px}.pt small{color:var(--mute);font-size:13px}
+.pc{margin-top:4px;padding:2px 9px;border-radius:7px;font-size:13px;font-weight:700;background:var(--card2)}.pc.up{background:#1f4d1f;color:#9ff09f}.pc.dn{background:#4d2a1f;color:#ffb59f}.pc.new{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -1005,6 +1009,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <input id="picFile" type="file" accept="image/*" hidden>
   <div class="stats rstats" id="rStats"></div>
   <div id="rAch" class="hide"></div>
+  <div id="rPred" class="hide"></div>
   <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
   <div class="dc dA">
   <div id="rMapW" class="fsable">
@@ -2551,6 +2556,12 @@ async function renderRun() {
   ].filter(x => x[1]);
   $('rStats').innerHTML = st.map(([l, v]) => `<div class="stat"><span class="num">${esc(v)}</span><span>${l}</span></div>`).join('');
 
+  // Prediction impact: did this run move your 5 km / 10 km / half / marathon predictions?
+  { let pi = []; try { pi = predImpact(r); } catch (e) { report('prediction impact', e); }
+    $('rPred').classList.toggle('hide', !pi.length);
+    if (pi.length) $('rPred').innerHTML = `<div class="panel pimp"><h3>Prediction impact</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Your race predictions just before this run and right after it</p><div class="pgrid">${pi.map(p => {
+      const d = p.before == null ? null : p.after - p.before, c = d == null ? '' : d < 0 ? 'up' : 'dn';
+      return `<div class="pt"><span class="pl">${DISTS[p.k].label}</span><b class="num">${fmtT(Math.round(p.after))}</b><small>${paceS(p.after / (DISTS[p.k].m / 1000))}</small>${d == null ? '<span class="pc new">New</span>' : `<span class="pc ${c}">${d < 0 ? '▼' : '▲'} ${fmtT(Math.round(Math.abs(d)))}</span>`}</div>`; }).join('')}</div></div>`; }
   // Achievements, Strava style: the headline record and how many medals this run earned on the day
   const ach = achievements(r), hd = achHead(ach);
   $('rAch').classList.toggle('hide', !hd);
@@ -3435,6 +3446,13 @@ function predictAt(t, rs) {
     }
     return best ? { k, t: best.t, pot: best.t, s: best.s, rg: best.rg, cm: best.cm } : { k };
   });
+}
+// What this run did to your race predictions: the predictions the moment before it against the moment after it (5 km, 10 km, half, marathon).
+function predImpact(r) {
+  if (!r || r.tread || !r.start) return [];
+  const rs = list(), a = predictAt(r.start - 1, rs), b = predictAt(r.start + (r.time || 0) + 1, rs);
+  return [2, 3, 5, 7].map(k => { const x = a.find(p => p.k === k), y = b.find(p => p.k === k); return { k, before: x && x.t ? x.t : null, after: y && y.t ? y.t : null }; })
+    .filter(p => p.after && (p.before == null || Math.abs(p.after - p.before) >= 1));
 }
 function threshold() { return thresholdAt(Date.now() / 1000 + 1).T; }
 // Threshold pace as it stood just before time t (best efforts of the previous 120 days), cached per day.
