@@ -798,6 +798,9 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .pimp h3{margin:0 0 4px}.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
 .pt{display:grid;gap:2px;justify-items:center;text-align:center;padding:6px 0}.pt .pl{font-size:13px;font-weight:700;color:var(--mute)}.pt b{font-size:26px}.pt small{color:var(--mute);font-size:13px}
 .pc{margin-top:4px;padding:2px 9px;border-radius:7px;font-size:13px;font-weight:700;background:var(--card2)}.pc.up{background:#1f4d1f;color:#9ff09f}.pc.dn{background:#4d2a1f;color:#ffb59f}.pc.new{color:var(--mute)}
+
+.latest{grid-column:1/-1;gap:10px;min-height:0}.latest .lh{display:grid;gap:2px}.latest .lh small{opacity:.7;font-size:13px}.latest .lh b{font-size:19px;line-height:1.2}
+.latest .ls{display:flex;gap:18px;flex-wrap:wrap}.latest .ls span{display:grid}.latest .ls b{font-size:22px}.latest .ls small{opacity:.7;font-size:12px}.latest .lt{font-size:13px;font-weight:700;opacity:.8}
 </style>
 </head>
 <body>
@@ -4474,6 +4477,10 @@ function renderHome(rs) {
     const pr = raceModels(R.m, now);
     raceTile = `<button type="button" class="bt rt race tint t-race" data-go="race">${'<div class="ring">' + ringSvg(Math.max(0.04, 1 - days / 120), '--c-race') + `<div><b class="num" data-count="${days}">${days}</b><small>${days === 1 ? 'day to go' : 'days to go'}</small></div></div>`}<span class="rl">${esc(R.name || 'Your race')}</span><span class="ts">${pr && pr.telos ? 'On track for ' + fmtT(Math.round(pr.telos)) : new Date(R.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></button>`;
   } else raceTile = `<button type="button" class="bt rt norace" data-go="race"><span class="plus" aria-hidden="true">+</span><span class="rl">Set your next race</span><span class="ts">Get a countdown and predicted time</span></button>`;
+  // Latest run: a full card with the essentials
+  const lr = rs[rs.length - 1], lrT = runType(lr).k, lrAgo = Math.floor((now - lr.start) / DAY);
+  const lrWhen = lrAgo <= 0 ? 'Today' : lrAgo === 1 ? 'Yesterday' : dfmt(lr.start);
+  const lrTile = `<button type="button" class="bt latest tint t-${lrT}" data-run="${esc(lr.id)}"><span class="lh"><small>Latest run · ${lrWhen}</small><b>${esc(lr.name || (lr.dist / 1000).toFixed(1) + ' km run')}</b></span><span class="ls"><span><b class="num">${(lr.dist / 1000).toFixed(2)}</b><small>km</small></span><span><b class="num">${fmtT(lr.time)}</b><small>time</small></span><span><b class="num">${pace(lr.time, lr.dist).replace('/km', '')}</b><small>/km</small></span>${lr.hr ? `<span><b class="num">${lr.hr}</b><small>bpm</small></span>` : ''}</span><span class="lt">${RT[lrT]}</span></button>`;
   const wk = weekKm(rs), wv = wk.now;
   const weekTile = `<button type="button" class="bt rt" data-go="train"><div class="ring">${ringSvg(wk.usual ? wv / wk.usual : 0, '--ink')}<div><b class="num" data-count="${Math.round(wv)}">${Math.round(wv)}</b><small>${wk.usual ? 'of ' + Math.round(wk.usual) + ' km' : 'km'}</small></div></div><span class="rl">This week</span><span class="ts">${wk.usual ? 'Your usual is ' + Math.round(wk.usual) + ' km' : 'km so far'}</span></button>`;
   // room to improve: best vs today's prediction
@@ -4487,14 +4494,14 @@ function renderHome(rs) {
   const room = rows.length ? `<div class="room"><div class="rh"><b>Room to improve</b><span>best vs today's prediction</span></div>${rows.map(x => `<button type="button" data-k="${x.k}" class="${topK && topK.k === x.k ? 'best' : ''}"><b>${DISTS[x.k].label.replace(' marathon', '')}</b><span class="rs">best ${timeOf(B[x.k], x.k)}${x.p ? ' · today ' + fmtT(x.p) : ''}</span><span class="gap${x.gap > 0 ? '' : ' even'}">${x.gap > 0 ? '−' + fmtT(Math.round(x.gap)) : x.p ? 'at your best' : ''}</span></button>`).join('')}</div>` : '';
   // chips: last run, last long run, fitness
   const last = rs[rs.length - 1], lt = runType(last).k;
-  let chips = `<button type="button" class="hchip tint t-${lt}" data-run="${esc(last.id)}"><span>Last run · ${RT[lt]}</span><b>${(last.dist / 1000).toFixed(1)} km · ${pace(last.time, last.dist).replace('/km', '')}/km</b></button>`;
+  let chips = '';
   const lg = [...rs].reverse().find(r => runType(r).k === 'long');
   if (lg) { const d = Math.floor((now - lg.start) / DAY); chips += `<button type="button" class="hchip tint t-long" data-run="${esc(lg.id)}"><span>Last long run</span><b>${d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}</b></button>`; }
   const fs = typeof fitnessSeries === 'function' ? fitnessSeries() : [];
   if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
   let mo = { hero: '', race: false }, car = '';
   try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
-  el.innerHTML = greeting() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + weekTile + room + `<div class="hchips">${chips}</div>`;
+  el.innerHTML = greeting() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + weekTile + room + `<div class="hchips">${chips}</div>`;
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
 // First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
