@@ -1073,6 +1073,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <div class="row hide" id="garminRow"><span>Garmin account<br><small class="muted">Syncs new runs about every hour</small></span><button class="ghost" id="garminOut" type="button">Sign out</button></div>
   <div class="row" id="stravaRow"><span>Names from Strava<br><small class="muted">Pick Strava's activities.csv (from your Strava data export) or the names file I made. A run with only a default Garmin name ("Running", "Tel Aviv Running") takes Strava's name when that one is not a default ("Morning Run"). Names you typed yourself are never changed.</small><br><small class="muted" id="stravaMsg" style="overflow-wrap:anywhere"></small></span><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Choose file<input id="stravaFile" type="file" accept=".csv,.json,text/csv,application/json" hidden></label></div>
   <div class="row hide" id="namesRow"><span>Run names<br><small class="muted">Reads every run's name from Garmin again</small><br><small class="muted" id="namesDiag" style="overflow-wrap:anywhere"></small></span><button class="ghost" id="namesBtn" type="button">Refresh</button></div>
+  <div class="row hide" id="gapsRow"><span>Find missing runs<br><small class="muted">Compares your whole Garmin history with Telos and adds any run that is not here yet</small><br><small class="muted" id="gapsMsg"></small></span><button class="ghost" id="gapsBtn" type="button">Check</button></div>
   <div class="row hide" id="resyncRow"><span>Re-download all runs<br><small class="muted">Downloads every run from Garmin again, 4 at a time, and recalculates best efforts. A few minutes; keep the app open</small></span><button class="ghost" id="resyncAll" type="button">Start</button></div>
   <h3 class="sh">Heart rate</h3>
   <div class="row"><span>Max heart rate<br><small class="muted" id="hrMaxSrc">Blank = from your runs</small></span><span><input class="sin" id="hrMaxIn" type="number" inputmode="numeric" min="120" max="230"> bpm</span></div>
@@ -4185,6 +4186,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('infoSheet
 const BK_KEY = 'pbl.lastBackup';
 function bkLast() { try { return +localStorage.getItem(BK_KEY) || 0; } catch (e) { return 0; } }
 function renderBackup() {
+  $('gapsRow').classList.toggle('hide', !(window.TelosAndroid && TelosAndroid.fillGaps));
   $('resyncRow').classList.toggle('hide', !(window.TelosAndroid && (TelosAndroid.remeasureMany || TelosAndroid.resync)));
   garminHdr();
   const t = bkLast();
@@ -4277,6 +4279,8 @@ new MutationObserver(() => {});
 function garminHdr() { const h = $('garminRow').previousElementSibling; if (h) h.classList.toggle('hide', $('garminRow').classList.contains('hide') && $('namesRow').classList.contains('hide') && $('resyncRow').classList.contains('hide')); }
 
 $('resyncAll').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.remeasureMany) { resyncAll(); bkMsg('Re-measuring your runs from Garmin, 4 at a time. The sync line shows progress.'); } else if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
+
+$('gapsBtn').addEventListener('click', () => nGaps(0, true));
 // ---------- Target race: date + distance, predicted with every model ----------
 const RACE_OPTS = [[5000, '5 km'], [10000, '10 km'], [15000, '15 km'], [21097.5, 'Half marathon'], [30000, '30 km'], [42195, 'Marathon'], [0, 'Other distance']];
 function parseGoal(v) {
@@ -5326,22 +5330,23 @@ async function nImport() {
     const names = JSON.parse(TA.pending() || '[]');
     if (!names.length) return 0;
     const before = bests(list());
-    let remDone = false;
+    let remDone = false, lost = 0;
     for (let i = 0; i < names.length; i++) {
       try {
         const bin = atob(TA.read(names[i]));
         const u = new Uint8Array(bin.length);
         for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
         const r = Core.analyze(names[i], u);
+        if (r.skip) lost++;
         if (!r.skip) { r.src = 'garmin'; try { const mt = JSON.parse(TA.meta(names[i]) || '{}'); if (mt.name) r.name = String(mt.name).slice(0, 120); } catch (e) {} const tgt = S.remeasure && !remDone ? runs.get(S.remeasure) : null; if (tgt && Math.abs(tgt.start - r.start) <= 120) { const nid = replaceRun(r, S.remeasure); remDone = true; S.remeasure = nid; } else if (addRun(r)) added++; }
-      } catch (e) { report('Garmin import: ' + names[i], e); }
+      } catch (e) { lost++; report('Garmin import: ' + names[i], e); }
       TA.done(names[i]);
       if (i % 10 === 9) { syncMsg(`Reading runs ${i + 1} of ${names.length}…`, 'Syncing…'); await new Promise(res => setTimeout(res, 0)); }
     }
     saveLocal(); render();
     const after = bests(list());
     const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
-    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}`);
+    syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added (too short or unreadable)` : ''}`);
   } catch (e) { report('Garmin import', e); } finally { importing = false; }
   return added;
 }
@@ -5447,11 +5452,26 @@ async function remImport(missing) {
   for (const o of REM.batch) if (!used.has(o.id) && runs.get(o.id) === o) o.mvFail = 1; // not found on Garmin: not tried again
   S.remDiff = null; saveLocal(); render();
 }
+// Runs that are on Garmin but missing here (the normal sync only looks for new ones): ask the app to fetch them.
+let gapsBusy = false, gapsManual = false, gapsAuto = false;
+function nGaps(days, manual) {
+  if (!TA || !TA.fillGaps || gapsBusy) return;
+  gapsBusy = true; gapsManual = !!manual;
+  if (manual) { const m = $('gapsMsg'); if (m) m.textContent = 'Checking Garmin for runs that are missing here…'; }
+  try { TA.fillGaps(JSON.stringify(list().map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
+}
 window.telosNative = {
+  async gapsDone(ok, n, err) {
+    gapsBusy = false;
+    const m = $('gapsMsg'), man = gapsManual; gapsManual = false;
+    if (!ok) { if (err !== 'busy' && man && m) m.textContent = 'Could not check: ' + String(err).slice(0, 120); return; }
+    let got = 0; if (n > 0) got = await nImport();
+    if (m && man) m.textContent = n ? `Found ${n} missing run${n === 1 ? '' : 's'} on Garmin and added ${got}${got < n ? ` (${n - got} could not be read)` : ''}.` : 'No missing runs: everything on Garmin is already here.';
+  },
   planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
-  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); planLoad(); },
+  async pending() { const n = await nImport(); await nNames(); if (!n) nRefresh(); planLoad(); if (!gapsAuto) { gapsAuto = true; nGaps(60, false); } },
   remProgress(d, n) { syncMsg(`Re-measuring runs to match Garmin: ${REM.done + d} of ${REM.total}`, 'Syncing…'); },
   async remDone(ok, missing, err) {
     if (ok) { await remImport(JSON.parse(missing || '[]')); REM.done += REM.batch.length; }
