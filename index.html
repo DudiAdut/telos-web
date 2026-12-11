@@ -1806,6 +1806,20 @@ function trendFit(pts, pv) {
   const b = sxy / sxx;
   return { at: t => my + b * (t - mx), perMonth: b * 30.44 * 86400 };
 }
+// Smooth trend: local-linear regression with Gaussian weights (LOESS-like), sampled between the first and last effort.
+function trendSmooth(pts, pv) {
+  if (pts.length < 3) return null;
+  const t0 = pts[0].start, t1 = pts[pts.length - 1].start, span = t1 - t0;
+  if (!(span > 0)) return null;
+  const h = Math.max(span / 4, 14 * 86400), out = [], N = 48;
+  for (let i = 0; i <= N; i++) {
+    const t = t0 + span * i / N; let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const r of pts) { const u = (r.start - t) / h, w = Math.exp(-0.5 * u * u) + 1e-9, x = r.start - t, y = pv(r); sw += w; sx += w * x; sy += w * y; sxx += w * x * x; sxy += w * x * y; }
+    const den = sw * sxx - sx * sx, v = Math.abs(den) > 1e-9 * sw * sw * h * h ? (sxx * sy - sx * sxy) / den : sy / sw; // value at x = 0 (the sample time)
+    out.push([t, v]);
+  }
+  return out;
+}
 function renderProgress(rs) {
   const k = S.k, d = DISTS[k];
   try { moProgress(rs, Date.now() / 1000); } catch (e) { report('moments', e); }
@@ -1941,7 +1955,8 @@ function draw() {
   path += `H${W - R}`;
   const tf = trendFit(pts, pv);
   const clampY = v => Y(Math.max(y0, Math.min(y1, v)));
-  const trend = tf && S.showTrend !== false ? `<line x1="${X(x0)}" y1="${clampY(tf.at(x0))}" x2="${X(x1)}" y2="${clampY(tf.at(x1))}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>` : '';
+  const sm = S.showTrend !== false ? trendSmooth(pts, pv) : null;
+  const trend = sm ? `<path d="${sm.map(([t, v], i) => (i ? 'L' : 'M') + X(t).toFixed(1) + ',' + clampY(v).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round"/>` : '';
   const dots = pts.map((r, i) => `<circle cx="${X(r.start)}" cy="${Y(pv(r))}" r="4.5" fill="var(--m-pace)" stroke="var(--card)" stroke-width="2" opacity=".8"/>`).join('');
   const podIds = podium(list(), k).map(r => r.id);
   const pbd0 = pbs.filter(r => !podIds.includes(r.id) && pts.includes(r));
@@ -4151,7 +4166,7 @@ const INFO = {
     <p>Hills, fartlek, intervals and tempo count as <b>quality</b> runs. The Training chart can show them by type or together in one colour.</p>
     <p class="muted">Tap a run's label to change it; your choice wins and is used for predictions and the training mix.</p>`],
   trend: () => ['PB progression and trend line', `<p><b>PB progression</b> steps down each time you set a new best for this distance (starting from the PB you already had before the period).</p>
-    <p><b>Trend line</b> is a straight best-fit line through all your efforts in the period: it shows whether your typical effort is getting faster, not just your best day. The summary above the chart gives its slope per month.</p>`],
+    <p><b>Trend line</b> is a smooth curve through all your efforts in the period (a moving average of nearby efforts, so it bends with your form): it shows whether your typical effort is getting faster, not just your best day. The summary above the chart gives the overall slope per month.</p>`],
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-info]'); if (!b) return;
