@@ -5482,6 +5482,8 @@ window.telosNative = {
     if (!ok) { if (err !== 'busy' && man && m) m.textContent = 'Could not check: ' + String(err).slice(0, 120); return; }
     let got = 0; if (n > 0) got = await nImport();
     if (m && man) m.textContent = n ? `Found ${n} run${n === 1 ? '' : 's'} on Garmin that ${n === 1 ? 'was' : 'were'} not showing; added ${got}.` + [lastLost.length ? ' Could not read: ' + lastLost.slice(0, 3).join('; ') + '.' : '', unhid.length ? ' Fixed: ' + unhid.join('; ') + '.' : '', hidden.length ? ' ' + hidden.join('; ') + '.' : ''].join('') : 'No missing runs: everything on Garmin is already here.';
+    if (m && man) { const hid = [...runs.values()].filter(r => r.x).sort((a, b) => b.start - a.start);
+      if (hid.length) m.textContent += ` ${hid.length} run${hid.length === 1 ? ' is' : 's are'} hidden with the eye button in Runs, so ${hid.length === 1 ? 'it does' : 'they do'} not count: ${hid.slice(0, 5).map(r => dfmt(r.start) + ' ' + (r.dist / 1000).toFixed(1) + ' km').join(', ')}${hid.length > 5 ? '…' : ''}. Tap the eye in Runs to count one again.`; }
   },
   planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
