@@ -802,6 +802,22 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .latest{grid-column:1/-1;gap:10px;min-height:0}.latest .lh{display:grid;gap:2px}.latest .lh small{opacity:.7;font-size:13px}.latest .lh b{font-size:19px;line-height:1.2}
 .latest .ls{display:flex;gap:18px;flex-wrap:wrap}.latest .ls span{display:grid}.latest .ls b{font-size:22px}.latest .ls small{opacity:.7;font-size:12px}.latest .lt{font-size:13px;font-weight:700;opacity:.8}
 #stravaAuto input.sin{width:auto}
+
+/* drawings (3.20) */
+.hhead{position:relative;grid-column:1/-1;border-radius:22px;overflow:hidden;height:190px}.hhead>svg{position:absolute;inset:0;width:100%;height:100%}
+.hhead .hello{position:absolute;left:18px;bottom:14px;right:18px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}.hhead .hello small{color:#FFE9D6;opacity:1}.hhead.art-day .hello small{color:#fff}
+.art-card{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px}.art-card p{margin:4px 0 0;color:var(--mute);font-size:14px}.art-card .art-empty{flex:0 0 auto;width:120px;height:66px;color:var(--ink)}
+.welcome .art-empty{display:block;margin:0 auto 8px;color:var(--ink)}.welcome.art-card{flex-direction:column;text-align:center}.welcome.art-card .art-empty{width:220px;height:120px}
+.art-dots circle{animation:artdot 1.2s infinite}.art-dots circle:nth-child(2){animation-delay:.2s}.art-dots circle:nth-child(3){animation-delay:.4s}.art-dots circle:nth-child(4){animation-delay:.6s}
+@keyframes artdot{0%,100%{opacity:.25}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.art-dots circle{animation:none}}
+.art-rest{border-radius:18px;overflow:hidden;background:#1A1530;display:flex;flex-direction:column}.art-rest>svg{display:block;width:100%;height:170px}.art-rest .ar-t{padding:12px 16px 16px;color:#F2F2EE}.art-rest small{color:#C9CCE0}.art-rest b{display:block;font-size:22px;margin-top:2px}.art-rest p{margin:4px 0 0;color:#DADCEB;font-size:14px}
+.ach-big{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.ach-big b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--volt,#C8F03C)}
+.ach-m svg{display:block}
+.marks{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0}.marks li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:6px 12px 6px 6px;max-width:100%}.marks li svg{flex:0 0 auto;display:block}.marks b{display:block;font-size:13px}.marks small{display:block;font-size:12px;color:var(--mute)}
+.art-route{margin:12px 0}.art-paper{background:#F4EFE4;color:#1C1A16;border-radius:20px;padding:16px 18px;position:relative}.ap-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B6458;margin-bottom:8px}
+.ap-f{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}.ap-f b{font-size:26px;display:block}.ap-f small{color:#6B6458;font-size:13px}.ap-f ul{list-style:none;margin:0;padding:0;font-size:11px;color:#4A453C;display:grid;gap:3px}.ap-f li{display:flex;align-items:center;gap:6px;white-space:nowrap}.ap-f i{width:16px;height:5px;border-radius:3px;display:inline-block}
+.ap-by{position:absolute;right:16px;bottom:-1px;font-size:0}
+#artSave{margin-top:10px}
 </style>
 </head>
 <body>
@@ -1009,11 +1025,13 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
   <p class="sub" id="rSub"></p>
   <p id="rType" style="margin:-6px 0 12px"></p>
   <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
+  <ul id="rMarks" class="marks hide" aria-label="What stood out in this run"></ul>
   <div id="moRun" class="hide"></div>
   <input id="picFile" type="file" accept="image/*" hidden>
   <div class="stats rstats" id="rStats"></div>
   <div id="rAch" class="hide"></div>
   <div id="rPred" class="hide"></div>
+  <div id="rArt" class="hide art-route"></div>
   <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
   <div class="dc dA">
   <div id="rMapW" class="fsable">
@@ -2555,8 +2573,8 @@ function smoothPace(det) {
   return out;
 }
 const fmtDist = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km';
-function achMedal(n) { // a small medal: gold, silver or bronze, with PB or the rank on it
-  return `<svg viewBox="0 0 40 44" width="40" height="44" aria-hidden="true"><path d="M8 2h9l4 12h-9zM32 2h-9l-4 12h9z" fill="currentColor" opacity=".55"/><circle cx="20" cy="28" r="14" fill="currentColor"/><circle cx="20" cy="28" r="10.5" fill="none" stroke="#0E1014" stroke-opacity=".25" stroke-width="1.5"/><text x="20" y="${n === 1 ? 32 : 33}" text-anchor="middle" font-size="${n === 1 ? 11 : 13}" font-weight="800" fill="#0E1014" fill-opacity=".75">${n === 1 ? 'PR' : n}</text></svg>`;
+function achMedal(n) { // gold, silver or bronze in a laurel wreath, with PB or the rank on it
+  return ART.medal(n, 44, n === 1 ? 'PB' : String(n));
 }
 async function renderRun() {
   const r = runs.get(S.runId);
@@ -2570,6 +2588,7 @@ async function renderRun() {
   if (S.runId !== id) return;
   curDet = det;
   try { moRun(r, det); } catch (e) { report('moments', e); }
+  try { renderMarks(r, det); renderRouteArt(r, det); } catch (e) { report('drawings', e); }
   const sess = (det && det.sess) || {};
   const mt = r.mt || r.time;
   const avg = a => { const v = (a || []).filter(x => x); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
@@ -2600,7 +2619,7 @@ async function renderRun() {
     const d = DISTS[hd.k], dl = hd.d != null && hd.d >= 1 ? fmtT(Math.round(hd.d)) : null;
     const line = hd.rank === 1 ? (hd.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(hd.rank)} fastest ${d.label}`;
     const delta = dl ? `<span class="ach-d up" title="Faster than your previous ${hd.rank === 1 ? 'best' : ORD(hd.rank) + ' fastest'}">▼ ${dl}</span>` : '';
-    $('rAch').innerHTML = `<div class="ach panel"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</div>`;
+    $('rAch').innerHTML = (hd.rank === 1 ? `<div class="ach-big">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></div>` : '') + `<div class="ach panel"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</div>`;
   }
   // Best efforts inside this run, ranked against all runs
   const all = list();
@@ -4328,7 +4347,7 @@ function raceRows() {
   let h = '';
   if (up.length) h += `<ul class="list" id="raceList">${up.map(row).join('')}</ul>`;
   if (past.length) h += `<details style="margin-top:6px"><summary class="muted" style="font-size:13px">Past races (${past.length})</summary><ul class="list">${past.map(row).join('')}</ul></details>`;
-  return h || '<p class="muted" style="margin:0 0 8px">No races yet. Add your first one below.</p>';
+  return h || `<div class="art-card art-nor">${ART.empty('bib')}<div><b>No races yet</b><p>Your first race goes here. Add one below.</p></div></div>`;
 }
 function renderRace(keepForm) {
   const el = $('raceBox'); if (!el) return;
@@ -4489,6 +4508,10 @@ function greeting() {
   const first = (S.runner || '').trim().split(/\s+/)[0];
   return `<div class="hello"><small>${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}</small><b>${part}${first ? ', ' + esc(first) : ''}</b></div>`;
 }
+// The Sunrise runner header with the greeting on it; the scene follows the clock.
+function homeHead() { return `<div class="hhead art-${ART.part(new Date().getHours())}">${ART.header(ART.part(new Date().getHours()))}${greeting()}</div>`; }
+function offlineCard() { return navigator.onLine === false ? `<div class="art-card art-off">${ART.empty('offline')}<div><b>You're offline</b><p>Your runs are safe on this phone. Telos syncs when you're back online.</p></div></div>` : ''; }
+addEventListener('online', () => { try { render(); } catch (e) {} }); addEventListener('offline', () => { try { render(); } catch (e) {} });
 function weekKm(rs) {
   const ws = weekStart(Date.now()), W = new Array(9).fill(0);
   for (const r of rs) { const i = Math.round((ws - weekStart(r.start * 1000)) / (7 * DAY * 1000)); if (i >= 0 && i < 9) W[8 - i] += r.dist / 1000; }
@@ -4498,7 +4521,9 @@ function weekKm(rs) {
 function renderHome(rs) {
   const el = $('bento');
   if (!rs.length) {
-    el.innerHTML = `<div class="welcome tint t-race"><b class="h">Bring in your running history</b><p>Telos reads every run and finds your fastest 400 m, 1 km, 5 km, 10 km, half and marathon inside them.</p><button type="button" class="add" data-go="add">Add your runs</button></div>`;
+    const syncing = (() => { try { return !!(TA && JSON.parse(TA.status()).syncing); } catch (e) { return false; } })();
+    if (syncing) { el.innerHTML = homeHead() + `<div class="welcome art-card">${ART.empty('sync')}<b class="h">Syncing with Garmin</b><p>Bringing in your runs. The first time takes a minute or two.</p></div>`; return; }
+    el.innerHTML = homeHead() + offlineCard() + `<div class="welcome tint t-race">${ART.empty('start')}<b class="h">Bring in your running history</b><p>Telos reads every run and finds your fastest 400 m, 1 km, 5 km, 10 km, half and marathon inside them.</p><button type="button" class="add" data-go="add">Add your runs</button></div>`;
     return;
   }
   const now = Date.now() / 1000, R = nextRace();
@@ -4532,7 +4557,7 @@ function renderHome(rs) {
   if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
   let mo = { hero: '', race: false }, car = '';
   try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
-  el.innerHTML = greeting() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + weekTile + room + `<div class="hchips">${chips}</div>`;
+  el.innerHTML = homeHead() + offlineCard() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + weekTile + room + `<div class="hchips">${chips}</div>`;
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
 // First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
@@ -4587,7 +4612,7 @@ function showHeatDay() {
   box.style.display = '';
   const d = new Date(t), rs = list().filter(r => dayKey(r.start) === t).sort((a, b) => a.start - b.start);
   const head = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  if (!rs.length) { box.innerHTML = `<div class="hd">${head}</div><span class="muted">Rest day</span>`; return; }
+  if (!rs.length) { box.innerHTML = `<div class="art-rest">${ART.rest()}<div class="ar-t"><small>${head}</small><b>Rest day</b><p>Recovery is training too.</p></div></div>`; return; }
   const km = rs.reduce((s, r) => s + r.dist, 0) / 1000;
   box.innerHTML = `<div class="hd">${head} · ${km.toFixed(1)} km${rs.length > 1 ? ' · ' + rs.length + ' runs' : ''}</div><ul class="list wkruns">${rs.map(r => runRowHtml(r, '')).join('')}</ul>`;
 }
@@ -4639,10 +4664,8 @@ const MO = {
     const t = String(label || ''), fs = t.length > 3 ? 13 : 20;
     return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${moGrad(g1, [[0, '#1A2A1C'], [1, '#0E1410']])}</defs><rect width="${w}" height="${h}" fill="url(#${g1})"/>${conf}<g transform="translate(300 88)"><path d="M-20-62h14l10 34h-14ZM20-62H6l-10 34h14Z" fill="#62B8FF"/><circle r="34" fill="#F5C542"/><circle r="25" fill="none" stroke="#A16207" stroke-width="3"/><text y="${fs > 14 ? 7 : 5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#7A4B00" font-family="${MO_FONT}">${esc(t)}</text></g></svg>`;
   },
-  medal(s, t) {
-    t = String(t == null ? 'PB' : t);
-    return `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true"><path d="M20 4h10l6 20H26ZM44 4H34l-6 20h10Z" fill="#62B8FF"/><circle cx="32" cy="40" r="18" fill="#F5C542"/><circle cx="32" cy="40" r="12" fill="none" stroke="#A16207" stroke-width="2.5"/><text x="32" y="45" text-anchor="middle" font-size="${t.length > 2 ? 10 : 13}" font-weight="800" fill="#7A4B00" font-family="${MO_FONT}">${esc(t)}</text></svg>`;
-  },
+  medal(s, t) { return ART.medal(1, s, t == null ? 'PB' : String(t)); },
+
   weeks(vals, c) {
     const mx = Math.max(...vals, 1);
     return `<svg viewBox="0 0 120 56" width="120" height="56" aria-hidden="true">${vals.map((v, i) => { const f = v / mx; return `<rect x="${i * 20 + 2}" y="${(52 - f * 46).toFixed(1)}" width="14" height="${(f * 46).toFixed(1)}" rx="4" fill="${c}" opacity="${(.5 + f * .5).toFixed(2)}"/>`; }).join('')}</svg>`;
@@ -4674,8 +4697,9 @@ function moRouteSvg(pts, c, w, h, marks) {
 }
 const MO_RUNCOL = { race: '#FF7A9A', tempo: '#FF9F5A', long: '#B99CFF', easy: '#62B8FF', intervals: '#F5C542', hills: '#34D399', fartlek: '#FBBF24' };
 // Small route shape for the Runs list, from the 12-point route signature
-function moThumb(r) { // your photo if the run has one, else its route shape (from the 12-point route signature)
+function moThumb(r) { // your photo if the run has one, else its route shape (from the 12-point route signature); a race without a photo: the finish arch
   let shape = '';
+  if (!r.pic && runType(r).k === 'race') return `<span class="mo-thumb" aria-hidden="true">${ART.arch(fmtT(Math.round(r.time)), ART.archCol(r.dist), true)}</span>`;
   if (r.sig && r.sig.length >= 4) {
     const pts = moRoutePts(r.sig.map(p => p[0]), r.sig.map(p => p[1]), null, { x: 14, y: 14, w: 72, h: 72 });
     if (pts) { const c = MO_RUNCOL[runType(r).k] || '#62B8FF', d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(''); shape = `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#121620"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="5" fill="#F3F4F6"/></svg>`; }
@@ -4774,8 +4798,8 @@ function moRun(r, det) { // hero on the run page: your photo, else the route dra
   el.classList.remove('hide');
   if (!pts && !r.pic) { el.innerHTML = `<p class="mo-add"><button type="button" class="ghost" data-pick="${esc(key)}">${MO_CAM} Add photo</button></p>`; return; }
   const ty = runType(r).k, c = MO_RUNCOL[ty] || '#62B8FF', mt = r.mt || r.time;
-  const bg = pts ? moRouteSvg(pts, c, 390, 200, true) : '<svg viewBox="0 0 390 200" preserveAspectRatio="none" aria-hidden="true"><rect width="390" height="200" fill="#121620"/></svg>';
-  el.innerHTML = `<div class="mo-hero mo-run">${bg}${moPicSlot(key, r.pic)}<span class="mo-k">${r.pic ? 'Your photo' : 'Your route'}</span>${moPicBtns(key, r.pic, 'Add photo')}<div class="mo-txt"><div><small>${esc(RT[ty] || '')}</small><b>${(r.dist / 1000).toFixed(1)} km · ${fmtT(Math.round(mt))}</b><div class="mo-chips"><span>${esc(pace(mt, r.dist).replace('/km', ''))} per km</span>${r.hr ? `<span>${r.hr} bpm</span>` : ''}</div></div></div></div>`;
+  const bg = ty === 'race' && !r.pic ? ART.arch(fmtT(Math.round(r.time)), ART.archCol(r.dist)) : pts ? moRouteSvg(pts, c, 390, 200, true) : '<svg viewBox="0 0 390 200" preserveAspectRatio="none" aria-hidden="true"><rect width="390" height="200" fill="#121620"/></svg>';
+  el.innerHTML = `<div class="mo-hero mo-run">${bg}${moPicSlot(key, r.pic)}<span class="mo-k">${r.pic ? 'Your photo' : ty === 'race' ? 'Finish' : 'Your route'}</span>${moPicBtns(key, r.pic, 'Add photo')}<div class="mo-txt"><div><small>${esc(RT[ty] || '')}</small><b>${(r.dist / 1000).toFixed(1)} km · ${fmtT(Math.round(mt))}</b><div class="mo-chips"><span>${esc(pace(mt, r.dist).replace('/km', ''))} per km</span>${r.hr ? `<span>${r.hr} bpm</span>` : ''}</div></div></div></div>`;
 }
 
 // ---------- events ----------
@@ -4788,6 +4812,239 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('.mo-card,.mo-hero[tabindex]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 document.addEventListener('scroll', e => { const row = e.target; if (!row || row.id !== 'moRow') return; const i = Math.round(row.scrollLeft / (row.firstElementChild.offsetWidth + 10)); const dots = row.nextElementSibling; if (dots) dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i)); }, true);
+// ---------- Drawings picked by the runner (Dec 2026): Home header through the day, laurel medals, rest day,
+// pace-coloured route art, finish arch for races, empty states, and run marks. All inline SVG, no images. ----------
+
+// Sunrise and sunset (unix seconds) for the day around t at lat/lon (NOAA's short formula, about a minute off at most).
+function sunTimes(t, lat, lon) {
+  const rad = Math.PI / 180, J = t / 86400 + 2440587.5;
+  const n = Math.round(J - 2451545 + 0.0008 + lon / 360) , Js = n - lon / 360;
+  const M = (357.5291 + 0.98560028 * Js) % 360;
+  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const L = (M + C + 180 + 102.9372) % 360;
+  const Jt = 2451545 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
+  const sd = Math.sin(L * rad) * Math.sin(23.4397 * rad), cd = Math.cos(Math.asin(sd));
+  const cw = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sd) / (Math.cos(lat * rad) * cd);
+  if (cw < -1 || cw > 1) return null; // polar day or night
+  const w = Math.acos(cw) / rad / 360, u = j => Math.round((j - 2440587.5) * 86400);
+  return { rise: u(Jt - w), set: u(Jt + w) };
+}
+const HOME_LL = [32.08, 34.78]; // Tel Aviv: used when a run has no GPS
+const runLL = r => r && r.sig && r.sig.length ? r.sig[0] : HOME_LL;
+
+const ART = {
+  // A small runner, mid-stride, facing right (flip with a negative x scale).
+  runner(x, y, s, c, lamp, flip) { // feet at (x, y), about 44 px tall at s = 1; flip = facing left
+    return `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="-38" r="5.5" fill="${c}" stroke="none"/>${lamp ? '<circle cx="10" cy="-39" r="2.2" fill="#FFE9A8" stroke="none"/>' : ''}<path d="M3 -31 L-2 -15" stroke-width="5.5"/><path d="M2 -28 L9 -22 L15 -27M2 -28 L-6 -23 L-9 -16" stroke-width="3.6"/><path d="M-2 -15 L7 -8 L5 0M-2 -15 L-8 -6 L-17 -8" stroke-width="4.2"/></g>`;
+  },
+
+  // Which part of the day: morning, day, evening or night (hour of the phone's clock).
+  part(h) { return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night'; },
+  // Home header: the Sunrise runner, recoloured for the time of day.
+  header(part) {
+    const g = moId('hh'), gl = moId('hg'), w = 390, h = 210;
+    const P = {
+      morning: { sky: [[0, '#231C47'], [.45, '#7A3B6B'], [.75, '#E0715E'], [1, '#FFC27A']], sun: [272, 140, 30, '#FFE1A0'], glow: '#FFE3A3', h1: '#5A3554', h2: '#3A2440', h3: '#221729', run: '#120D18', path: '#E9A06A' },
+      day: { sky: [[0, '#2D74C9'], [1, '#9CD3FF']], sun: [300, 46, 22, '#FFF3C2'], glow: '#FFFFFF', h1: '#6FAE62', h2: '#4E8E4E', h3: '#3A7240', run: '#14301A', path: '#F2E6B0' },
+      evening: { sky: [[0, '#3B2A6A'], [.55, '#E0715E'], [1, '#FF9F4A']], sun: [90, 140, 32, '#FFB36B'], glow: '#FFC68A', h1: '#4A2A4E', h2: '#33213F', h3: '#1D1428', run: '#120D18', path: '#FFB36B' },
+      night: { sky: [[0, '#0B1030'], [1, '#1A2048']], moon: true, h1: '#1F2647', h2: '#171D3A', h3: '#10142C', run: '#05070F', path: '#8EA0D8' },
+    }[part] || {};
+    let sky = `<rect width="${w}" height="${h}" fill="url(#${g})"/>`;
+    if (P.moon) {
+      const r = moRnd(5); for (let i = 0; i < 40; i++) sky += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * 110).toFixed(0)}" r="${(r() * 1.1 + .3).toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
+      sky += `<circle cx="300" cy="52" r="22" fill="#F6EED2"/><circle cx="310" cy="44" r="19" fill="#0E1334"/>`;
+    } else {
+      const [sx, sy, sr, sc] = P.sun;
+      sky += `<circle cx="${sx}" cy="${sy}" r="${sr * 2.4}" fill="url(#${gl})"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="${sc}"/>`;
+      if (part === 'day') sky += `<g fill="#F4F8FF" fill-opacity=".9"><ellipse cx="80" cy="44" rx="30" ry="9"/><ellipse cx="98" cy="37" rx="17" ry="9"/><ellipse cx="200" cy="70" rx="22" ry="6"/></g>`;
+      else sky += `<g fill="none" stroke="${P.h2}" stroke-width="1.6" stroke-linecap="round"><path d="M96 58 q5 -5 10 0 q5 -5 10 0"/><path d="M122 46 q4 -4 8 0 q4 -4 8 0"/></g>`;
+    }
+    const lamp = part === 'night' ? `<path d="M152 102 L214 116 L214 140 Z" fill="#FFE9A8" fill-opacity=".16"/>` : '';
+    const flip = part === 'evening';
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${moGrad(g, P.sky)}<radialGradient id="${gl}"><stop offset="0" stop-color="${P.glow || '#fff'}" stop-opacity=".8"/><stop offset="1" stop-color="${P.glow || '#fff'}" stop-opacity="0"/></radialGradient></defs>${sky}`
+      + `<path d="M0 132 L38 114 L68 124 L106 98 L144 120 L184 106 L222 126 L258 112 L306 130 L346 114 L390 124 V${h} H0Z" fill="${P.h1}"/>`
+      + `<path d="M0 154 C66 134 120 152 186 142 S318 132 390 148 V${h} H0Z" fill="${P.h2}"/>`
+      + `<path d="M0 180 C88 162 166 178 252 168 S352 162 390 172 V${h} H0Z" fill="${P.h3}"/>`
+      + `<path d="M${flip ? 270 : 120} ${h} C${flip ? 240 : 150} 198 ${flip ? 200 : 190} 188 ${flip ? 150 : 236} 178 S${flip ? 60 : 300} 168 ${flip ? 0 : 390} 164" fill="none" stroke="${P.path}" stroke-opacity=".5" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`
+      + lamp + (flip ? ART.runner(250, 146, 1.15, P.run, false, true) : ART.runner(140, 147, 1.15, P.run, part === 'night')) + '</svg>';
+  },
+  // Gold / silver / bronze medal in a laurel wreath. place 1..3; big shows the distance and time on the medal.
+  medal(place, size, top, bottom) {
+    const C = [null, ['#FFF0A8', '#F3C649', '#B9831C', '#5C3A06'], ['#FFFFFF', '#D9DEE6', '#8D96A3', '#3D4450'], ['#FFD9B8', '#D9925A', '#8C5427', '#4A2810']][place] || [, '#F3C649', '#F3C649', '#B9831C', '#5C3A06'];
+    const g = moId('md');
+    const leaf = (cx, cy, a, rx, ry, f) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${a} ${cx} ${cy})"/>`;
+    let wreath = '';
+    [[44, 222, -62], [38, 196, -82], [38, 170, -100], [46, 145, -120], [60, 124, -140]].forEach(([x, y, a]) => { wreath += leaf(x, y, a, 13, 6, '#9CC93A') + leaf(260 - x, y, -a, 13, 6, '#9CC93A'); });
+    [[58, 236, -20], [52, 208, -40], [50, 182, -60], [54, 156, -80]].forEach(([x, y, a]) => { wreath += leaf(x, y, a, 10, 4.5, '#C8F03C') + leaf(260 - x, y, -a, 10, 4.5, '#C8F03C'); });
+    const t1 = top == null ? '' : String(top), t2 = bottom == null ? '' : String(bottom);
+    const txt = t2 ? `<text x="130" y="170" text-anchor="middle" font-family="${MO_FONT}" font-size="${t1.length > 4 ? 22 : 30}" font-weight="800" fill="${C[3]}">${esc(t1)}</text><text x="130" y="203" text-anchor="middle" font-family="${MO_FONT}" font-size="${t2.length > 6 ? 19 : 24}" font-weight="700" fill="${C[3]}">${esc(t2)}</text>`
+      : `<text x="130" y="${t1.length > 2 ? 192 : 200}" text-anchor="middle" font-family="${MO_FONT}" font-size="${t1.length > 2 ? 34 : 56}" font-weight="800" fill="${C[3]}">${esc(t1)}</text>`;
+    return `<svg viewBox="0 30 260 250" width="${size}" height="${Math.round(size * 250 / 260)}" aria-hidden="true"><defs><radialGradient id="${g}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="${C[0]}"/><stop offset=".45" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></radialGradient></defs>`
+      + `<path d="M98 30 L130 100 L110 108 L72 30Z" fill="#C8F03C"/><path d="M162 30 L130 100 L150 108 L188 30Z" fill="#FF9F4A"/>`
+      + `<g fill="none" stroke="#7FA82A" stroke-width="3" stroke-linecap="round"><path d="M62 248 C34 214 34 154 66 118"/><path d="M198 248 C226 214 226 154 194 118"/></g>${wreath}`
+      + `<path d="M112 258 Q130 248 148 258 L140 270 Q130 264 120 270Z" fill="#C8F03C"/>`
+      + `<circle cx="130" cy="180" r="70" fill="url(#${g})" stroke="${C[2]}" stroke-width="3"/><circle cx="130" cy="180" r="56" fill="none" stroke="${C[0]}" stroke-opacity=".7" stroke-width="2"/>${txt}</svg>`;
+  },
+  // Rest day: a cup of coffee steaming under the moon.
+  rest() {
+    const g = moId('rn'), r = moRnd(9); let st = '';
+    for (let i = 0; i < 16; i++) st += `<circle cx="${(r() * 354).toFixed(0)}" cy="${(r() * 120).toFixed(0)}" r="${(r() * 1 + .4).toFixed(1)}" fill="#F2F2EE" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
+    return `<svg viewBox="0 0 354 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${moGrad(g, [[0, '#121735'], [1, '#2A2450']])}</defs><rect width="354" height="220" fill="url(#${g})"/>${st}`
+      + `<circle cx="268" cy="58" r="28" fill="#F6EED2"/><circle cx="281" cy="49" r="25" fill="#16193B"/>`
+      + `<rect y="176" width="354" height="44" fill="#1A1530"/><rect y="172" width="354" height="6" fill="#3B2F5A"/>`
+      + `<ellipse cx="160" cy="176" rx="66" ry="9" fill="#C9BFA6"/><ellipse cx="160" cy="174" rx="60" ry="6" fill="#E6DDC6"/>`
+      + `<path d="M118 108 H202 L194 166 Q192 176 182 176 H138 Q128 176 126 166 Z" fill="#F2EBDD"/><ellipse cx="160" cy="109" rx="41" ry="7" fill="#5B3A24"/>`
+      + `<path d="M202 124 C226 120 228 152 198 154" fill="none" stroke="#F2EBDD" stroke-width="8" stroke-linecap="round"/><path d="M128 130 H194" stroke="#C8F03C" stroke-width="5" stroke-linecap="round"/>`
+      + `<g fill="none" stroke="#F2F2EE" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"><path d="M146 96 C138 84 154 78 146 64"/><path d="M162 92 C154 78 172 72 162 54"/><path d="M178 96 C170 84 186 78 178 66"/></g></svg>`;
+  },
+  // Finish arch with the race clock. small = run-list thumbnail.
+  arch(clock, col, small) {
+    col = col || '#FF9F4A';
+    if (small) return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#1B2030"/><path d="M0 100 L38 66 H62 L100 100Z" fill="#2B3142"/><path d="M20 100 V40 Q20 22 38 22 H62 Q80 22 80 40 V100" fill="none" stroke="${col}" stroke-width="9"/><rect x="30" y="36" width="40" height="15" rx="3" fill="#0B0D12"/><text x="50" y="47.5" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="${String(clock).length > 5 ? 8.5 : 11}" font-weight="700" fill="#C8F03C">${esc(clock)}</text></svg>`;
+    return `<svg viewBox="0 0 390 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="390" height="200" fill="#1B2030"/><path d="M0 200 L148 112 H242 L390 200Z" fill="#2B3142"/>`
+      + `<path d="M195 118 V200" stroke="#F2F2EE" stroke-opacity=".5" stroke-width="2" stroke-dasharray="10 10"/><path d="M146 116 H244" stroke="#F2F2EE" stroke-width="3"/>`
+      + `<path d="M96 200 V70 Q96 34 132 34 H258 Q294 34 294 70 V200" fill="none" stroke="${col}" stroke-width="22"/><rect x="122" y="20" width="146" height="34" rx="6" fill="#0E1014"/>`
+      + `<text x="195" y="44" text-anchor="middle" font-family="${MO_FONT}" font-size="18" font-weight="800" letter-spacing="4" fill="${col}">FINISH</text>`
+      + `<rect x="145" y="66" width="100" height="30" rx="5" fill="#0B0D12" stroke="#3A4050"/><text x="195" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="17" font-weight="700" fill="#C8F03C">${esc(clock)}</text>`
+      + `<g fill="#C8F03C"><rect x="50" y="40" width="5" height="9" rx="1" transform="rotate(20 50 40)"/><rect x="330" y="54" width="5" height="9" rx="1" transform="rotate(-30 330 54)"/></g><g fill="#4FB3FF"><rect x="70" y="90" width="5" height="9" rx="1" transform="rotate(-25 70 90)"/><rect x="316" y="110" width="5" height="9" rx="1" transform="rotate(35 316 110)"/></g></svg>`;
+  },
+  archCol(m) { return m >= 40000 ? '#FF9F4A' : m >= 20000 ? '#B69CFF' : m >= 9000 ? '#C8F03C' : '#4FB3FF'; },
+  // Empty states.
+  empty(k) {
+    const s = {
+      start: `<path d="M0 110 H220" stroke="#2A2E36" stroke-width="2"/><path d="M20 110 L200 110" stroke="currentColor" stroke-width="4" stroke-dasharray="12 8"/><path d="M46 110 V26 M174 110 V26" stroke="#9AA0A8" stroke-width="6" stroke-linecap="round"/><rect x="40" y="18" width="140" height="28" rx="6" fill="#C8F03C"/><text x="110" y="37" text-anchor="middle" font-family="${MO_FONT}" font-size="14" font-weight="800" letter-spacing="3" fill="#0E1014">START</text>`,
+      bib: `<rect x="56" y="14" width="108" height="92" rx="10" fill="#F2F2EE"/><circle cx="70" cy="28" r="4" fill="#0E1014"/><circle cx="150" cy="28" r="4" fill="#0E1014"/><circle cx="70" cy="92" r="4" fill="#0E1014"/><circle cx="150" cy="92" r="4" fill="#0E1014"/><rect x="56" y="40" width="108" height="12" fill="#FF9F4A"/><text x="110" y="90" text-anchor="middle" font-family="${MO_FONT}" font-size="34" font-weight="800" fill="#0E1014">?</text>`,
+      offline: `<path d="M66 92 H158 A26 26 0 0 0 152 41 A36 36 0 0 0 84 46 A24 24 0 0 0 66 92Z" fill="none" stroke="#9AA0A8" stroke-width="6" stroke-linejoin="round"/><path d="M60 22 L164 104" stroke="#FF9F4A" stroke-width="7" stroke-linecap="round"/>`,
+      sync: `<rect x="22" y="34" width="44" height="52" rx="14" fill="none" stroke="currentColor" stroke-width="5"/><path d="M34 34 V20 H54 V34 M34 86 V100 H54 V86" fill="none" stroke="#9AA0A8" stroke-width="5" stroke-linejoin="round"/><path d="M36 62 l6 -10 6 14 6 -8" fill="none" stroke="#C8F03C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#C8F03C" class="art-dots"><circle cx="88" cy="60" r="4"/><circle cx="108" cy="60" r="4"/><circle cx="128" cy="60" r="4"/><circle cx="148" cy="60" r="4"/></g><rect x="164" y="22" width="40" height="76" rx="9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M178 90 h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
+    }[k] || '';
+    return `<svg class="art-empty" viewBox="0 0 220 120" width="220" height="120" aria-hidden="true">${s}</svg>`;
+  },
+};
+
+// ---------- Route art: the route on paper, coloured by pace (faster / steady / slower than this run's own average) ----------
+const ART_PACE = ['#E8762C', '#7DB33A', '#3F7FD6'];
+function artRoute(r, det) {
+  if (!det || !det.la || !det.lo || det.la.length < 20 || r.tread) return null;
+  const pts = moRoutePts(det.la, det.lo, det.d, { x: 16, y: 16, w: 286, h: 290 });
+  if (!pts || pts.length < 20) return null;
+  const T = det.t, D = det.d, n = Math.min(pts.length, T.length, D.length);
+  const avg = (r.mt || r.time) / (r.dist / 1000), lo = avg - 20, hi = avg + 20; // seconds per km
+  // pace over a ~150 m window around each point
+  const band = i => {
+    let a = i, b = i;
+    while (a > 0 && D[i] - D[a] < 75) a--;
+    while (b < n - 1 && D[b] - D[i] < 75) b++;
+    const dd = D[b] - D[a], tt = T[b] - T[a];
+    if (!(dd > 20) || !(tt > 0)) return 1;
+    const p = tt / (dd / 1000);
+    return p < lo ? 0 : p > hi ? 2 : 1;
+  };
+  let segs = '', cur = band(0), d0 = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < n; i++) {
+    const b = band(i), xy = `${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+    d0 += 'L' + xy;
+    if (b !== cur || i === n - 1) { segs += `<path d="${d0}" stroke="${ART_PACE[cur]}"/>`; d0 = 'M' + xy; cur = b; }
+  }
+  const s = pts[0], e = pts[n - 1];
+  const fmtP = p => `${Math.floor(p / 60)}:${String(Math.round(p % 60)).padStart(2, '0')}`;
+  return {
+    svg: `<svg viewBox="0 0 318 322" width="100%" role="img" aria-label="Your route coloured by pace"><g fill="none" stroke="#E2DACA" stroke-width="1"><path d="M0 60 H318M0 140 H318M0 220 H318M0 300 H318M60 0 V322M150 0 V322M240 0 V322"/></g><g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${segs}</g><circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="7" fill="#1C1A16"/><circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="3" fill="#F4EFE4"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="#1C1A16"/></svg>`,
+    legend: [`faster than ${fmtP(lo)}`, `${fmtP(lo)} to ${fmtP(hi)}`, `slower than ${fmtP(hi)}`],
+  };
+}
+function renderRouteArt(r, det) {
+  const el = $('rArt'); if (!el) return;
+  const a = artRoute(r, det);
+  el.classList.toggle('hide', !a);
+  if (!a) { el.innerHTML = ''; return; }
+  const when = new Date(r.start * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  el.innerHTML = `<div class="art-paper" id="artPaper"><div class="ap-h"><span>${esc((r.name && !isDefName(r.name) ? r.name : RT[runType(r).k] + ' run'))}</span><span>${esc(when)}</span></div>${a.svg}<div class="ap-f"><div><b class="num">${(r.dist / 1000).toFixed(2)} km</b><small>${fmtT(Math.round(r.mt || r.time))} · ${pace(r.mt || r.time, r.dist)}${r.asc ? ' · ' + Math.round(r.asc) + ' m climb' : ''}</small></div><ul>${a.legend.map((t, i) => `<li><i style="background:${ART_PACE[i]}"></i>${t}</li>`).join('')}</ul></div><div class="ap-by">Telos</div></div><button type="button" class="ghost" id="artSave">Save picture</button><span class="muted" id="artMsg"></span>`;
+}
+// Draw the paper card to a PNG (1080 px wide) and save it: Android saves to Pictures/Telos, a browser downloads it.
+async function artSave(r) {
+  const card = $('artPaper'), svg = card && card.querySelector('svg'); if (!svg) return;
+  const W = 1080, s = W / 354, H = Math.round(card.offsetHeight * s) || 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#F4EFE4'; x.fillRect(0, 0, W, H);
+  const img = new Image(), src = new XMLSerializer().serializeToString(svg);
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
+  const top = 56 * s; x.drawImage(img, 18 * s, top, 318 * s, 322 * s);
+  x.fillStyle = '#6B6458'; x.font = `700 ${12 * s}px Inter, sans-serif`; x.fillText(card.querySelector('.ap-h span').textContent.toUpperCase(), 18 * s, 34 * s);
+  x.fillStyle = '#1C1A16'; x.font = `800 ${30 * s}px Inter, sans-serif`; x.fillText(`${(r.dist / 1000).toFixed(2)} km`, 18 * s, top + 330 * s + 34 * s);
+  x.fillStyle = '#6B6458'; x.font = `400 ${13 * s}px Inter, sans-serif`; x.fillText(card.querySelector('.ap-f small').textContent, 18 * s, top + 330 * s + 56 * s);
+  x.textAlign = 'right'; x.fillText('Telos', W - 18 * s, H - 14 * s);
+  const url = c.toDataURL('image/png'), name = `Telos route ${new Date(r.start * 1000).toISOString().slice(0, 10)}.png`;
+  if (TA && TA.saveImage) { const where = TA.saveImage(url.split(',')[1], name); $('artMsg').textContent = where ? ' Saved to ' + where : ' Could not save the picture'; return; }
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+document.addEventListener('click', e => { if (e.target.closest('#artSave')) { const r = runs.get(S.runId); if (r) artSave(r).catch(err => { report('route picture', err); $('artMsg').textContent = ' Could not make the picture'; }); } });
+
+// ---------- Run marks: small drawings when something about a run stands out ----------
+const MARK = {
+  sunrise: ['Sunrise run', '#3A2440', '<circle cx="32" cy="42" r="12" fill="#FFC27A"/><rect x="6" y="42" width="52" height="16" fill="#3A2440"/><path d="M8 42 H56" stroke="#FFC27A" stroke-width="3" stroke-linecap="round"/><g stroke="#FFC27A" stroke-width="3" stroke-linecap="round"><path d="M32 18 v6M16 26 l4 4M48 26 l-4 4"/></g>'],
+  sunset: ['Sunset run', '#4A2A4E', '<circle cx="32" cy="38" r="12" fill="#FF9F4A"/><rect x="6" y="40" width="52" height="18" fill="#4A2A4E"/><path d="M8 40 H56M16 48 H48" stroke="#FF9F4A" stroke-width="3" stroke-linecap="round"/>'],
+  night: ['Night run', '#141A35', '<circle cx="30" cy="32" r="14" fill="#F2F2EE"/><circle cx="38" cy="26" r="12" fill="#141A35"/><g fill="#F2F2EE"><circle cx="48" cy="44" r="1.6"/><circle cx="16" cy="16" r="1.2"/><circle cx="50" cy="16" r="1"/></g>'],
+  early: ['Early bird', '#33281A', '<circle cx="32" cy="32" r="18" fill="none" stroke="#F3C649" stroke-width="4"/><path d="M32 20 V32 L40 38" fill="none" stroke="#F3C649" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
+  indoor: ['Indoor run', '#23272F', '<path d="M12 46 L44 46 L52 30" fill="none" stroke="#9AA0A8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 46 h30" stroke="#C8F03C" stroke-width="4" stroke-linecap="round"/><path d="M50 30 V18" stroke="#9AA0A8" stroke-width="4" stroke-linecap="round"/><rect x="44" y="12" width="14" height="8" rx="2" fill="#C8F03C"/>'],
+  climb: ['Big climb', '#203424', '<path d="M8 52 L26 22 L34 34 L42 26 L56 52Z" fill="#5E9E5A"/><path d="M26 22 V8" stroke="#F2F2EE" stroke-width="3" stroke-linecap="round"/><path d="M26 8 h12 l-3 4 3 4 h-12" fill="#FF9F4A"/>'],
+  week: ['Biggest week', '#2A3318', '<g fill="#9CC93A"><rect x="12" y="38" width="8" height="14" rx="2"/><rect x="24" y="30" width="8" height="22" rx="2"/><rect x="36" y="24" width="8" height="28" rx="2"/></g><rect x="48" y="12" width="8" height="40" rx="2" fill="#C8F03C"/>'],
+  longest: ['Longest run', '#2E2340', '<path d="M10 44 C22 20 42 20 54 44" fill="none" stroke="#B69CFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/><circle cx="10" cy="44" r="5" fill="#B69CFF"/><path d="M54 44 V24" stroke="#F2F2EE" stroke-width="3" stroke-linecap="round"/><path d="M54 24 h-10 l3 4 -3 4 h10" fill="#C8F03C"/>'],
+  negsplit: ['Negative split', '#18303A', '<path d="M10 46 H30 L54 18" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 18 H54 V28" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 12 V52" stroke="#9AA0A8" stroke-width="2" stroke-dasharray="3 4"/>'],
+  streak: ['Run streak', '#3A2418', '<path d="M32 10 C38 22 48 26 46 40 A14 14 0 0 1 18 40 C17 32 22 28 24 22 C26 28 30 30 32 26 C34 20 30 16 32 10Z" fill="#FF7A3D"/><path d="M32 30 C36 36 40 38 38 44 A6 6 0 0 1 26 44 C26 40 30 38 32 30Z" fill="#FFC27A"/>'],
+  place: ['New place', '#2A2F1A', '<path d="M32 54 C22 42 16 34 16 26 A16 16 0 0 1 48 26 C48 34 42 42 32 54Z" fill="#C8F03C"/><circle cx="32" cy="26" r="6" fill="#2A2F1A"/>'],
+  steady: ['Steady pacer', '#1F2A3A', '<path d="M14 44 C20 24 26 24 32 34 S44 44 50 20" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round"/><g fill="#C8F03C"><circle cx="14" cy="44" r="4"/><circle cx="50" cy="20" r="4"/></g>'],
+};
+const markIcon = (k, s) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true"><rect width="64" height="64" rx="16" fill="${MARK[k][1]}"/>${MARK[k][2]}</svg>`;
+const kmDist = (a, b) => { const R = 6371, rad = Math.PI / 180, dLa = (b[0] - a[0]) * rad, dLo = (b[1] - a[1]) * rad; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+
+// Marks for run r, from all runs (rs, any order) and the run's detail (det, optional). Returns [{k, why}].
+function runMarks(r, rs, det) {
+  const out = [], add = (k, why) => out.push({ k, why });
+  const all = rs.filter(x => !x.x).sort((a, b) => a.start - b.start), before = all.filter(x => x.start < r.start);
+  const end = r.start + (r.time || 0), ll = runLL(r), sun = sunTimes(r.start, ll[0], ll[1]);
+  const hour = new Date(r.start * 1000).getHours();
+  if (r.tread) add('indoor', 'Treadmill or no GPS');
+  else if (sun) {
+    if (Math.abs(r.start - sun.rise) <= 2700 || (r.start < sun.rise && end > sun.rise)) add('sunrise', 'You ran as the sun came up');
+    else if (Math.abs(end - sun.set) <= 2700 || (r.start < sun.set && end > sun.set)) add('sunset', 'You ran into the sunset');
+    else if (r.start > sun.set + 2700 || end < sun.rise - 2700) add('night', 'After dark');
+  }
+  if (hour < 6 && hour >= 3) add('early', 'Out the door before 6:00');
+  const km = r.dist / 1000;
+  if (km >= 3 && ((r.asc && r.asc / km >= 15) || r.hrp >= 5)) add('climb', r.hrp >= 5 ? `${r.hrp} hill repeats` : `${Math.round(r.asc)} m of climbing`);
+  if (before.length >= 20 && r.dist > Math.max(...before.map(x => x.dist))) add('longest', 'The farthest you have ever run');
+  // biggest week: this run lifted its week above every earlier week
+  const wk = t => weekStart(t * 1000), ws = wk(r.start), weeks = new Map();
+  for (const x of before) { const w = wk(x.start); weeks.set(w, (weeks.get(w) || 0) + x.dist); }
+  const prevMax = Math.max(0, ...[...weeks.entries()].filter(([w]) => w < ws).map(([, v]) => v)), inWeek = weeks.get(ws) || 0;
+  if (before.length >= 20 && inWeek <= prevMax && inWeek + r.dist > prevMax) add('week', `${((inWeek + r.dist) / 1000).toFixed(1)} km this week, your most ever`);
+  // streak: 7, 14, 21… days in a row, on the first run of the day that reaches it
+  const days = new Set(all.filter(x => x.start <= r.start).map(x => dayKey(x.start))), today = dayKey(r.start);
+  if (!before.some(x => dayKey(x.start) === today)) {
+    let n = 0, d = new Date(today);
+    while (days.has(d.getTime())) { n++; d.setDate(d.getDate() - 1); }
+    if (n >= 7 && n % 7 === 0) add('streak', `${n} days in a row`);
+  }
+  // new place: starts more than 30 km from every earlier run's start
+  if (r.sig && r.sig.length) { const prev = before.filter(x => x.sig && x.sig.length); if (prev.length >= 10 && prev.every(x => kmDist(x.sig[0], r.sig[0]) > 30)) add('place', 'Your first run around here'); }
+  // from the detail: negative split and steady pace
+  const ty = runType(r).k, steadyType = !['intervals', 'fartlek', 'hills'].includes(ty);
+  if (det && det.d && det.t && det.d.length > 20 && km >= 5 && steadyType) {
+    const D = det.d, T = det.t, tot = D[D.length - 1], at = m => { let i = 0; while (i < D.length - 1 && D[i] < m) i++; return T[i]; };
+    const h1 = at(tot / 2) - T[0], h2 = T[T.length - 1] - at(tot / 2);
+    if (h2 < h1 * 0.99) add('negsplit', `Second half ${fmtT(Math.round(h1 - h2))} faster`);
+    const sp = []; for (let k = 1; k * 1000 <= tot; k++) sp.push(at(k * 1000) - at((k - 1) * 1000));
+    if (sp.length >= 5) { const av = sp.reduce((a, b) => a + b, 0) / sp.length; if (sp.every(s => Math.abs(s - av) <= 10)) add('steady', 'Every kilometre within 10 s of your average'); }
+  }
+  return out;
+}
+function renderMarks(r, det) {
+  const el = $('rMarks'); if (!el) return;
+  let m = []; try { m = runMarks(r, [...runs.values()], det); } catch (e) { report('run marks', e); }
+  el.classList.toggle('hide', !m.length);
+  el.innerHTML = m.map(x => `<li title="${esc(x.why)}">${markIcon(x.k, 30)}<span><b>${MARK[x.k][0]}</b><small>${esc(x.why)}</small></span></li>`).join('');
+}
 // Run names: rename a run yourself, and take Strava's name for runs that only have a default Garmin name.
 // Order of preference: a name you typed (nm 'user') > Garmin's own title > Strava's title > a default name.
 function nameFormShow(on) { $('rNameF').classList.toggle('hide', !on); $('rNameBtn').classList.toggle('hide', on); }
