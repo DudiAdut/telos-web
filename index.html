@@ -5401,7 +5401,7 @@ async function nImport() {
     const after = bests(list());
     const newPB = DISTS.filter((_, k) => after[k] && (!before[k] || after[k].e[k] < before[k].e[k])).map(d => d.label);
     syncMsg(`${added} new run${added === 1 ? '' : 's'} from Garmin${newPB.length ? ' · New PB: ' + newPB.join(', ') : ''}${lost ? ` · ${lost} not added: ${lastLost.slice(0, 3).join('; ')}` : ''}${unhid.length ? ' · ' + unhid.join('; ') : ''}${hidden.length ? ' · ' + hidden.join('; ') : ''}`);
-  } catch (e) { report('Garmin import', e); } finally { importing = false; }
+  } catch (e) { report('Garmin import', e); try { saveLocal(); render(); } catch (e2) {} } finally { importing = false; } // runs already read are saved even if something after them fails
   return added;
 }
 // Move a run to its corrected start time (and id), merging with a copy that already sits there.
