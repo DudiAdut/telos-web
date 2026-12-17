@@ -818,6 +818,12 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .ap-f{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}.ap-f b{font-size:26px;display:block}.ap-f small{color:#6B6458;font-size:13px}.ap-f ul{list-style:none;margin:0;padding:0;font-size:11px;color:#4A453C;display:grid;gap:3px}.ap-f li{display:flex;align-items:center;gap:6px;white-space:nowrap}.ap-f i{width:16px;height:5px;border-radius:3px;display:inline-block}
 .ap-by{position:absolute;right:16px;bottom:-1px;font-size:0}
 #artSave{margin-top:10px}
+
+/* recent records (3.21) */
+.recs li{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.recs .rec-m{flex:0 0 auto;margin-top:2px}.recs .rec-b{display:grid;gap:2px;min-width:0}.recs .rec-b>small{color:var(--mute)}
+.rec-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rec-p{font-size:13px;background:var(--card2);border-radius:8px;padding:3px 8px;white-space:nowrap}.rec-p em{font-style:normal;color:var(--volt,#C8F03C);font-weight:700}
+.recs-h{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:default}.recs-h .rh{display:flex;justify-content:space-between;align-items:center}.recs-h .rh b{font-size:17px}.recs-h .link{background:none;border:0;color:var(--volt,#C8F03C);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
+.rec-p{font-size:13px;padding:4px 9px}.rec-p b{font-weight:600;color:var(--mute)}.rec-p .rt{font-weight:700;font-variant-numeric:tabular-nums}.rec-p.rec-more{color:var(--mute);font-weight:600}.recs .rec-b>b{font-size:15px}
 </style>
 </head>
 <body>
@@ -882,6 +888,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 </section>
 
 <section data-d="dcols prog" id="v-progress" class="hide">
+  <div id="recBlk" class="hide"><div class="head"><h2>Recent records</h2></div><ul class="list recs" id="recList"></ul></div>
   <div class="chips" id="distChips" role="group" aria-label="Distance"></div>
   <div id="lrView">
     <div class="head"><h2>Longest run</h2><span class="num" id="lrBest"></span></div>
@@ -1706,6 +1713,21 @@ function achievements(r) {
   }
   return out;
 }
+// Recent records: runs that beat your best at one or more distances, newest first. A first-ever time at a
+// distance is not a broken record, so it is left out. Each entry: {r, recs: [{k, t, prev, d}]}.
+function recentRecords(rs, limit) {
+  const all = rs.filter(ok).sort((a, b) => a.start - b.start), best = DISTS.map(() => null), out = [];
+  for (const r of all) {
+    const recs = [];
+    for (const k of DORD) {
+      const t = r.e[k]; if (t == null) continue;
+      if (best[k] != null && t < best[k]) recs.push({ k, t, prev: best[k], d: best[k] - t });
+      if (best[k] == null || t < best[k]) best[k] = t;
+    }
+    if (recs.length) out.push({ r, recs });
+  }
+  return out.reverse().slice(0, limit || 10);
+}
 const ORD = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
 function achHead(a) { // the one to show big: the longest distance with the best rank
   return a.slice().sort((x, y) => x.rank - y.rank || DISTS[y.k].m - DISTS[x.k].m)[0];
@@ -1851,9 +1873,22 @@ function trendSmooth(pts, pv) {
   }
   return out;
 }
+function recRow(x, max) {
+  const ago = Math.floor((Date.now() / 1000 - x.r.start) / 86400), when = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? ago + ' days ago' : dfmt(x.r.start);
+  const recs = x.recs.slice().sort((a, b) => DISTS[b.k].m - DISTS[a.k].m);
+  return `<li data-id="${esc(x.r.id)}" tabindex="0"><span class="rec-m">${MO.medal(30)}</span><span class="rec-b"><b>${esc(x.r.name && !isDefName(x.r.name) ? x.r.name : dfmt(x.r.start))}</b><small>${when}${x.r.name && !isDefName(x.r.name) ? '' : ' · ' + (x.r.dist / 1000).toFixed(1) + ' km'}</small><span class="rec-c">${recs.slice(0, max || 99).map(q => `<span class="rec-p"><b>${DISTS[q.k].label}</b> <span class="rt">${fmtT(q.t)}</span> <em>−${fmtT(q.d)}</em></span>`).join('')}${max && recs.length > max ? `<span class="rec-p rec-more">+${recs.length - max} more</span>` : ''}</span></span></li>`;
+}
+function renderRecent(rs) {
+  const list = recentRecords(rs, 10);
+  $('recBlk').classList.toggle('hide', !list.length);
+  $('recList').innerHTML = list.map(x => recRow(x)).join('');
+}
+$('recList').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; });
+$('recList').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li[data-id]'); if (li) location.hash = 'run-' + li.dataset.id; } });
 function renderProgress(rs) {
   const k = S.k, d = DISTS[k];
   try { moProgress(rs, Date.now() / 1000); } catch (e) { report('moments', e); }
+  try { renderRecent(rs); } catch (e) { report('recent records', e); }
   $('distChips').innerHTML = DORD.map(i => `<button class="chip" type="button" data-k="${i}" aria-pressed="${!S.lrMode && i === k}">${DISTS[i].label}</button>`).join('') + `<button class="chip" type="button" data-k="L" aria-pressed="${!!S.lrMode}">Longest run</button>`;
   $('v-progress').classList.toggle('lrmode', !!S.lrMode);
   { const on = $('distChips').querySelector('[aria-pressed=true]'); if (on && on.scrollIntoView && S.lrMode) try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
@@ -4537,6 +4572,8 @@ function renderHome(rs) {
   const lr = rs[rs.length - 1], lrT = runType(lr).k, lrAgo = Math.floor((now - lr.start) / DAY);
   const lrWhen = lrAgo <= 0 ? 'Today' : lrAgo === 1 ? 'Yesterday' : dfmt(lr.start);
   const lrTile = `<button type="button" class="bt latest tint t-${lrT}" data-run="${esc(lr.id)}"><span class="lh"><small>Latest run · ${lrWhen}</small><b>${esc(lr.name || (lr.dist / 1000).toFixed(1) + ' km run')}</b></span><span class="ls"><span><b class="num">${(lr.dist / 1000).toFixed(2)}</b><small>km</small></span><span><b class="num">${fmtT(lr.time)}</b><small>time</small></span><span><b class="num">${pace(lr.time, lr.dist).replace('/km', '')}</b><small>/km</small></span>${lr.hr ? `<span><b class="num">${lr.hr}</b><small>bpm</small></span>` : ''}</span><span class="lt">${RT[lrT]}</span></button>`;
+  const rec = recentRecords(rs, 3);
+  const recTile = rec.length ? `<div class="bt recs-h"><div class="rh"><b>Recent records</b><button type="button" class="link" data-go="records">See all</button></div><ul class="list recs">${rec.map(x => recRow(x, 2)).join('').replace(/<li data-id=/g, '<li data-run=')}</ul></div>` : '';
   const wk = weekKm(rs), wv = wk.now;
   const weekTile = `<button type="button" class="bt rt" data-go="train"><div class="ring">${ringSvg(wk.usual ? wv / wk.usual : 0, '--ink')}<div><b class="num" data-count="${Math.round(wv)}">${Math.round(wv)}</b><small>${wk.usual ? 'of ' + Math.round(wk.usual) + ' km' : 'km'}</small></div></div><span class="rl">This week</span><span class="ts">${wk.usual ? 'Your usual is ' + Math.round(wk.usual) + ' km' : 'km so far'}</span></button>`;
   // room to improve: best vs today's prediction
@@ -4557,7 +4594,7 @@ function renderHome(rs) {
   if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
   let mo = { hero: '', race: false }, car = '';
   try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
-  el.innerHTML = homeHead() + offlineCard() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + weekTile + room + `<div class="hchips">${chips}</div>`;
+  el.innerHTML = homeHead() + offlineCard() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + recTile + weekTile + room + `<div class="hchips">${chips}</div>`;
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
 // First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
@@ -4580,6 +4617,7 @@ $('bento').addEventListener('click', e => {
   if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; }
   if (b.dataset.go === 'add') { $('addBtn').click(); return; }
   if (b.dataset.go === 'train') { location.hash = 'train'; return; }
+  if (b.dataset.go === 'records') { location.hash = 'progress'; setTimeout(() => { const x = $('recBlk'); if (x) x.scrollIntoView({ behavior: 'smooth' }); }, 60); return; }
   const R = nextRace();
   if (R) S.raceSel = R.id; else S.raceSel = null;
   if (typeof renderRace === 'function') renderRace();
