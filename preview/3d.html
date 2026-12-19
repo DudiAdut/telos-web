@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Telos 3D replay preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+<style>
+html,body{margin:0;height:100%;background:#0E1014;color:#F2F2EE;font:16px/1.35 Inter,system-ui,sans-serif}
+#map{position:fixed;inset:0}
+.top{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;z-index:2}
+.top h1{flex:1;margin:0;font-size:16px;font-weight:700;text-shadow:0 1px 6px #000}
+.chip{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid #2A2E36;background:rgba(14,16,20,.82);color:#F2F2EE;font:inherit;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:#C8F03C;color:#0E1014;border-color:#C8F03C}
+.hud{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;background:rgba(14,16,20,.86);border:1px solid #2A2E36;border-radius:20px;padding:14px 16px;display:grid;gap:10px}
+.stats{display:flex;justify-content:space-between;gap:10px}
+.stats div{display:grid}.stats b{font-size:22px;font-variant-numeric:tabular-nums}.stats small{color:#9AA0A8;font-size:12px}
+.row{display:flex;gap:10px;align-items:center}
+#play{width:48px;height:48px;border-radius:50%;border:0;background:#C8F03C;color:#0E1014;display:grid;place-items:center;flex:0 0 auto}
+#seek{flex:1;accent-color:#C8F03C;height:28px}
+.note{position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:2;font-size:12px;color:#C9CCD2;text-shadow:0 1px 4px #000}
+.maplibregl-ctrl-attrib{font-size:10px}.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div id="map" aria-label="3D replay of a sample run along the Tel Aviv promenade"></div>
+<div class="top">
+<h1>3D replay · preview</h1>
+<button class="chip" id="vFollow" type="button" aria-pressed="true">Follow</button>
+<button class="chip" id="vSpeed" type="button">×20</button>
+</div>
+<div class="note">Sample route, Jaffa to the port. Drag to look around; tap Follow to fly with the runner again.</div>
+<div class="hud">
+<div class="stats">
+<div><b id="sD">0.00</b><small>km</small></div>
+<div><b id="sT">0:00</b><small>time</small></div>
+<div><b id="sP">–</b><small>/km now</small></div>
+<div><b id="sE">0</b><small>m elevation</small></div>
+</div>
+<div class="row">
+<button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="pIco" d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the run">
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script>
+// ---- a sample run: Jaffa port north along the promenade to Tel Aviv port, with 4 repeats up the Hilton hill ----
+const KEY = [[32.0527,34.7506],[32.0566,34.7556],[32.0612,34.7598],[32.0655,34.7633],[32.0712,34.7651],[32.0768,34.7664],[32.0815,34.7676],[32.0852,34.7690],[32.0880,34.7703]];
+const HILL = [[32.0880,34.7703],[32.0887,34.7716],[32.0893,34.7727]];
+const END = [[32.0893,34.7727],[32.0921,34.7730],[32.0955,34.7738],[32.0990,34.7748],[32.1015,34.7760]];
+function densify(pts, step) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]]; const n = Math.max(1, Math.round(dist(a, b) / step)); for (let k = 0; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } out.push(pts[pts.length - 1]); return out; }
+function dist(a, b) { const R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+let path = densify(KEY, 12); const up = densify(HILL, 8), down = up.slice().reverse();
+const segFast = new Set();
+for (let i = 0; i < 4; i++) { const s = path.length; path = path.concat(up.slice(1)); for (let k = s; k < path.length; k++) segFast.add(k); path = path.concat(down.slice(1)); }
+path = path.concat(densify(END, 12).slice(1));
+// time per point: 5:50/km easy, 4:40/km up the hill
+const T = [0], D = [0]; for (let i = 1; i < path.length; i++) { const d = dist(path[i - 1], path[i]); D.push(D[i - 1] + d); T.push(T[i - 1] + d / 1000 * (segFast.has(i) ? 280 : 350)); }
+const TOTAL = T[T.length - 1], LL = path.map(p => [p[1], p[0]]);
+
+// ---- map: OpenStreetMap, with hills from free elevation tiles (AWS Terrain Tiles) ----
+const map = new maplibregl.Map({
+  container: 'map', attributionControl: { compact: true },
+  style: { version: 8,
+    sources: {
+      osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors' },
+      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15, attribution: 'Elevation: Mapzen / AWS Terrain Tiles' },
+      hs: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15 },
+    },
+    layers: [
+      { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.35, 'raster-brightness-max': 0.82, 'raster-contrast': 0.08 } },
+      { id: 'hills', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#0E1014' } },
+    ],
+    sky: { 'sky-color': '#2D74C9', 'horizon-color': '#B9D8F5', 'fog-color': '#DCE8F2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 },
+  },
+  center: LL[0], zoom: 13, pitch: 0, bearing: 0, maxPitch: 80,
+});
+map.once('style.load', () => {
+  map.setTerrain({ source: 'dem', exaggeration: 1.8 });
+  map.addSource('route', { type: 'geojson', data: line(LL) });
+  map.addSource('done', { type: 'geojson', data: line(LL.slice(0, 2)) });
+  map.addSource('me', { type: 'geojson', data: pt(LL[0]) });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#0E1014', 'line-width': 9, 'line-opacity': 0.55 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+  map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#F2F2EE', 'line-width': 5, 'line-opacity': 0.75 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+  map.addLayer({ id: 'done', type: 'line', source: 'done', paint: { 'line-color': '#C8F03C', 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+  map.addLayer({ id: 'me-glow', type: 'circle', source: 'me', paint: { 'circle-radius': 18, 'circle-color': '#C8F03C', 'circle-opacity': 0.25, 'circle-pitch-alignment': 'map' } });
+  map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#C8F03C', 'circle-stroke-color': '#0E1014', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'map' } });
+  // overview of the whole run, then fly to the start and play
+  const b = LL.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(LL[0], LL[0]));
+  map.fitBounds(b, { padding: { top: 90, bottom: 190, left: 40, right: 40 }, pitch: 45, bearing: -20, duration: 0 });
+  setTimeout(() => { map.flyTo({ center: LL[0], zoom: 16.4, pitch: 66, bearing: brg(0), duration: 2600, essential: true }); setTimeout(() => setPlay(true), 2700); }, 1400);
+});
+const line = c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
+const pt = c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c } });
+// direction the runner faces: from here to ~120 m ahead (smooth, so the camera doesn't jerk at corners)
+function brg(i) { let j = i; while (j < LL.length - 1 && D[j] - D[i] < 120) j++; if (j === i) j = Math.max(0, i - 1); const [a, b] = [path[i], path[j]], r = Math.PI / 180; const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+
+// ---- playback ----
+let t = 0, playing = false, last = 0, speed = 20, follow = true, camB = null;
+const SPEEDS = [10, 20, 40, 80];
+function idxAt(tt) { let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= tt) lo = m; else hi = m - 1; } return lo; }
+function fmt(s) { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function frame() {
+  const i = idxAt(t), j = Math.min(i + 1, LL.length - 1), f = T[j] > T[i] ? (t - T[i]) / (T[j] - T[i]) : 0;
+  const here = [LL[i][0] + (LL[j][0] - LL[i][0]) * f, LL[i][1] + (LL[j][1] - LL[i][1]) * f];
+  if (map.getSource('me')) { map.getSource('me').setData(pt(here)); map.getSource('done').setData(line(LL.slice(0, i + 1).concat([here]))); }
+  if (follow && playing) {
+    const want = brg(i); if (camB == null) camB = want; let dB = ((want - camB + 540) % 360) - 180; camB = (camB + dB * 0.06 + 360) % 360;
+    map.jumpTo({ center: here, bearing: camB, pitch: 66, zoom: 16.4 });
+  }
+  // stats
+  let k = i; while (k > 0 && D[i] - D[k] < 200) k--;
+  const pace = D[i] - D[k] > 50 ? (T[i] - T[k]) / ((D[i] - D[k]) / 1000) : null;
+  document.getElementById('sD').textContent = (D[i] / 1000).toFixed(2);
+  document.getElementById('sT').textContent = fmt(t);
+  document.getElementById('sP').textContent = pace ? fmt(pace) : '–';
+  const el = map.queryTerrainElevation ? map.queryTerrainElevation(here) : null;
+  document.getElementById('sE').textContent = el != null ? Math.round(el / 1.8) : '–';
+  document.getElementById('seek').value = Math.round(t / TOTAL * 1000);
+}
+function loop(ts) { if (!playing) return; const dt = last ? (ts - last) / 1000 : 0; last = ts; t = Math.min(TOTAL, t + dt * speed); frame(); if (t >= TOTAL) { setPlay(false); finish(); return; } requestAnimationFrame(loop); }
+function setPlay(on) {
+  playing = on; last = 0;
+  document.getElementById('pIco').setAttribute('d', on ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
+  document.getElementById('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  if (on) { if (t >= TOTAL) t = 0; requestAnimationFrame(loop); }
+}
+function finish() { const b = LL.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(LL[0], LL[0])); map.fitBounds(b, { padding: { top: 90, bottom: 190, left: 40, right: 40 }, pitch: 50, bearing: map.getBearing() - 30, duration: 3000 }); }
+document.getElementById('play').onclick = () => setPlay(!playing);
+document.getElementById('seek').oninput = e => { t = e.target.value / 1000 * TOTAL; camB = null; frame(); if (follow && !playing) { const i = idxAt(t); map.jumpTo({ center: LL[i], bearing: brg(i), pitch: 66, zoom: 16.4 }); } };
+document.getElementById('vSpeed').onclick = e => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; e.target.textContent = '×' + speed; };
+const fb = document.getElementById('vFollow');
+fb.onclick = () => { follow = !follow; fb.setAttribute('aria-pressed', follow); camB = null; };
+map.on('dragstart', () => { follow = false; fb.setAttribute('aria-pressed', 'false'); });
+map.on('rotatestart', e => { if (e.originalEvent) { follow = false; fb.setAttribute('aria-pressed', 'false'); } });
+</script>
+</body>
+</html>
