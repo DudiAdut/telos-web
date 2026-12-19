@@ -825,6 +825,20 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .recs-h{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:default}.recs-h .rh{display:flex;justify-content:space-between;align-items:center}.recs-h .rh b{font-size:17px}.recs-h .link{background:none;border:0;color:var(--volt,#C8F03C);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .rec-p{font-size:13px;padding:4px 9px}.rec-p b{font-weight:600;color:var(--mute)}.rec-p .rt{font-weight:700;font-variant-numeric:tabular-nums}.rec-p.rec-more{color:var(--mute);font-weight:600}.recs .rec-b>b{font-size:15px}
 button.ach-big,button.ach.panel{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;border:0}button.ach-big{background:none;padding:0;text-align:center}button.ach.panel{display:flex}button.ach-big:active,button.ach.panel:active{opacity:.8}
+
+/* 3D replay (3.22) */
+.r3btn{font:inherit;font-size:14px;font-weight:800;letter-spacing:.02em}
+.r3{position:fixed;inset:0;z-index:60;background:#0E1014;color:#F2F2EE}#r3Map.r3map{position:absolute;inset:0}
+html.r3on body{overflow:hidden}
+.r3top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;z-index:2}.r3top b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
+.r3chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #2A2E36;background:rgba(14,16,20,.82);color:#F2F2EE;font:inherit;font-size:14px;font-weight:600;display:grid;place-items:center}.r3chip[aria-pressed="true"]{background:#C8F03C;color:#0E1014;border-color:#C8F03C}
+.r3msg{position:absolute;left:0;right:0;top:45%;text-align:center;z-index:2;color:#C9CCD2;margin:0;padding:0 24px}
+.r3rec{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.r3hud{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;background:rgba(14,16,20,.88);border:1px solid #2A2E36;border-radius:20px;padding:14px 16px;display:grid;gap:10px}
+.r3stats{display:flex;justify-content:space-between;gap:8px}.r3stats div{display:grid}.r3stats b{font-size:21px;font-variant-numeric:tabular-nums}.r3stats small{color:#9AA0A8;font-size:12px}
+.r3row{display:flex;gap:10px;align-items:center}.r3play{width:48px;height:48px;border-radius:50%;border:0;background:#C8F03C;color:#0E1014;display:grid;place-items:center;flex:0 0 auto}.r3play svg{width:22px;height:22px;fill:currentColor}
+#r3Seek{flex:1;accent-color:#C8F03C;height:28px}
+.r3 .maplibregl-ctrl-bottom-right,.r3 .maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}.r3 .maplibregl-ctrl-attrib{font-size:10px}
 </style>
 </head>
 <body>
@@ -1050,6 +1064,7 @@ button.ach-big,button.ach.panel{font:inherit;color:inherit;text-align:left;width
       <button class="pbtn main" id="rpPlay" type="button" aria-label="Play"></button>
       <button class="pbtn" id="rpFwd" type="button" aria-label="Forward 30 seconds"><svg viewBox="0 0 24 24"><path d="m13 6 6 6-6 6M5 6l6 6-6 6"/></svg></button>
       <span class="num" id="rpTime"></span>
+      <button class="pbtn r3btn" id="rp3d" type="button" aria-label="3D replay">3D</button>
     </div>
     <input type="range" id="rpSlider" min="0" max="1000" value="0" aria-label="Position in the run">
     <div class="chips" id="rpSpeed" role="group" aria-label="Replay speed"></div>
@@ -1145,7 +1160,16 @@ button.ach-big,button.ach.panel{font:inherit;color:inherit;text-align:left;width
   <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Training</span></a>
   <a href="#runs" data-v="runs"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Runs</span></a>
 </nav>
-
+<div id="r3" class="r3 hide" role="dialog" aria-modal="true" aria-label="3D replay">
+  <div id="r3Map" class="r3map"></div>
+  <div class="r3top"><button class="r3chip" id="r3Close" type="button" aria-label="Close 3D replay"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><b id="r3Title"></b><button class="r3chip" id="r3Follow" type="button" aria-pressed="true">Follow</button><button class="r3chip" id="r3Speed" type="button" aria-label="Replay speed">×20</button></div>
+  <p class="r3msg hide" id="r3Msg"></p>
+  <button class="r3rec hide" id="r3Rec" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Recenter</button>
+  <div class="r3hud">
+    <div class="r3stats"><div><b id="r3D">0.00</b><small>km</small></div><div><b id="r3T">0:00</b><small>time</small></div><div><b id="r3P">–</b><small>/km now</small></div><div><b id="r3E">–</b><small>m elevation</small></div></div>
+    <div class="r3row"><button id="r3Play" class="r3play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><input type="range" id="r3Seek" min="0" max="1000" value="0" aria-label="Position in the run"></div>
+  </div>
+</div>
 <script>
 // ===== Core: file parsing + best-efforts engine (no DOM; runs in browser and Node) =====
 const DISTS = [
@@ -2157,7 +2181,7 @@ for (const el of [...document.querySelectorAll('.panel')].filter(p => p.querySel
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && fsEl) fsSet(null); });
 window.addEventListener('hashchange', () => { if (fsEl) fsSet(null); });
-window.telosBack = () => { if (!$('infoSheet').classList.contains('hide')) { $('infoSheet').classList.add('hide'); return true; } if (fsEl) { fsSet(null); return true; } if (!$('setSheet').classList.contains('hide')) { $('setSheet').classList.add('hide'); return true; } if (!$('sheet').classList.contains('hide')) { $('sheet').classList.add('hide'); return true; } return false; };
+window.telosBack = () => { if (typeof close3d === 'function' && close3d(false)) return true; if (!$('infoSheet').classList.contains('hide')) { $('infoSheet').classList.add('hide'); return true; } if (fsEl) { fsSet(null); return true; } if (!$('setSheet').classList.contains('hide')) { $('setSheet').classList.add('hide'); return true; } if (!$('sheet').classList.contains('hide')) { $('sheet').classList.add('hide'); return true; } return false; };
 // ---------- per-run detail (route, HR, laps) kept in this device's IndexedDB ----------
 const IDB = {
   p: null,
@@ -3125,6 +3149,163 @@ $('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && Telo
 
 // Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
 $('rAch').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; setTimeout(() => scrollTo({ top: 0 }), 0); });
+// ---------- 3D replay (Strava-style flyover) ----------
+// MapLibre GL draws the same OpenStreetMap map tilted in 3D, with hills from free elevation tiles (AWS Terrain Tiles,
+// raised 1.8x so small hills show). The library loads from jsdelivr the first time 3D is opened (maps need the network anyway).
+// The camera follows the runner from behind; dragging hands control to you, Recenter (or Play) brings it back.
+const ML_VER = '5';
+let mlLoad = null;
+function mlReady() {
+  if (window.maplibregl) return Promise.resolve();
+  if (mlLoad) return mlLoad;
+  mlLoad = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `https://cdn.jsdelivr.net/npm/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = `https://cdn.jsdelivr.net/npm/maplibre-gl@${ML_VER}/dist/maplibre-gl.js`;
+    s.onload = () => ok(); s.onerror = () => { mlLoad = null; no(new Error('Could not load the 3D map. Check your connection.')); };
+    document.head.appendChild(s);
+  });
+  return mlLoad;
+}
+
+const R3 = { map: null, on: false, t: 0, last: 0, sp: 20, follow: true, easing: false, camB: null, LL: null, D: null, T: null, P: null, AL: null, total: 0 };
+const R3_SPEEDS = [10, 20, 40, 80, 160];
+const r3brg = i => {
+  const { D, P } = R3; let j = i; while (j < P.length - 1 && D[j] - D[i] < 120) j++; if (j === i) j = Math.max(0, i - 1);
+  const [a, b] = [P[i], P[j]], r = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+};
+const r3idx = tt => { const T = R3.T; let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= tt) lo = m; else hi = m - 1; } return lo; };
+const r3line = c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
+const r3pt = c => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c } });
+function r3here() {
+  const { T, LL } = R3, i = r3idx(R3.t), j = Math.min(i + 1, LL.length - 1), f = T[j] > T[i] ? (R3.t - T[i]) / (T[j] - T[i]) : 0;
+  return [i, [LL[i][0] + (LL[j][0] - LL[i][0]) * f, LL[i][1] + (LL[j][1] - LL[i][1]) * f]];
+}
+function r3setFollow(on) { R3.follow = on; $('r3Follow').setAttribute('aria-pressed', String(on)); $('r3Rec').classList.toggle('hide', on); }
+function r3recenter() {
+  if (!R3.map) return;
+  const [i, here] = r3here(); R3.camB = r3brg(i); R3.easing = true; r3setFollow(true);
+  R3.map.easeTo({ center: here, bearing: R3.camB, pitch: 66, zoom: 16.4, duration: 900, essential: true });
+  R3.map.once('moveend', () => { R3.easing = false; });
+}
+function r3frame() {
+  const m = R3.map; if (!m) return;
+  const [i, here] = r3here(), { D, T, AL } = R3;
+  if (m.getSource('me')) { m.getSource('me').setData(r3pt(here)); m.getSource('done').setData(r3line(R3.LL.slice(0, i + 1).concat([here]))); }
+  if (R3.follow && R3.on && !R3.easing) {
+    const want = r3brg(i); if (R3.camB == null) R3.camB = want;
+    const dB = ((want - R3.camB + 540) % 360) - 180; R3.camB = (R3.camB + dB * 0.06 + 360) % 360;
+    m.jumpTo({ center: here, bearing: R3.camB, pitch: 66, zoom: 16.4 });
+  }
+  let k = i; while (k > 0 && D[i] - D[k] < 200) k--;
+  const p = D[i] - D[k] > 50 ? (T[i] - T[k]) / ((D[i] - D[k]) / 1000) : null;
+  $('r3D').textContent = (D[i] / 1000).toFixed(2);
+  $('r3T').textContent = fmtT(Math.round(R3.t));
+  $('r3P').textContent = p && p < 1200 ? fmtT(Math.round(p)) : '–';
+  $('r3E').textContent = AL && AL[i] != null ? Math.round(AL[i]) : '–';
+  $('r3Seek').value = Math.round(R3.t / R3.total * 1000);
+}
+function r3loop(ts) {
+  if (!R3.on || !R3.map) return;
+  const dt = R3.last ? Math.min(0.25, (ts - R3.last) / 1000) : 0; R3.last = ts;
+  R3.t = Math.min(R3.total, R3.t + dt * R3.sp); r3frame();
+  if (R3.t >= R3.total) { r3play(false); r3overview(3000, R3.map.getBearing() - 30); return; }
+  requestAnimationFrame(r3loop);
+}
+function r3play(on) {
+  if (on && !R3.follow) r3recenter();
+  R3.on = on; R3.last = 0;
+  $('r3Play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  $('r3Play').innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  if (on) { if (R3.t >= R3.total) R3.t = 0; requestAnimationFrame(r3loop); }
+}
+function r3overview(dur, bearing) {
+  const b = R3.LL.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(R3.LL[0], R3.LL[0]));
+  R3.map.fitBounds(b, { padding: { top: 90, bottom: 200, left: 36, right: 36 }, pitch: 45, bearing: bearing || 0, duration: dur });
+}
+
+async function open3d() {
+  const r = runs.get(S.runId), det = curDet;
+  if (!r || !det || !det.la || !det.lo) return;
+  // the route, thinned to about one point per 8 m (smooth enough to fly, light enough to redraw every frame)
+  const P = [], T = [], D = [], AL = [];
+  for (let i = 0; i < det.la.length; i++) {
+    if (det.la[i] == null || det.lo[i] == null || det.t[i] == null) continue;
+    if (P.length && det.d[i] - D[D.length - 1] < 8 && i < det.la.length - 1) continue;
+    P.push([det.la[i], det.lo[i]]); T.push(det.t[i] - det.t[0]); D.push(det.d[i] - det.d[0]); AL.push(det.al ? det.al[i] : null);
+  }
+  if (P.length < 10) return;
+  Object.assign(R3, { P, T, D, AL: AL.some(v => v != null) ? AL : null, LL: P.map(p => [p[1], p[0]]), total: T[T.length - 1], t: 0, on: false, follow: true, easing: false, camB: null });
+  R3.sp = R3_SPEEDS.reduce((b, s) => Math.abs(R3.total / s - 120) < Math.abs(R3.total / b - 120) ? s : b, 20); // about two minutes
+  $('r3Speed').textContent = '×' + R3.sp;
+  $('r3Title').textContent = r.name && !isDefName(r.name) ? r.name : dfmt(r.start);
+  $('r3').classList.remove('hide'); document.documentElement.classList.add('r3on');
+  history.pushState({ r3: 1 }, '');
+  $('r3Msg').textContent = 'Loading the 3D map…'; $('r3Msg').classList.remove('hide');
+  r3setFollow(true); r3frame && $('r3Seek') && ($('r3Seek').value = 0);
+  try { await mlReady(); } catch (e) { $('r3Msg').textContent = e.message; return; }
+  if ($('r3').classList.contains('hide')) return; // closed while loading
+  const map = new maplibregl.Map({
+    container: 'r3Map', attributionControl: { compact: true }, center: R3.LL[0], zoom: 13, maxPitch: 80,
+    style: { version: 8,
+      sources: {
+        osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors' },
+        dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15, attribution: 'Elevation: AWS Terrain Tiles' },
+        hs: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 15 },
+      },
+      layers: [
+        { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.35, 'raster-brightness-max': 0.82, 'raster-contrast': 0.08 } },
+        { id: 'hills', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#0E1014' } },
+      ],
+      sky: { 'sky-color': '#2D74C9', 'horizon-color': '#B9D8F5', 'fog-color': '#DCE8F2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.4 },
+    },
+  });
+  R3.map = map;
+  map.once('style.load', () => {
+    $('r3Msg').classList.add('hide');
+    map.setTerrain({ source: 'dem', exaggeration: 1.8 });
+    map.addSource('route', { type: 'geojson', data: r3line(R3.LL) });
+    map.addSource('done', { type: 'geojson', data: r3line(R3.LL.slice(0, 2)) });
+    map.addSource('me', { type: 'geojson', data: r3pt(R3.LL[0]) });
+    const lay = { 'line-join': 'round', 'line-cap': 'round' };
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#0E1014', 'line-width': 9, 'line-opacity': 0.55 }, layout: lay });
+    map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#F2F2EE', 'line-width': 5, 'line-opacity': 0.75 }, layout: lay });
+    map.addLayer({ id: 'done', type: 'line', source: 'done', paint: { 'line-color': '#C8F03C', 'line-width': 6 }, layout: lay });
+    map.addLayer({ id: 'me-glow', type: 'circle', source: 'me', paint: { 'circle-radius': 18, 'circle-color': '#C8F03C', 'circle-opacity': 0.25, 'circle-pitch-alignment': 'map' } });
+    map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#C8F03C', 'circle-stroke-color': '#0E1014', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'map' } });
+    r3overview(0, -20); r3frame();
+    setTimeout(() => {
+      if (R3.map !== map) return;
+      R3.easing = true;
+      map.flyTo({ center: R3.LL[0], zoom: 16.4, pitch: 66, bearing: r3brg(0), duration: 2600, essential: true });
+      map.once('moveend', () => { R3.easing = false; if (R3.map === map) r3play(true); });
+    }, 1200);
+  });
+  map.on('error', e => { if (e && e.error && !/tile|fetch|Failed/i.test(String(e.error.message))) report('3D map', e.error); });
+  const leave = e => { if (e.originalEvent && R3.follow) r3setFollow(false); };
+  ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart'].forEach(ev => map.on(ev, leave));
+}
+function close3d(fromBack) {
+  if ($('r3').classList.contains('hide')) return false;
+  R3.on = false; if (R3.map) { try { R3.map.remove(); } catch (e) {} R3.map = null; }
+  $('r3').classList.add('hide'); document.documentElement.classList.remove('r3on');
+  if (!fromBack && history.state && history.state.r3) history.back();
+  return true;
+}
+addEventListener('popstate', () => close3d(true));
+$('rp3d').addEventListener('click', () => { if (RP.on) rpPlay(false); open3d(); });
+$('r3Close').addEventListener('click', () => close3d(false));
+$('r3Play').addEventListener('click', () => r3play(!R3.on));
+$('r3Rec').addEventListener('click', r3recenter);
+$('r3Follow').addEventListener('click', () => R3.follow ? r3setFollow(false) : r3recenter());
+$('r3Speed').addEventListener('click', e => { R3.sp = R3_SPEEDS[(R3_SPEEDS.indexOf(R3.sp) + 1) % R3_SPEEDS.length]; e.currentTarget.textContent = '×' + R3.sp; });
+$('r3Seek').addEventListener('input', e => { R3.t = e.target.value / 1000 * R3.total; R3.camB = null; r3frame(); if (R3.follow && !R3.on && R3.map) { const [i, h] = r3here(); R3.map.jumpTo({ center: h, bearing: r3brg(i), pitch: 66, zoom: 16.4 }); } });
+// While the camera follows, it moves every frame and would fight a finger: a drag of a few pixels hands control to you.
+{ let down = null; const box = $('r3Map');
+  box.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  box.addEventListener('pointermove', e => { if (down && R3.follow && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { down = null; r3setFollow(false); } });
+  addEventListener('pointerup', () => { down = null; }); }
 // ---------- Appearance ----------
 function setTheme(t) {
   try { localStorage.setItem('pbl.theme', t); } catch (e) {}
