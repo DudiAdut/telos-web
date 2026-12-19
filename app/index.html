@@ -840,6 +840,10 @@ html.r3on body{overflow:hidden}
 #r3Seek{flex:1;accent-color:#C8F03C;height:28px}
 .r3 .maplibregl-ctrl-bottom-right,.r3 .maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}.r3 .maplibregl-ctrl-attrib{font-size:10px}
 #rMapW{position:relative}.map3d{position:absolute;top:12px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35)}.fs .map3d{top:calc(12px + env(safe-area-inset-top))}
+/* 3.23: full-screen buttons no longer cover controls */
+#rMapW>.fsbtn{top:12px!important;right:12px!important;bottom:auto!important}
+.panel.fsable>.chips:first-child,.panel.fsable>.head:first-child{padding-right:52px;box-sizing:border-box}
+.wxl{margin:2px 0 10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1046,6 +1050,7 @@ html.r3on body{overflow:hidden}
   <h2 id="rTitle"></h2><button type="button" class="ghost" id="rNameBtn" style="margin:-4px 0 8px;min-height:36px">Rename</button>
   <form id="rNameF" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rNameIn" maxlength="120" autocomplete="off" placeholder="Run name" aria-label="Run name" style="flex:1 1 200px;min-width:0"><button class="pbtn" type="submit" style="width:auto;padding:0 14px">Save</button><button class="ghost" type="button" id="rNameX">Cancel</button><button class="ghost" type="button" id="rNameR" title="Back to the Garmin name">Garmin name</button></form>
   <p class="sub" id="rSub"></p>
+  <p class="muted wxl hide" id="rWx"></p>
   <p id="rType" style="margin:-6px 0 12px"></p>
   <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
   <ul id="rMarks" class="marks hide" aria-label="What stood out in this run"></ul>
@@ -2644,6 +2649,7 @@ async function renderRun() {
   const when = new Date(r.start * 1000);
   $('rTitle').textContent = r.name || `${(r.dist / 1000).toFixed(1)} km run`; if (typeof nameFormShow === 'function') nameFormShow(false);
   $('rSub').textContent = when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + (r.tread ? ' · indoor' : '') + (r.src ? ' · from ' + (r.src === 'strava' ? 'Strava' : 'Garmin') : '');
+  { const wl = typeof wxLine === 'function' ? wxLine(r) : ''; $('rWx').textContent = wl; $('rWx').classList.toggle('hide', !wl); }
   curDet = null;
   const id = r.id;
   const det = r.dt ? await IDB.get(id) : null;
@@ -4486,7 +4492,7 @@ async function restoreBackup(file) {
   let j; try { j = JSON.parse(await file.text()); } catch (e) { bkMsg('That file is not a Telos backup.'); return; }
   if (!j || j.app !== 'telos' || !Array.isArray(j.runs)) { bkMsg('That file is not a Telos backup.'); return; }
   let added = 0, merged = 0;
-  const USER = ['rt', 'shoe', 'x', 'note', 'rpe', 'name', 'nm'];
+  const USER = ['rt', 'shoe', 'x', 'note', 'rpe', 'name', 'nm', 'wx'];
   for (const r of j.runs) {
     if (!r || !r.id) continue;
     const ex = runs.get(r.id);
@@ -5220,6 +5226,10 @@ const MARK = {
   negsplit: ['Negative split', '#18303A', '<path d="M10 46 H30 L54 18" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 18 H54 V28" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 12 V52" stroke="#9AA0A8" stroke-width="2" stroke-dasharray="3 4"/>'],
   streak: ['Run streak', '#3A2418', '<path d="M32 10 C38 22 48 26 46 40 A14 14 0 0 1 18 40 C17 32 22 28 24 22 C26 28 30 30 32 26 C34 20 30 16 32 10Z" fill="#FF7A3D"/><path d="M32 30 C36 36 40 38 38 44 A6 6 0 0 1 26 44 C26 40 30 38 32 30Z" fill="#FFC27A"/>'],
   place: ['New place', '#2A2F1A', '<path d="M32 54 C22 42 16 34 16 26 A16 16 0 0 1 48 26 C48 34 42 42 32 54Z" fill="#C8F03C"/><circle cx="32" cy="26" r="6" fill="#2A2F1A"/>'],
+  hot: ['Hot run', '#4A2618', '<circle cx="32" cy="32" r="10" fill="#FF7A3D"/><g stroke="#FF7A3D" stroke-width="3.5" stroke-linecap="round"><path d="M32 10 v6M32 48 v6M10 32 h6M48 32 h6M17 17 l4 4M43 43 l4 4M47 17 l-4 4M21 43 l-4 4"/></g>'],
+  rain: ['Rain run', '#1A2A44', '<path d="M18 36 H44 A9 9 0 0 0 42 18 A13 13 0 0 0 20 22 A8 8 0 0 0 18 36Z" fill="#9AB8E0"/><g stroke="#4FB3FF" stroke-width="3" stroke-linecap="round"><path d="M22 42 l-3 8M32 42 l-3 8M42 42 l-3 8"/></g>'],
+  windy: ['Windy run', '#1E3036', '<g fill="none" stroke="#7FD6C8" stroke-width="3.5" stroke-linecap="round"><path d="M10 26 H40 a6 6 0 1 0 -6 -6"/><path d="M10 36 H48 a6 6 0 1 1 -6 6"/><path d="M14 46 H30"/></g>'],
+  cold: ['Cold run', '#1C2C40', '<g stroke="#CFE8FF" stroke-width="3.5" stroke-linecap="round"><path d="M32 12 V52M14 22 L50 42M14 42 L50 22"/><path d="M27 15 l5 5 5 -5M27 49 l5 -5 5 5"/></g>'],
   steady: ['Steady pacer', '#1F2A3A', '<path d="M14 44 C20 24 26 24 32 34 S44 44 50 20" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round"/><g fill="#C8F03C"><circle cx="14" cy="44" r="4"/><circle cx="50" cy="20" r="4"/></g>'],
 };
 const markIcon = (k, s) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true"><rect width="64" height="64" rx="16" fill="${MARK[k][1]}"/>${MARK[k][2]}</svg>`;
@@ -5238,6 +5248,13 @@ function runMarks(r, rs, det) {
     else if (r.start > sun.set + 2700 || end < sun.rise - 2700) add('night', 'After dark');
   }
   if (hour < 6 && hour >= 3) add('early', 'Out the door before 6:00');
+  const wx = r.wx && !r.wx.none ? r.wx : null;
+  if (wx && !r.tread) {
+    if (wx.c != null && wx.c >= 28) add('hot', `${wx.c}°C${wx.f != null && wx.f > wx.c ? ', felt like ' + wx.f + '°C' : ''}`);
+    if (wx.c != null && wx.c <= 5) add('cold', `${wx.c}°C${wx.f != null && wx.f < wx.c ? ', felt like ' + wx.f + '°C' : ''}`);
+    if (/rain|shower|drizzle|thunder|storm/i.test(wx.s || '')) add('rain', wx.s);
+    if (wx.w != null && wx.w >= 25) add('windy', `Wind ${wx.w} km/h`);
+  }
   const km = r.dist / 1000;
   if (km >= 3 && ((r.asc && r.asc / km >= 15) || r.hrp >= 5)) add('climb', r.hrp >= 5 ? `${r.hrp} hill repeats` : `${Math.round(r.asc)} m of climbing`);
   if (before.length >= 20 && r.dist > Math.max(...before.map(x => x.dist))) add('longest', 'The farthest you have ever run');
@@ -5271,6 +5288,12 @@ function renderMarks(r, det) {
   let m = []; try { m = runMarks(r, [...runs.values()], det); } catch (e) { report('run marks', e); }
   el.classList.toggle('hide', !m.length);
   el.innerHTML = m.map(x => `<li title="${esc(x.why)}">${markIcon(x.k, 30)}<span><b>${MARK[x.k][0]}</b><small>${esc(x.why)}</small></span></li>`).join('');
+}
+
+// One line of weather for the run page: "12°C, feels 10°C · wind 14 km/h · Rain".
+function wxLine(r) {
+  const w = r && r.wx; if (!w || w.none || w.c == null) return '';
+  return [`${w.c}°C${w.f != null && Math.abs(w.f - w.c) >= 2 ? ', feels ' + w.f + '°C' : ''}`, w.w != null ? `wind ${w.w} km/h` : '', w.s || ''].filter(Boolean).join(' · ');
 }
 // Run names: rename a run yourself, and take Strava's name for runs that only have a default Garmin name.
 // Order of preference: a name you typed (nm 'user') > Garmin's own title > Strava's title > a default name.
@@ -6000,6 +6023,23 @@ function nGaps(days, manual) {
   if (manual) { const m = $('gapsMsg'); if (m) m.textContent = 'Checking Garmin for runs that are missing here…'; }
   try { TA.fillGaps(JSON.stringify([...runs.values()].filter(r => !r.tread || S.tread).map(r => r.start)), days); } catch (e) { gapsBusy = false; report('find missing runs', e); }
 }
+// Weather Garmin recorded for each run (the app fetches it during sync; °F and mph there, °C and km/h here).
+function nWeather() {
+  if (!TA || !TA.weather) return 0;
+  let wx = {}; try { wx = JSON.parse(TA.weather() || '{}'); } catch (e) { return 0; }
+  const keys = Object.keys(wx).map(Number).sort((a, b) => a - b); if (!keys.length) return 0;
+  let n = 0;
+  for (const r of runs.values()) {
+    if (r.wx) continue;
+    let lo = 0, hi = keys.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] < r.start - 120) lo = m + 1; else hi = m; }
+    const k = keys[lo]; if (k == null || Math.abs(k - r.start) > 120) continue;
+    const w = wx[k]; if (!w || w.t == null) { r.wx = { none: 1 }; n++; continue; }
+    const C = f => f == null ? null : Math.round((f - 32) * 5 / 9);
+    r.wx = { c: C(w.t), f: C(w.a), w: w.w == null ? null : Math.round(w.w * 1.609), h: w.h, s: w.s || '' }; n++;
+  }
+  if (n) { saveLocal(); try { render(); } catch (e) {} }
+  return n;
+}
 window.telosNative = {
   stravaDone(ok, n, err) {
     if (!ok) { stravaRender(); const h = $('stravaHelp'), w = $('stravaWho'); const t = 'Strava: ' + String(err).slice(0, 160); if (h) h.textContent = t; if (w) w.textContent = t; return; }
@@ -6018,7 +6058,7 @@ window.telosNative = {
   planDone(ok) { planLoad(); },
   status(m) { syncMsg(m, 'Syncing…'); },
   error(m) { syncMsg('Garmin sync failed: ' + String(m).slice(0, 160), 'Try again'); },
-  async pending() { const n = await nImport(); await nNames(); stravaApply(false); if (!n) nRefresh(); planLoad(); if (!gapsAuto) { gapsAuto = true; let full = false; try { full = Date.now() - (+localStorage.getItem('pbl.gapsFull') || 0) > 7 * 864e5; if (full) localStorage.setItem('pbl.gapsFull', Date.now()); } catch (e) {} nGaps(full ? 0 : 60, false); } },
+  async pending() { const n = await nImport(); await nNames(); stravaApply(false); nWeather(); if (!n) nRefresh(); planLoad(); if (!gapsAuto) { gapsAuto = true; let full = false; try { full = Date.now() - (+localStorage.getItem('pbl.gapsFull') || 0) > 7 * 864e5; if (full) localStorage.setItem('pbl.gapsFull', Date.now()); } catch (e) {} nGaps(full ? 0 : 60, false); } },
   remProgress(d, n) { syncMsg(`Re-measuring runs to match Garmin: ${REM.done + d} of ${REM.total}`, 'Syncing…'); },
   async remDone(ok, missing, err) {
     if (ok) { await remImport(JSON.parse(missing || '[]')); REM.done += REM.batch.length; }
@@ -6035,7 +6075,7 @@ window.telosNative = {
     const nid = S.remeasure; S.remeasure = null;
     if (nid && runs.has(nid)) { location.hash = 'run-' + nid; render(); const m = $('rRemMsg'); if (m) m.textContent = S.remDiff || 'Re-measured.'; } else $('rRemMsg').textContent = 'Downloaded, but the run could not be updated.';
   },
-  refresh(err) { nRefresh(err); try { stravaApply(false); stravaRender(); } catch (e) {} },
+  refresh(err) { nRefresh(err); try { stravaApply(false); stravaRender(); nWeather(); } catch (e) {} },
   // Over-the-air updates (WebUpdate.kt): new screens downloaded, or a newer app version to install.
   updates(u) { updBar(u); },
   updMsg(m) { updBar(null, m); },
