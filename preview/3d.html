@@ -19,7 +19,8 @@ html,body{margin:0;height:100%;background:#0E1014;color:#F2F2EE;font:16px/1.35 I
 #play{width:48px;height:48px;border-radius:50%;border:0;background:#C8F03C;color:#0E1014;display:grid;place-items:center;flex:0 0 auto}
 #seek{flex:1;accent-color:#C8F03C;height:28px}
 .note{position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:2;font-size:12px;color:#C9CCD2;text-shadow:0 1px 4px #000}
-.maplibregl-ctrl-attrib{font-size:10px}.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}
+#recenter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(158px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.45)}#recenter[hidden]{display:none}
+.maplibregl-ctrl-attrib{font-size:10px}.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}.maplibregl-ctrl-bottom-left{display:none}
 </style>
 </head>
 <body>
@@ -29,7 +30,8 @@ html,body{margin:0;height:100%;background:#0E1014;color:#F2F2EE;font:16px/1.35 I
 <button class="chip" id="vFollow" type="button" aria-pressed="true">Follow</button>
 <button class="chip" id="vSpeed" type="button">×20</button>
 </div>
-<div class="note">Sample route, Jaffa to the port. Drag to look around; tap Follow to fly with the runner again.</div>
+<div class="note">Sample route, Jaffa to the port. Drag to look around; Recenter or Play brings the camera back to the runner.</div>
+<button id="recenter" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Recenter</button>
 <div class="hud">
 <div class="stats">
 <div><b id="sD">0.00</b><small>km</small></div>
@@ -104,7 +106,7 @@ function frame() {
   const i = idxAt(t), j = Math.min(i + 1, LL.length - 1), f = T[j] > T[i] ? (t - T[i]) / (T[j] - T[i]) : 0;
   const here = [LL[i][0] + (LL[j][0] - LL[i][0]) * f, LL[i][1] + (LL[j][1] - LL[i][1]) * f];
   if (map.getSource('me')) { map.getSource('me').setData(pt(here)); map.getSource('done').setData(line(LL.slice(0, i + 1).concat([here]))); }
-  if (follow && playing) {
+  if (follow && playing && !easing) {
     const want = brg(i); if (camB == null) camB = want; let dB = ((want - camB + 540) % 360) - 180; camB = (camB + dB * 0.06 + 360) % 360;
     map.jumpTo({ center: here, bearing: camB, pitch: 66, zoom: 16.4 });
   }
@@ -126,13 +128,29 @@ function setPlay(on) {
   if (on) { if (t >= TOTAL) t = 0; requestAnimationFrame(loop); }
 }
 function finish() { const b = LL.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(LL[0], LL[0])); map.fitBounds(b, { padding: { top: 90, bottom: 190, left: 40, right: 40 }, pitch: 50, bearing: map.getBearing() - 30, duration: 3000 }); }
-document.getElementById('play').onclick = () => setPlay(!playing);
+document.getElementById('play').onclick = () => { if (!playing && !follow) recenter(); setPlay(!playing); };
 document.getElementById('seek').oninput = e => { t = e.target.value / 1000 * TOTAL; camB = null; frame(); if (follow && !playing) { const i = idxAt(t); map.jumpTo({ center: LL[i], bearing: brg(i), pitch: 66, zoom: 16.4 }); } };
 document.getElementById('vSpeed').onclick = e => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; e.target.textContent = '×' + speed; };
-const fb = document.getElementById('vFollow');
-fb.onclick = () => { follow = !follow; fb.setAttribute('aria-pressed', follow); camB = null; };
-map.on('dragstart', () => { follow = false; fb.setAttribute('aria-pressed', 'false'); });
-map.on('rotatestart', e => { if (e.originalEvent) { follow = false; fb.setAttribute('aria-pressed', 'false'); } });
+const fb = document.getElementById('vFollow'), rc = document.getElementById('recenter');
+let easing = false;
+function setFollow(on) { follow = on; fb.setAttribute('aria-pressed', String(on)); rc.hidden = on; }
+// Back behind the runner: a short smooth flight, then the camera follows again.
+function recenter() {
+  const i = idxAt(t), j = Math.min(i + 1, LL.length - 1), f = T[j] > T[i] ? (t - T[i]) / (T[j] - T[i]) : 0;
+  const here = [LL[i][0] + (LL[j][0] - LL[i][0]) * f, LL[i][1] + (LL[j][1] - LL[i][1]) * f];
+  camB = brg(i); easing = true; setFollow(true);
+  map.easeTo({ center: here, bearing: camB, pitch: 66, zoom: 16.4, duration: 900, essential: true });
+  map.once('moveend', () => { easing = false; });
+}
+fb.onclick = () => follow ? setFollow(false) : recenter();
+rc.onclick = recenter;
+const leave = e => { if (e.originalEvent && follow) setFollow(false); };
+map.on('dragstart', leave); map.on('rotatestart', leave); map.on('pitchstart', leave); map.on('zoomstart', leave);
+// While the camera follows, it moves every frame and would fight a finger: a drag of a few pixels hands control to you.
+{ let down = null; const box = map.getCanvasContainer();
+  box.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  box.addEventListener('pointermove', e => { if (down && follow && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { down = null; setFollow(false); } });
+  addEventListener('pointerup', () => { down = null; }); }
 </script>
 </body>
 </html>
