@@ -824,6 +824,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .rec-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rec-p{font-size:13px;background:var(--card2);border-radius:8px;padding:3px 8px;white-space:nowrap}.rec-p em{font-style:normal;color:var(--volt,#C8F03C);font-weight:700}
 .recs-h{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:default}.recs-h .rh{display:flex;justify-content:space-between;align-items:center}.recs-h .rh b{font-size:17px}.recs-h .link{background:none;border:0;color:var(--volt,#C8F03C);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .rec-p{font-size:13px;padding:4px 9px}.rec-p b{font-weight:600;color:var(--mute)}.rec-p .rt{font-weight:700;font-variant-numeric:tabular-nums}.rec-p.rec-more{color:var(--mute);font-weight:600}.recs .rec-b>b{font-size:15px}
+button.ach-big,button.ach.panel{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;border:0}button.ach-big{background:none;padding:0;text-align:center}button.ach.panel{display:flex}button.ach-big:active,button.ach.panel:active{opacity:.8}
 </style>
 </head>
 <body>
@@ -2654,7 +2655,7 @@ async function renderRun() {
     const d = DISTS[hd.k], dl = hd.d != null && hd.d >= 1 ? fmtT(Math.round(hd.d)) : null;
     const line = hd.rank === 1 ? (hd.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(hd.rank)} fastest ${d.label}`;
     const delta = dl ? `<span class="ach-d up" title="Faster than your previous ${hd.rank === 1 ? 'best' : ORD(hd.rank) + ' fastest'}">▼ ${dl}</span>` : '';
-    $('rAch').innerHTML = (hd.rank === 1 ? `<div class="ach-big">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></div>` : '') + `<div class="ach panel"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</div>`;
+    $('rAch').innerHTML = (hd.rank === 1 ? `<button type="button" class="ach-big" data-k="${hd.k}" aria-label="See your ${d.label} records">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></button>` : '') + `<button type="button" class="ach panel" data-k="${hd.k}" aria-label="See your ${d.label} records"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`;
   }
   // Best efforts inside this run, ranked against all runs
   const all = list();
@@ -3121,6 +3122,9 @@ runRO.observe(rSvg); runRO.observe(mapEl);
 $('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; if (REM.busy) { $('rRemMsg').textContent = 'Telos is re-measuring runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
 $('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
 
+
+// Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
+$('rAch').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; setTimeout(() => scrollTo({ top: 0 }), 0); });
 // ---------- Appearance ----------
 function setTheme(t) {
   try { localStorage.setItem('pbl.theme', t); } catch (e) {}
