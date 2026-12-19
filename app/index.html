@@ -842,8 +842,10 @@ html.r3on body{overflow:hidden}
 #rMapW{position:relative}.map3d{position:absolute;top:12px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35)}.fs .map3d{top:calc(12px + env(safe-area-inset-top))}
 /* 3.23: full-screen buttons no longer cover controls */
 #rMapW>.fsbtn{top:12px!important;right:12px!important;bottom:auto!important}
-.panel.fsable>.chips:first-child,.panel.fsable>.head:first-child{padding-right:52px;box-sizing:border-box}
+.panel.fsable>.chips:first-child,.panel.fsable>.head:first-child{margin-right:52px}
 .wxl{margin:2px 0 10px;font-size:14px}
+.fs.panel>.chips:first-child{margin-right:64px}
+#rChips{flex-wrap:wrap;overflow:visible}
 </style>
 </head>
 <body>
@@ -1686,6 +1688,40 @@ function zoomable(svg, id, redraw, PL, PR, opt = {}) {
 </script>
 <script>
 {
+// ---------- Shared by every part of the page: loaded first, so nothing depends on file order ----------
+// The Android app's bridge (null in a browser).
+const TA = window.TelosAndroid || null;
+
+// Points are [lat, lon] in degrees.
+// geoM: great-circle metres (haversine). geoFast: flat-earth metres, quicker, good within a few km. geoBearing: degrees from north.
+function geoM(a, b) {
+  const R = 6371008.8, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function geoFast(a, b) { const dy = (a[0] - b[0]) * 111195, dx = (a[1] - b[1]) * 111195 * Math.cos(a[0] * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); }
+function geoBearing(a, b) {
+  const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
+// Sunrise and sunset (unix seconds) for the day around t at lat/lon (NOAA's short formula, about a minute off at most).
+function sunTimes(t, lat, lon) {
+  const rad = Math.PI / 180, J = t / 86400 + 2440587.5;
+  const n = Math.round(J - 2451545 + 0.0008 + lon / 360) , Js = n - lon / 360;
+  const M = (357.5291 + 0.98560028 * Js) % 360;
+  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const L = (M + C + 180 + 102.9372) % 360;
+  const Jt = 2451545 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
+  const sd = Math.sin(L * rad) * Math.sin(23.4397 * rad), cd = Math.cos(Math.asin(sd));
+  const cw = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sd) / (Math.cos(lat * rad) * cd);
+  if (cw < -1 || cw > 1) return null; // polar day or night
+  const w = Math.acos(cw) / rad / 360, u = j => Math.round((j - 2440587.5) * 86400);
+  return { rise: u(Jt - w), set: u(Jt + w) };
+}
+const HOME_LL = [32.08, 34.78]; // Tel Aviv: used when a run has no GPS
+const runLL = r => r && r.sig && r.sig.length ? r.sig[0] : HOME_LL;
 const $ = id => document.getElementById(id);
 // Errors that used to be swallowed are recorded here (last 30, kept on this device) and shown in Settings -> Diagnostics.
 const reported = (() => { try { const a = JSON.parse(localStorage.getItem('pbl.errs') || '[]'); return Array.isArray(a) ? a.slice(-30) : []; } catch (e) { return []; } })();
@@ -2628,14 +2664,24 @@ function splits(det) {
   }
   return out;
 }
+// Pace for the chart: over a 150 m window centred on each point, counting only moving time, so GPS jitter
+// evens out (Strava-like) and stops leave a gap instead of a spike to the bottom.
 function smoothPace(det) {
-  const out = [], { t, d } = det;
-  let j = 0;
-  for (let i = 0; i < t.length; i++) {
-    while (j < i && t[i] - t[j] > 30) j++;
-    const dt = t[i] - t[Math.max(0, j - 1)], dd = d[i] - d[Math.max(0, j - 1)];
-    const p = dd > 5 ? dt / dd * 1000 : null;
-    out.push(p != null && p < 900 ? p : null);
+  const { t, d } = det, n = t.length, out = new Array(n).fill(null), mt = new Float64Array(n), stop = new Uint8Array(n);
+  for (let i = 1; i < n; i++) {
+    const dt = t[i] - t[i - 1], dd = d[i] - d[i - 1], moving = !(dt > 0) || dd / dt >= 0.8;
+    mt[i] = mt[i - 1] + (moving && dt > 0 ? dt : 0);
+    if (!moving) stop[i] = 1;
+  }
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    while (a < i && d[i] - d[a] > 75) a++;
+    if (b < i) b = i;
+    while (b < n - 1 && d[b + 1] - d[i] <= 75) b++;
+    if (stop[i]) continue;
+    const dd = d[b] - d[a], tt = mt[b] - mt[a];
+    const p = dd > 40 && tt > 0 ? tt / dd * 1000 : null;
+    out[i] = p != null && p < 900 ? p : null;
   }
   return out;
 }
@@ -2705,7 +2751,7 @@ async function renderRun() {
   const has = !!det;
   for (const id2 of ['rChartP', 'rSplitsW', 'rAnW']) $(id2).classList.toggle('hide', !has);
   $('rNoDet').classList.toggle('hide', has);
-  $('resyncBtn').classList.toggle('hide', !(window.TelosAndroid && TelosAndroid.resync));
+  $('resyncBtn').classList.toggle('hide', !(TA && TA.resync));
   if (!has) { $('rMap3d').classList.add('hide'); $('rMap').classList.add('hide'); $('rLapsW').classList.add('hide'); $('rReplay').classList.add('hide'); RP.on = false; return; }
 
   // Splits
@@ -2880,8 +2926,19 @@ function drawRunChart() {
   for (let k = Math.ceil(za / 1000 / kst) * kst; k <= zb / 1000 + 1e-9; k += kst) if (X(k * 1000) < W - R - 36) g += CH.xText(X(k * 1000), H, +k.toFixed(kd));
   g += CH.xText(W - R, H, 'km', 'end');
   let path = '', pen = false, area = '';
-  ser.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1); pen = true; });
-  if (!inv) area = `<path d="${path}L${X(xmax)},${H - B}L${X(xs[0])},${H - B}Z" fill="var(--m-${S.rc})" opacity=".12"/>`;
+  // about one point per 1.5 px: average the values that fall in each step, so the line stays smooth when zoomed out
+  const step = Math.max(1, Math.floor(ser.length / ((W - L - R) / 1.5) * (zs / xmax0)));
+  let first = null, lastX = null;
+  for (let i = 0; i < ser.length; i += step) {
+    let sum = 0, k = 0, gap = false;
+    for (let q = i; q < Math.min(ser.length, i + step); q++) { if (ser[q] == null) { gap = true; break; } sum += ser[q]; k++; }
+    if (gap || !k) { if (pen && inv) area += `L${lastX},${H - B}Z`; pen = false; continue; }
+    const x = X(xs[Math.min(ser.length - 1, i + (step >> 1))]).toFixed(1), y = Y(sum / k).toFixed(1);
+    if (!pen) { first = x; if (inv) area += `M${x},${H - B}L${x},${y}`; } else if (inv) area += `L${x},${y}`;
+    path += (pen ? 'L' : 'M') + x + ',' + y; pen = true; lastX = x;
+  }
+  if (pen && inv) area += `L${lastX},${H - B}Z`;
+  area = inv ? `<path d="${area}" fill="var(--m-${S.rc})" opacity=".14"/>` : `<path d="${path}L${X(xmax)},${H - B}L${X(xs[0])},${H - B}Z" fill="var(--m-${S.rc})" opacity=".12"/>`;
   g += CH.clip('zr', L, R, W, 0, H) + area + `<path d="${path}" fill="none" stroke="var(--m-${S.rc})" stroke-width="2" stroke-linejoin="round"/></g>`;
   if (inv) g += `<text x="${L}" y="${T - 2}" font-size="12" fill="var(--mute)">faster ↑</text>`;
   if (S.rPick != null) { const i = S.rPick; if (ser[i] != null) g += CH.vLine(X(xs[i]), T, H - B) + `<circle cx="${X(xs[i])}" cy="${Y(ser[i])}" r="5" fill="var(--m-${S.rc})" stroke="var(--ink)" stroke-width="1.5"/>`; }
@@ -3152,8 +3209,8 @@ mapEl.addEventListener('click', e => {
 }
 const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart(); drawMap(); } });
 runRO.observe(rSvg); runRO.observe(mapEl);
-$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(window.TelosAndroid && TelosAndroid.resyncOne)) return; if (REM.busy) { $('rRemMsg').textContent = 'Telos is re-measuring runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TelosAndroid.resyncOne(r.start, r.file || ''); });
-$('resyncBtn').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
+$('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(TA && TA.resyncOne)) return; if (REM.busy) { $('rRemMsg').textContent = 'Telos is re-measuring runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TA.resyncOne(r.start, r.file || ''); });
+$('resyncBtn').addEventListener('click', () => { if (TA && TA.resync) { TA.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
 
 
 // Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
@@ -3178,11 +3235,9 @@ function mlReady() {
 
 const R3 = { map: null, on: false, t: 0, last: 0, sp: 20, follow: true, easing: false, camB: null, LL: null, D: null, T: null, P: null, AL: null, total: 0 };
 const R3_SPEEDS = [10, 20, 40, 80, 160, 320];
-const r3brg = i => {
+const r3brg = i => { // the way the runner faces: from here to ~120 m ahead, so the camera turns smoothly
   const { D, P } = R3; let j = i; while (j < P.length - 1 && D[j] - D[i] < 120) j++; if (j === i) j = Math.max(0, i - 1);
-  const [a, b] = [P[i], P[j]], r = Math.PI / 180;
-  const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
-  return (Math.atan2(y, x) / r + 360) % 360;
+  return geoBearing(P[i], P[j]);
 };
 const r3idx = tt => { const T = R3.T; let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= tt) lo = m; else hi = m - 1; } return lo; };
 const r3line = c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
@@ -4140,7 +4195,7 @@ for (const id of ['goalW', 'goalY']) $(id).addEventListener('change', e => { con
 
 
 // ---------- Matched runs (same route) ----------
-const mDist = (a, b) => { const dy = (a[0] - b[0]) * 111195, dx = (a[1] - b[1]) * 111195 * Math.cos(a[0] * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); };
+const mDist = geoFast; // metres, flat-earth approximation (fast; fine for the short distances segments compare)
 function matches(r) {
   if (!r.sig) return [];
   return [...runs.values()].filter(o => o.sig && !o.x && Math.abs(o.dist - r.dist) < r.dist * 0.05 &&
@@ -4325,7 +4380,7 @@ $('sgDel').addEventListener('click', e => {
 // ---------- Run page additions ----------
 function runExtras(r, det) {
   const ty = runType(r);
-  { const can = !!(window.TelosAndroid && TelosAndroid.resyncOne) && (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')); $('rRemW').classList.toggle('hide', !can); if (S.remeasure !== r.id) $('rRemMsg').textContent = ''; }
+  { const can = !!(TA && TA.resyncOne) && (r.src === 'garmin' || /_\d+\.fit$/.test(r.file || '')); $('rRemW').classList.toggle('hide', !can); if (S.remeasure !== r.id) $('rRemMsg').textContent = ''; }
   $('rType').innerHTML = `<button type="button" class="tpill t-${ty.k} tbtn" id="rTypeBtn" aria-haspopup="true" aria-expanded="false">${RT[ty.k]} ▾</button> <span class="muted">${esc(ty.why)}${ty.auto ? ` (Telos says ${RT[ty.auto.k].toLowerCase()})` : ''}</span>
     <span class="tmenu hide" id="rTypeMenu" role="group" aria-label="Run type">${Object.keys(RT).map(k => `<button type="button" class="chip" data-t="${k}" aria-pressed="${r.rt === k}">${RT[k]}</button>`).join('')}<button type="button" class="chip" data-t="" aria-pressed="${!r.rt}">Automatic</button></span>`;
   // effort + zones
@@ -4447,8 +4502,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('infoSheet
 const BK_KEY = 'pbl.lastBackup';
 function bkLast() { try { return +localStorage.getItem(BK_KEY) || 0; } catch (e) { return 0; } }
 function renderBackup() {
-  $('gapsRow').classList.toggle('hide', !(window.TelosAndroid && TelosAndroid.fillGaps));
-  $('resyncRow').classList.toggle('hide', !(window.TelosAndroid && (TelosAndroid.remeasureMany || TelosAndroid.resync)));
+  $('gapsRow').classList.toggle('hide', !(TA && TA.fillGaps));
+  $('resyncRow').classList.toggle('hide', !(TA && (TA.remeasureMany || TA.resync)));
   garminHdr();
   const t = bkLast();
   $('bkNote').textContent = t ? `Last backup ${new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` + (Date.now() - t > 30 * 864e5 ? ' (over 30 days ago)' : '') : 'Not backed up yet';
@@ -4470,12 +4525,12 @@ async function makeBackup() {
   }
   out.push('}}');
   const name = 'telos-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-  if (window.TelosAndroid && TelosAndroid.saveBegin) {
-    TelosAndroid.saveBegin(name);
+  if (TA && TA.saveBegin) {
+    TA.saveBegin(name);
     let buf = '';
-    for (const part of out) { buf += part; if (buf.length > 700000) { TelosAndroid.saveChunk(buf); buf = ''; } }
-    if (buf) TelosAndroid.saveChunk(buf);
-    const where = TelosAndroid.saveEnd();
+    for (const part of out) { buf += part; if (buf.length > 700000) { TA.saveChunk(buf); buf = ''; } }
+    if (buf) TA.saveChunk(buf);
+    const where = TA.saveEnd();
     if (!where) { bkMsg('The backup could not be saved. Check that the phone has free space.'); return; }
     bkMsg(`Saved to ${where} (${all.length} runs${withDet ? ', with route data' : ''}).`);
   } else {
@@ -4539,7 +4594,7 @@ $('bkGo').addEventListener('click', () => { $('setSheet').classList.remove('hide
 new MutationObserver(() => {}); 
 function garminHdr() { const h = $('garminRow').previousElementSibling; if (h) h.classList.toggle('hide', $('garminRow').classList.contains('hide') && $('namesRow').classList.contains('hide') && $('resyncRow').classList.contains('hide')); }
 
-$('resyncAll').addEventListener('click', () => { if (window.TelosAndroid && TelosAndroid.remeasureMany) { resyncAll(); bkMsg('Re-measuring your runs from Garmin, 4 at a time. The sync line shows progress.'); } else if (window.TelosAndroid && TelosAndroid.resync) { TelosAndroid.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
+$('resyncAll').addEventListener('click', () => { if (TA && TA.remeasureMany) { resyncAll(); bkMsg('Re-measuring your runs from Garmin, 4 at a time. The sync line shows progress.'); } else if (TA && TA.resync) { TA.resync(); bkMsg('Re-downloading your runs from Garmin. Keep the app open until the progress line finishes.'); } });
 
 $('gapsBtn').addEventListener('click', () => nGaps(0, true));
 // ---------- Target race: date + distance, predicted with every model ----------
@@ -5048,22 +5103,6 @@ document.addEventListener('scroll', e => { const row = e.target; if (!row || row
 // ---------- Drawings picked by the runner (Dec 2026): Home header through the day, laurel medals, rest day,
 // pace-coloured route art, finish arch for races, empty states, and run marks. All inline SVG, no images. ----------
 
-// Sunrise and sunset (unix seconds) for the day around t at lat/lon (NOAA's short formula, about a minute off at most).
-function sunTimes(t, lat, lon) {
-  const rad = Math.PI / 180, J = t / 86400 + 2440587.5;
-  const n = Math.round(J - 2451545 + 0.0008 + lon / 360) , Js = n - lon / 360;
-  const M = (357.5291 + 0.98560028 * Js) % 360;
-  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
-  const L = (M + C + 180 + 102.9372) % 360;
-  const Jt = 2451545 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
-  const sd = Math.sin(L * rad) * Math.sin(23.4397 * rad), cd = Math.cos(Math.asin(sd));
-  const cw = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sd) / (Math.cos(lat * rad) * cd);
-  if (cw < -1 || cw > 1) return null; // polar day or night
-  const w = Math.acos(cw) / rad / 360, u = j => Math.round((j - 2440587.5) * 86400);
-  return { rise: u(Jt - w), set: u(Jt + w) };
-}
-const HOME_LL = [32.08, 34.78]; // Tel Aviv: used when a run has no GPS
-const runLL = r => r && r.sig && r.sig.length ? r.sig[0] : HOME_LL;
 
 const ART = {
   // A small runner, mid-stride, facing right (flip with a negative x scale).
@@ -5233,7 +5272,6 @@ const MARK = {
   steady: ['Steady pacer', '#1F2A3A', '<path d="M14 44 C20 24 26 24 32 34 S44 44 50 20" fill="none" stroke="#4FB3FF" stroke-width="4" stroke-linecap="round"/><g fill="#C8F03C"><circle cx="14" cy="44" r="4"/><circle cx="50" cy="20" r="4"/></g>'],
 };
 const markIcon = (k, s) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true"><rect width="64" height="64" rx="16" fill="${MARK[k][1]}"/>${MARK[k][2]}</svg>`;
-const kmDist = (a, b) => { const R = 6371, rad = Math.PI / 180, dLa = (b[0] - a[0]) * rad, dLo = (b[1] - a[1]) * rad; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 
 // Marks for run r, from all runs (rs, any order) and the run's detail (det, optional). Returns [{k, why}].
 function runMarks(r, rs, det) {
@@ -5271,7 +5309,7 @@ function runMarks(r, rs, det) {
     if (n >= 7 && n % 7 === 0) add('streak', `${n} days in a row`);
   }
   // new place: starts more than 30 km from every earlier run's start
-  if (r.sig && r.sig.length) { const prev = before.filter(x => x.sig && x.sig.length); if (prev.length >= 10 && prev.every(x => kmDist(x.sig[0], r.sig[0]) > 30)) add('place', 'Your first run around here'); }
+  if (r.sig && r.sig.length) { const prev = before.filter(x => x.sig && x.sig.length); if (prev.length >= 10 && prev.every(x => geoM(x.sig[0], r.sig[0]) > 30000)) add('place', 'Your first run around here'); }
   // from the detail: negative split and steady pace
   const ty = runType(r).k, steadyType = !['intervals', 'fartlek', 'hills'].includes(ty);
   if (det && det.d && det.t && det.d.length > 20 && km >= 5 && steadyType) {
@@ -5381,11 +5419,10 @@ $('stravaFile').addEventListener('change', async e => {
 });
 
 // ---- Strava connection (Android): names fetched on every sync ----
-const STA = window.TelosAndroid || null; // the app bridge (TA is declared later in the page)
-function stravaStatus() { try { return JSON.parse(STA.stravaStatus()); } catch (e) { return null; } }
+function stravaStatus() { try { return JSON.parse(TA.stravaStatus()); } catch (e) { return null; } }
 function stravaRender() {
   const row = $('stravaAuto'); if (!row) return;
-  const ok = !!(STA && STA.stravaStatus); row.classList.toggle('hide', !ok); if (!ok) return;
+  const ok = !!(TA && TA.stravaStatus); row.classList.toggle('hide', !ok); if (!ok) return;
   const st = stravaStatus() || {};
   $('stravaOn').classList.toggle('hide', !st.connected); $('stravaOff').classList.toggle('hide', !!st.connected);
   if (st.connected) $('stravaWho').textContent = `Connected${st.athlete ? ' as ' + st.athlete : ''}${st.at ? ' · names updated ' + ago(st.at) : ''}${st.err ? ' · Last problem: ' + st.err : ''}`;
@@ -5393,23 +5430,23 @@ function stravaRender() {
 }
 // Apply the names the app fetched; quiet unless [say].
 function stravaApply(say) {
-  if (!STA || !STA.stravaNames) return null;
-  let es = []; try { es = JSON.parse(STA.stravaNames() || '[]'); } catch (e) { return null; }
+  if (!TA || !TA.stravaNames) return null;
+  let es = []; try { es = JSON.parse(TA.stravaNames() || '[]'); } catch (e) { return null; }
   if (!es.length) return null;
   const res = applyStravaNames(es);
   if (res.taken) { saveLocal(); try { migTitles(); } catch (e) {} render(); }
   return res;
 }
-if (STA && STA.stravaStatus) {
+if (TA && TA.stravaStatus) {
   $('stravaGo').addEventListener('click', () => {
     const id = $('stravaId').value.trim(), sec = $('stravaSec').value.trim(), st = stravaStatus() || {};
     if ((!id || !sec) && !st.hasApp) { $('stravaHelp').textContent = 'Enter the Client ID and Client Secret from strava.com/settings/api first.'; return; }
     if (id && !/^\d+$/.test(id)) { $('stravaHelp').textContent = 'The Client ID is a number, like 123456.'; return; }
-    STA.stravaConnect(id, sec); $('stravaSec').value = '';
+    TA.stravaConnect(id, sec); $('stravaSec').value = '';
     $('stravaHelp').textContent = 'Opening Strava… allow access there, and you come back here.';
   });
-  $('stravaNow').addEventListener('click', () => { $('stravaWho').textContent = 'Reading names from Strava…'; STA.stravaRefresh(3650); });
-  $('stravaOffBtn').addEventListener('click', () => { STA.stravaDisconnect(); stravaRender(); });
+  $('stravaNow').addEventListener('click', () => { $('stravaWho').textContent = 'Reading names from Strava…'; TA.stravaRefresh(3650); });
+  $('stravaOffBtn').addEventListener('click', () => { TA.stravaDisconnect(); stravaRender(); });
   READY.then(stravaRender);
 }
 // Planned workouts from the Garmin calendar (Android only). The phone saves them with the sync; this draws them in Training
@@ -5855,7 +5892,7 @@ $('picFile').addEventListener('change', async () => {
   try { await picSet(k, f); } catch (e) { report('photo', e); alert('Telos could not use that picture. Try another one.'); }
 });
 // ---------- Android app: direct Garmin sync through the native bridge ----------
-const TA = window.TelosAndroid || null;
+// TA (the app bridge) is declared in 05-shared.js
 let importing = false;
 function syncMsg(t, btn) { $('syncT').textContent = t; $('syncBtn').textContent = btn || 'Sync now'; } // the sync bar: a line of text and its button
 function nState() { try { return JSON.parse(TA.status()); } catch (e) { return { signedIn: false, syncing: false, lastSync: 0 }; } }
@@ -6124,7 +6161,7 @@ $('namesBtn').addEventListener('click', () => { refreshNames(); $('sheet').class
 const WEB_BUILD = '2026-12-06 17:13';
 {
   let v = '';
-  try { v = window.TelosAndroid && TelosAndroid.version ? TelosAndroid.version() : ''; } catch (e) {}
+  try { v = TA && TA.version ? TA.version() : ''; } catch (e) {}
   const line = v ? `Telos ${v} · Android app` : `Telos web version · ${WEB_BUILD}`;
   $('verLine').textContent = line; $('verFoot').textContent = line;
 }
