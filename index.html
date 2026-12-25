@@ -849,6 +849,7 @@ html.r3on body{overflow:hidden}
 
 .ach-all .ach{margin:8px 0 0}
 .ach-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.ach-v .num{font-size:20px;font-weight:700}.ach-v .muted{font-size:15px}.ach-v .ach-d{align-self:center}
+.stv{color:#FC6A2C!important;font-weight:600}.stv .muted{font-weight:400}
 </style>
 </head>
 <body>
@@ -3943,7 +3944,8 @@ function renderPreds() {
     const d = DISTS[p.k];
     if (!p.t) return '';
     const pb = B[p.k], diff = pb ? p.t - pb.e[p.k] : null;
-    return `<li class="tap${p.k === S.pk ? ' cur' : ''}" data-k="${p.k}"><span class="rk"></span><span>${d.label}<small>${paceS(p.t / (d.m / 1000))}${p.pot && p.pot < p.t - 1 ? ` · Potential ${fmtT(Math.round(p.pot))}` : ''}${p.s ? ` · from your ${DISTS[p.s.k].label} on ${esc(dfmt(p.s.r.start))}` : ''}${pb ? ` · PB ${timeOf(pb, p.k)}` : ''}</small><small>${p.comp ? [p.comp.hard ? `Best efforts ${fmtT(Math.round(p.comp.hard))}` : 'Best efforts: none in 120 days', p.comp.hr ? `HR model ${fmtT(Math.round(p.comp.hr))}` : 'HR model: not enough data', MW[p.k][2] ? (p.comp.vol ? `Volume ${fmtT(Math.round(p.comp.vol))}` : 'Volume: too few runs') : '', p.comp.capped ? `limited to your actual ${fmtT(Math.round(p.comp.done))}` : ''].filter(Boolean).join(' · ') + `<br>Cameron alone ${fmtT(Math.round(p.cm || 0))} · Riegel alone ${fmtT(Math.round(p.rg || 0))}` : `Riegel ${fmtT(Math.round(p.rg))} · Cameron ${fmtT(Math.round(p.cm))}`}</small></span><span class="num">${fmtT(Math.round(p.t))}</span></li>`;
+    const sv = stravaStyle(p.k), svl = sv ? `<small class="stv">Strava-style ${fmtT(Math.round(sv.t))} · ${paceS(sv.t / (d.m / 1000))} <span class="muted">(±${fmtT(Math.round(sv.pm))}${sv.rough ? ', rough' : ''})</span></small>` : '';
+    return `<li class="tap${p.k === S.pk ? ' cur' : ''}" data-k="${p.k}"><span class="rk"></span><span>${d.label}<small>${paceS(p.t / (d.m / 1000))}${p.pot && p.pot < p.t - 1 ? ` · Potential ${fmtT(Math.round(p.pot))}` : ''}${p.s ? ` · from your ${DISTS[p.s.k].label} on ${esc(dfmt(p.s.r.start))}` : ''}${pb ? ` · PB ${timeOf(pb, p.k)}` : ''}</small><small>${p.comp ? [p.comp.hard ? `Best efforts ${fmtT(Math.round(p.comp.hard))}` : 'Best efforts: none in 120 days', p.comp.hr ? `HR model ${fmtT(Math.round(p.comp.hr))}` : 'HR model: not enough data', MW[p.k][2] ? (p.comp.vol ? `Volume ${fmtT(Math.round(p.comp.vol))}` : 'Volume: too few runs') : '', p.comp.capped ? `limited to your actual ${fmtT(Math.round(p.comp.done))}` : ''].filter(Boolean).join(' · ') + `<br>Cameron alone ${fmtT(Math.round(p.cm || 0))} · Riegel alone ${fmtT(Math.round(p.rg || 0))}` : `Riegel ${fmtT(Math.round(p.rg))} · Cameron ${fmtT(Math.round(p.cm))}`}</small>${svl}</span><span class="num">${fmtT(Math.round(p.t))}</span></li>`;
   }).join('');
   $('predNote').textContent = '';
   $('telosI').classList.toggle('hide', S.cfg.pf !== 'telos');
@@ -3988,6 +3990,79 @@ function migTitles() {
   } catch (e) { report('title types', e); return 0; }
 }
 READY.then(migTitles);
+// Strava-style estimate: what Strava's Performance Predictions would likely say, without a Strava subscription.
+// Strava's numbers for this athlete (read off its prediction charts, Oct–Dec 2026) show they follow the best efforts
+// of the last 24 weeks: the day the 30 May run left that window (14 Nov), the 5K and half predictions jumped slower.
+// So for any day: take the best efforts of the 24 weeks before it, scale them to the race distance, and correct each
+// distance by a factor fitted to Strava's own numbers. The fit runs on the device against your stored runs.
+const STV_WIN = 168; // days: Strava's rolling 24-week window
+// [date, distance index (2 = 5K, 3 = 10K, 5 = half, 7 = marathon), Strava's prediction in seconds]
+const STV_PTS = [
+  ['2026-10-21', 2, 1479], ['2026-10-25', 2, 1479], ['2026-10-30', 2, 1479], ['2026-11-03', 2, 1479], ['2026-11-06', 2, 1479], ['2026-11-10', 2, 1480], ['2026-11-13', 2, 1479],
+  ['2026-11-15', 2, 1558], ['2026-11-17', 2, 1559], ['2026-11-18', 2, 1559], ['2026-11-20', 2, 1560], ['2026-12-12', 2, 1404],
+  ['2026-11-12', 3, 3113], ['2026-12-12', 3, 3168],
+  ['2026-10-21', 5, 7130], ['2026-10-26', 5, 7180], ['2026-10-30', 5, 7175], ['2026-11-02', 5, 7150], ['2026-11-06', 5, 7128], ['2026-11-10', 5, 7128], ['2026-11-13', 5, 7128],
+  ['2026-11-15', 5, 7317], ['2026-11-17', 5, 7340], ['2026-11-18', 5, 7360], ['2026-11-20', 5, 7280], ['2026-12-12', 5, 7067],
+  ['2026-10-21', 7, 15570], ['2026-10-22', 7, 15780], ['2026-10-26', 7, 15990], ['2026-10-28', 7, 16060], ['2026-10-30', 7, 15870], ['2026-11-02', 7, 15820], ['2026-11-04', 7, 15880],
+  ['2026-11-07', 7, 15700], ['2026-11-10', 7, 15660], ['2026-11-13', 7, 15824], ['2026-11-15', 7, 15867], ['2026-11-17', 7, 16000], ['2026-11-20', 7, 15930], ['2026-12-12', 7, 15592],
+];
+const STV_K = [2, 3, 5, 7];
+const stvDay = s => new Date(s + 'T23:59:59').getTime() / 1000;
+
+// Best efforts of the 24 weeks before t (ignoring treadmill runs, 400 m and the 20 km that is not a prediction source).
+function stvSources(t, rs) {
+  const win = between(rs, t - STV_WIN * DAY, t).filter(r => !r.tread);
+  const src = [];
+  DISTS.forEach((d, k) => {
+    if (k === 0 || k === PRED_SKIP) return;
+    let b = null; for (const r of win) if (r.e[k] != null && (b == null || r.e[k] < b)) b = r.e[k];
+    if (b != null) src.push({ m: d.m, t: b, k });
+  });
+  return src;
+}
+// The raw estimate for distance m: the fastest of your window bests scaled with exponent b, from efforts of at least m/cut.
+function stvBase(src, m, b, cut) {
+  let best = null;
+  for (const s of src) { if (s.m < m / cut) continue; const v = s.t * (m / s.m) ** b; if (best == null || v < best) best = v; }
+  return best;
+}
+let STV_FIT = null, STV_KEY = '';
+function stvFit() {
+  const rs = list(), key = rs.length + ':' + (rs.length ? rs[rs.length - 1].start : 0);
+  if (STV_KEY === key) return STV_FIT;
+  STV_KEY = key; STV_FIT = null;
+  const pts = STV_PTS.map(([d, k, v]) => ({ t: stvDay(d), k, v }));
+  const srcAt = new Map(); pts.forEach(p => { if (!srcAt.has(p.t)) srcAt.set(p.t, stvSources(p.t, rs)); });
+  const fitOne = (k, bs, cuts) => {
+    const P = pts.filter(p => p.k === k), m = DISTS[k].m; let best = null;
+    for (const b of bs) for (const cut of cuts) {
+      const lr = []; for (const p of P) { const base = stvBase(srcAt.get(p.t), m, b, cut); if (base) lr.push(Math.log(p.v / base)); }
+      if (lr.length < P.length) continue; // every Strava point must have something to compare with
+      const c = lr.slice().sort((a, z) => a - z)[lr.length >> 1];
+      const err = lr.reduce((s, x) => s + Math.abs(x - c), 0) / lr.length;
+      if (!best || err < best.err) best = { b, cut, c, err, n: lr.length };
+    }
+    return best;
+  };
+  const bs = []; for (let b = 1.0; b <= 1.155; b += 0.005) bs.push(+b.toFixed(3));
+  const cuts = [1e9, 5, 2.5]; // any effort of 1 km or more; from 1/5 of the distance; from 2/5
+  const F = {};
+  for (const k of [2, 5, 7]) F[k] = fitOne(k, bs, cuts);
+  // 10K has only two Strava numbers: borrow the shape from 5K and half, fit only its own correction.
+  if (F[2] && F[5]) { F[3] = fitOne(3, [+((F[2].b + F[5].b) / 2).toFixed(3)], [F[5].cut]); if (F[3]) F[3].rough = true; }
+  // Only trust a fit that explains Strava's numbers (typically within 3%) with a modest correction (within 12%); otherwise
+  // these are not the runs Strava saw (another person, or missing history) and nothing is shown.
+  for (const k of STV_K) if (F[k] && (F[k].err > 0.03 || Math.abs(F[k].c) > 0.12)) F[k] = null;
+  STV_FIT = F; return F;
+}
+// Strava-style estimate for distance index k at time t (default now): { t, pm } with pm the typical miss in seconds, or null.
+function stravaStyle(k, t) {
+  const F = stvFit(), f = F && F[k]; if (!f) return null;
+  const base = stvBase(stvSources(t || Date.now() / 1000, list()), DISTS[k].m, f.b, f.cut);
+  if (!base) return null;
+  const v = base * Math.exp(f.c);
+  return { t: v, pm: Math.max(5, v * f.err), rough: !!f.rough };
+}
 // ---------- Fitness & freshness ----------
 S.fr = '6m'; S.fro = 0;
 const fNav = winNav($('fRange'), d => { S.fro = Math.max(0, S.fro - d); S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); });
