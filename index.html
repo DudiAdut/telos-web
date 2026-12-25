@@ -908,6 +908,11 @@ html.r3on body{overflow:hidden}
 .a-dot.ran{background:var(--c,var(--track));color:var(--bg)}
 .a-dot.ahead{background:none;border:1.5px dashed var(--line)}.a-day.now .a-dot.ahead{border-color:var(--track)}
 .a-say{font-size:17px;line-height:1.4}
+.a-result{margin:0 0 12px}.a-result.hide{display:none}
+.a-rweek{cursor:pointer;font:inherit}.a-rweek ul{list-style:none;margin:0;padding:0}
+.a-rweek li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.a-rweek li>span{font-size:13px;color:var(--mute)}.a-rweek li b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.a-rweek li.race b,.a-rweek li.race small{color:var(--track)}.a-rweek li.race small{font-size:18px;font-weight:700}
 .a-nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute)}.a-nums b{color:var(--ink)}.a-nums b.fat{color:var(--eff)}
 .a-nums i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.a-nums i.fit{background:var(--fit)}.a-nums i.fat{background:var(--fat)}
 .a-last{flex-direction:row;align-items:center;justify-content:space-between}.a-last>span:first-child{display:flex;flex-direction:column;gap:2px}.a-last b{font-size:16px;overflow-wrap:anywhere}.a-go{font-size:24px;color:var(--mute)}
@@ -1164,6 +1169,7 @@ html.r3on body{overflow:hidden}
   <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
   <div id="rVerdict" class="a-verdict hide"></div>
   <div id="rKey" class="a-key"></div>
+  <div id="rRace" class="a-card a-result hide"></div>
   <div id="moRun" class="hide"></div>
   <input id="picFile" type="file" accept="image/*" hidden>
   <div class="dc dA">
@@ -3876,8 +3882,10 @@ function lerpBy(m, arrs) { // interpolate a per-distance table (5K, 10K, half, m
   const f = Math.log(m / ANCH[i]) / Math.log(ANCH[i + 1] / ANCH[i]), a = arrs[i], b = arrs[i + 1];
   return typeof a === 'number' ? a + (b - a) * f : a.map((x, j) => x + (b[j] - x) * f);
 }
-function telosAt(t, rs, custom) {
+// raw: without the correction learned from your races (used to learn it, and for pace zones).
+function telosAt(t, rs, custom, raw) {
   const pool = rs || list(); // sorted; treadmill runs are skipped below
+  const own = raw ? 1 : personalAt(t, pool).f;
   const recent = between(pool, t - 120 * DAY, t).filter(r => !r.tread);
   const hard = recent.filter(isHard);
   const src = (set) => { const o = []; DISTS.forEach((d, k) => { if (!k || k === PRED_SKIP) return; const b = set.reduce((x, r) => r.e[k] != null && (!x || r.e[k] < x.e[k]) ? r : x, null); if (b) o.push({ m: d.m, t: b.e[k], r: b, k }); }); return o; };
@@ -3907,11 +3915,11 @@ function telosAt(t, rs, custom) {
     const parts = [[hardT, w[0]], [hrT, w[1]], [volT, w[2]]].filter(x => x[0] && x[1]);
     if (!parts.length) return { k };
     const tot = parts.reduce((x, p) => x + p[1], 0);
-    let tt = parts.reduce((x, p) => x + p[0] * p[1], 0) / tot;
+    let tt = parts.reduce((x, p) => x + p[0] * p[1], 0) / tot * own;
     // Never predict slower than what you actually ran at this distance in the window.
     const done = k == null ? null : recent.reduce((x, r) => r.e[k] != null && (x == null || r.e[k] < x) ? r.e[k] : x, null);
     const capped = done != null && tt > done;
-    const pot = Math.min(tt, hardT || tt); // potential: what your speed is worth, ignoring how often you raced this distance
+    const pot = Math.min(tt, hardT ? hardT * own : tt); // potential: what your speed is worth, ignoring how often you raced this distance
     if (capped) tt = done;
     return { k, t: tt, pot: Math.min(pot, tt), s: hardS, rg, cm, comp: { hard: hardT, hardFromEasy: false, hr: hrT, vol: volT, w: parts.length, capped, done }, info: { hm, vol, nHard: hard.length } };
   };
@@ -3919,8 +3927,8 @@ function telosAt(t, rs, custom) {
   return [2, 3, 5, 7].map(k => one(k, DISTS[k].m));
 }
 // Predictions as they stood at time t: best efforts from the 120 days before t.
-function predictAt(t, rs) {
-  if (S.cfg.pf === 'telos') return telosAt(t, rs);
+function predictAt(t, rs, raw) {
+  if (S.cfg.pf === 'telos') return telosAt(t, rs, null, raw);
   const recent = between(rs || list(), t - 120 * DAY, t).filter(r => !r.tread);
   const src = [];
   DISTS.forEach((d, k) => {
@@ -3957,7 +3965,7 @@ function thresholdAt(t) {
   const day = Math.floor(t / DAY);
   if (TC.has(day)) return TC.get(day);
   const at = day * DAY - 1; // efforts up to the end of the previous day
-  const p = predictAt(at).find(x => x.k === 3 && x.t);
+  const p = predictAt(at, null, true).find(x => x.k === 3 && x.t);
   let res;
   if (p) res = { T: p.t / 10 * 1.03, p, at };
   else {
@@ -3993,7 +4001,7 @@ function paceExplain(t) {
 // Weekly history of one prediction (k = distance index)
 const PHC = new Map();
 function predHistory(k) {
-  const key = k + ':' + S.cfg.pf + ':' + LISTK + ':' + hrMax();
+  const key = k + ':' + S.cfg.pf + ':' + LISTK + ':' + hrMax() + ':' + raceList().map(x => x.date + x.m).join();
   if (PHC.has(key)) return PHC.get(key);
   if (PHC.size > 40) PHC.clear();
   const res = predHistoryCalc(k); PHC.set(key, res); return res;
@@ -4085,6 +4093,7 @@ function telosExplain(P) {
     <p><b>3. Training volume (Tanda, 2011).</b> A published marathon model built on weekly kilometres and average training pace over the last 8 weeks. ${vol ? `You average ${vol.K.toFixed(0)} km a week at ${paceS(vol.P)}.` : 'Needs at least 8 runs in the last 8 weeks.'} It mainly shapes the half and full marathon, where endurance matters most.</p>
     <p>Weights: 5 km 85/15/0, 10 km 75/25/0, half 50/25/25, marathon 40/20/40 (best efforts / heart-rate model / volume). The heart-rate estimate may be at most 8% faster or 5% slower than the best-efforts one, and a prediction is never slower than what you actually ran at that distance in the last 120 days.</p>
     <p><b>Proven and Potential.</b> Proven is the blended estimate, never slower than what you actually ran. Potential is what your best efforts alone say your speed is worth at that distance (efforts from a fifth of the race distance count), so a gap means you have not yet raced it at full strength.</p>
+    <p><b>Your own races.</b> The result is then adjusted by how you have raced compared with this blend (last 18 months, recent races count more, at most 4%). ${personalNote()}</p>
     <p>The numbers under each prediction show the estimates; the further apart they are, the less certain the prediction.</p></div>`;
 }
 function renderPreds() {
@@ -4174,6 +4183,75 @@ function stravaStyle(k, t) {
   if (!base) return null;
   const v = base * Math.exp(f.c);
   return { t: v, pm: Math.max(5, v * f.err), rough: !!f.rough };
+}
+// ---------- Race-ready: the model learns from your races; race week; predicted against actual ----------
+const localIso = sec => { const d = new Date(sec * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// A run counts as a race when it is labelled one, or it is on the day and at the distance of one of your races.
+const isRaceRun = r => !r.tread && r.dist >= 4500 && (runType(r).k === 'race' || raceList().some(x => x.date === localIso(r.start) && Math.abs(r.dist - x.m) / x.m < 0.08));
+// The distance a race was run over and your time for it. A standard distance uses the fastest stretch of exactly that length.
+function raceActual(r) {
+  const k = [2, 3, 5, 7].find(i => Math.abs(r.dist - DISTS[i].m) / DISTS[i].m < 0.05 && r.e[i] != null);
+  return k != null ? { k, m: DISTS[k].m, t: r.e[k] } : { k: null, m: r.dist, t: r.time };
+}
+// What the model said just before a race, without any tuning.
+const RAWC = new Map();
+function rawBefore(r, pool) {
+  const key = r.id + ':' + LISTK + ':' + hrMax() + ':' + pool.length;
+  if (!RAWC.has(key)) {
+    if (RAWC.size > 300) RAWC.clear();
+    const A = raceActual(r), p = A.k != null ? telosAt(r.start - 1, pool, null, true).find(x => x.k === A.k) : telosAt(r.start - 1, pool, A.m, true);
+    RAWC.set(key, p && p.t ? p.t : null);
+  }
+  return RAWC.get(key);
+}
+// How you race compared with the model: a small correction from your races of the last 18 months before time t.
+// Recent races weigh more, one race moves it only half way, and it never exceeds 4%.
+function personalAt(t, pool) {
+  let sw = 0, s = 0, n = 0;
+  for (const r of pool) {
+    if (r.start + r.time >= t || r.start < t - 540 * DAY || !isRaceRun(r)) continue;
+    const raw = rawBefore(r, pool); if (!raw) continue;
+    const x = Math.log(raceActual(r).t / raw);
+    if (Math.abs(x) > 0.1) continue; // paced a friend, walked, or a wrong distance
+    const w = Math.pow(0.5, (t - r.start) / (180 * DAY));
+    sw += w; s += w * x; n++;
+  }
+  return { f: n ? Math.max(0.96, Math.min(1.04, Math.exp(s / (sw + 1)))) : 1, n };
+}
+function personalNote() {
+  const p = personalAt(Date.now() / 1000, list());
+  if (!p.n) return 'No races to learn from yet: once you run one, predictions are tuned to how you race.';
+  const pc = Math.abs((p.f - 1) * 100).toFixed(1);
+  return `Tuned on your ${p.n} race${p.n === 1 ? '' : 's'}: ${pc === '0.0' ? 'you race right as the model expects' : `${pc}% ${p.f > 1 ? 'slower' : 'faster'} than the plain model`}.`;
+}
+// Predicted against actual for one race.
+function raceResult(r) {
+  if (!isRaceRun(r)) return null;
+  const A = raceActual(r), pool = list();
+  const p = A.k != null ? telosAt(r.start - 1, pool).find(x => x.k === A.k) : telosAt(r.start - 1, pool, A.m);
+  return p && p.t ? { pred: p.t, actual: A.t, m: A.m } : null;
+}
+const resultWords = d => Math.abs(d) < 1 ? 'right on the prediction' : `${fmtT(Math.abs(Math.round(d)))} ${d < 0 ? 'faster' : 'slower'} than predicted`;
+function renderRaceResult(r) {
+  let x = null; try { x = raceResult(r); } catch (e) { report('race result', e); }
+  $('rRace').classList.toggle('hide', !x);
+  if (x) $('rRace').innerHTML = `<span class="a-row"><b>Predicted and actual</b><small>${esc((x.m / 1000).toFixed(x.m % 1000 ? 1 : 0))} km</small></span><span class="a-row end"><span><b class="num">${fmtT(Math.round(x.pred))}</b><small>predicted before the start</small></span><span class="r"><b class="num">${fmtT(Math.round(x.actual))}</b><small>you ran</small></span></span><span class="a-say">${resultWords(x.actual - x.pred).replace(/^./, c => c.toUpperCase())}.</span>`;
+}
+// The run that was a given race, if it has happened.
+const raceRun = x => list().filter(r => localIso(r.start) === x.date && Math.abs(r.dist - x.m) / x.m < 0.08).pop() || null;
+// The last seven days before a race: what your Garmin calendar has on each, as it is, then the race.
+function raceWeek(now) {
+  const R = nextRace(); if (!R || daysTo(R) > 7) return '';
+  const today = localIso(now), rows = [];
+  for (let i = 0; i < daysTo(R); i++) {
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); const iso = localIso(d.getTime() / 1000);
+    const plan = ((PLAN && PLAN.items) || []).filter(x => x.d === iso && planIsRun(x, PLAN)).map(x => x.t || 'Workout');
+    const done = list().filter(r => localIso(r.start) === iso).reduce((s, r) => s + r.dist, 0) / 1000;
+    if (plan.length || done) rows.push(`<li><span>${iso === today ? 'Today' : esc(d.toLocaleDateString(undefined, { weekday: 'short' }))}</span><b>${esc(plan.join(', ') || 'Run')}</b><small>${done ? '✓ ' + done.toFixed(1) + ' km' : ''}</small></li>`);
+  }
+  const pr = raceModels(R.m, now);
+  rows.push(`<li class="race"><span>${esc(new Date(R.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }))}</span><b>${esc(R.name || 'Race')}</b><small class="num">${pr && pr.telos ? fmtT(Math.round(pr.telos)) : ''}</small></li>`);
+  return `<button type="button" class="a-card a-rweek" data-go="train"><span class="a-row"><b>Race week</b><small>from your Garmin calendar</small></span><ul>${rows.join('')}</ul></button>`;
 }
 // ---------- Fitness & freshness ----------
 S.fr = '6m'; S.fro = 0;
@@ -4823,7 +4901,8 @@ function raceRows() {
   const L = raceList(), today = new Date().toISOString().slice(0, 10), now = Date.now() / 1000;
   const up = L.filter(x => x.date >= today).sort((a, b) => a.date < b.date ? -1 : 1), past = L.filter(x => x.date < today).sort((a, b) => a.date < b.date ? 1 : -1);
   const row = x => { const km = x.m / 1000, days = Math.ceil((new Date(x.date + 'T23:59:59').getTime() / 1000 - now) / DAY), pr = x.date >= today ? raceModels(x.m, now) : null;
-    return `<li class="${x.id === S.raceSel ? 'cur' : ''}" data-rid="${esc(x.id)}" tabindex="0" role="button"><span class="rk"></span><span>${esc(x.name || 'Race')}${(() => { const v = calCheck(x); return v ? (v.s === 'ok' ? ' <b title="Matches the race calendar" style="color:var(--track)">✓</b>' : v.s === 'bad' ? ' <b title="Differs from the race calendar">⚠</b>' : '') : ''; })()}<small>${esc(new Date(x.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${km % 1 ? km.toFixed(2).replace(/0+$/, '') : km} km${x.date >= today ? ' · ' + days + ' day' + (days === 1 ? '' : 's') : ''}</small></span><span class="num">${pr ? fmtT(Math.round(pr.telos)) : ''}${x.goal ? `<small>goal ${fmtT(x.goal)}</small>` : ''}</span></li>`; };
+    const ran = x.date < today ? raceRun(x) : null, res = ran ? raceResult(ran) : null;
+    return `<li class="${x.id === S.raceSel ? 'cur' : ''}" data-rid="${esc(x.id)}" tabindex="0" role="button"><span class="rk"></span><span>${esc(x.name || 'Race')}${(() => { const v = calCheck(x); return v ? (v.s === 'ok' ? ' <b title="Matches the race calendar" style="color:var(--track)">✓</b>' : v.s === 'bad' ? ' <b title="Differs from the race calendar">⚠</b>' : '') : ''; })()}<small>${esc(new Date(x.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${km % 1 ? km.toFixed(2).replace(/0+$/, '') : km} km${x.date >= today ? ' · ' + days + ' day' + (days === 1 ? '' : 's') : ''}</small></span><span class="num">${res ? `${fmtT(Math.round(res.actual))}<small>predicted ${fmtT(Math.round(res.pred))}</small>` : pr ? fmtT(Math.round(pr.telos)) : ''}${x.goal ? `<small>goal ${fmtT(x.goal)}</small>` : ''}</span></li>`; };
   let h = '';
   if (up.length) h += `<ul class="list" id="raceList">${up.map(row).join('')}</ul>`;
   if (past.length) h += `<details style="margin-top:6px"><summary class="muted" style="font-size:13px">Past races (${past.length})</summary><ul class="list">${past.map(row).join('')}</ul></details>`;
@@ -4992,7 +5071,7 @@ function renderPredHero() {
   let delta = '';
   if (now && then) { const d = Math.round(now.v - then.v); delta = d ? `<span class="${d < 0 ? 'gd' : 'bd'}">${d < 0 ? '▼' : '▲'} ${fmtT(Math.abs(d))} in 8 weeks</span>` : '<span>no change in 8 weeks</span>'; }
   el.innerHTML = (races.length ? `<div class="chips a-races" role="group" aria-label="Your races">${races.map(x => `<button type="button" class="chip" data-pk="${distIndex(x.m)}" aria-pressed="${distIndex(x.m) === S.pk}">${esc(DISTS[distIndex(x.m)].label.replace(' marathon', ''))} · ${esc(x.name || raceDay(x))}</button>`).join('')}</div>` : '')
-    + (now ? `<div class="a-big"><small>Predicted ${esc(DISTS[S.pk].label)}</small><span><b class="num">${fmtT(Math.round(now.v))}</b>${delta}</span></div>` : '');
+    + (now ? `<div class="a-big"><small>Predicted ${esc(DISTS[S.pk].label)}</small><span><b class="num">${fmtT(Math.round(now.v))}</b>${delta}</span>${S.cfg.pf === 'telos' ? `<small>${personalNote()}</small>` : ''}</div>` : '');
 }
 $('predHero').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b) { S.pk = +b.dataset.pk; render(); } });
 
@@ -5073,6 +5152,7 @@ function runVerdict(r, det) {
   return out.slice(0, 2).join(' ');
 }
 function renderRunTop(r, det) {
+  renderRaceResult(r);
   const v = runVerdict(r, det);
   $('rVerdict').innerHTML = v; $('rVerdict').classList.toggle('hide', !v);
   $('rKey').innerHTML = uiFigure((r.dist / 1000).toFixed(2), 'km') + uiFigure(pace(r.mt || r.time, r.dist).replace('/km', ''), '/km') + (r.hr ? uiFigure(r.hr, 'bpm avg') : uiFigure(fmtT(r.time), 'time'));
@@ -5113,7 +5193,7 @@ function renderHome(rs) {
   let mo = { hero: '', race: false }, car = '';
   try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
   el.innerHTML = homeHead() + offlineCard() + raceHero(now)
-    + bestVsPred(rs, now) + weekDays(rs) + howYouAre() + lastRunCard(rs[rs.length - 1], now)
+    + bestVsPred(rs, now) + raceWeek(now) + weekDays(rs) + howYouAre() + lastRunCard(rs[rs.length - 1], now)
     + (mo.hero || car ? `<div class="mo-wrap">${mo.hero}${car}</div>` : '');
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
@@ -5784,6 +5864,7 @@ function planLoad() {
   if (!TA || !TA.plan) return;
   try { PLAN = JSON.parse(TA.plan() || '{}'); } catch (e) { PLAN = null; }
   if (S.view === 'train') renderPlan();
+  if (S.view === 'bests' && runs.size) render();
 }
 function planFetch(force) {
   if (!TA || !TA.refreshPlan || !nState().signedIn) return;
