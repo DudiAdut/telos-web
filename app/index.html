@@ -848,6 +848,7 @@ html.r3on body{overflow:hidden}
 #rChips{flex-wrap:wrap;overflow:visible}
 
 .ach-all .ach{margin:8px 0 0}
+.ach-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.ach-v .num{font-size:20px;font-weight:700}.ach-v .muted{font-size:15px}.ach-v .ach-d{align-self:center}
 </style>
 </head>
 <body>
@@ -2733,13 +2734,14 @@ async function renderRun() {
   $('rAch').classList.toggle('hide', !hd);
   if (hd) {
     const aLine = a => { const d = DISTS[a.k]; return a.rank === 1 ? (a.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(a.rank)} fastest ${d.label}`; };
+    const aStat = a => `<span class="ach-v"><span class="num">${timeOf(r, a.k)}</span><span class="muted">${paceS(r.e[a.k] / (DISTS[a.k].m / 1000))}</span>${aDelta(a)}</span>`;
     const aDelta = a => { const dl = a.d != null && a.d >= 1 ? fmtT(Math.round(a.d)) : null; return dl ? `<span class="ach-d up" title="Faster than your previous ${a.rank === 1 ? 'best' : ORD(a.rank) + ' fastest'}">▼ ${dl}</span>` : ''; };
     const d = DISTS[hd.k], many = ach.length > 1;
     const others = ach.filter(a => a !== hd).sort((x, y) => x.rank - y.rank || DISTS[y.k].m - DISTS[x.k].m);
     // One record: the card opens Progress on that distance. Several: the card opens the list of all of them, and each row opens its distance.
     $('rAch').innerHTML = (hd.rank === 1 ? `<button type="button" class="ach-big" data-k="${hd.k}" aria-label="See your ${d.label} records">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></button>` : '')
-      + `<button type="button" class="ach panel" ${many ? 'data-more aria-expanded="false" aria-controls="rAchAll"' : `data-k="${hd.k}"`} aria-label="${many ? `See all ${ach.length} records in this run` : `See your ${d.label} records`}"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${aLine(hd)}</b>${aDelta(hd)}</div>${many ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`
-      + (many ? `<div id="rAchAll" class="ach-all hide">${others.map(a => `<button type="button" class="ach panel" data-k="${a.k}" aria-label="See your ${DISTS[a.k].label} records"><span class="ach-m r${a.rank}">${achMedal(a.rank)}</span><div class="ach-t"><b>${aLine(a)}</b>${aDelta(a)}</div></button>`).join('')}</div>` : '');
+      + `<button type="button" class="ach panel" ${many ? 'data-more aria-expanded="false" aria-controls="rAchAll"' : `data-k="${hd.k}"`} aria-label="${many ? `See all ${ach.length} records in this run` : `See your ${d.label} records`}"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${aLine(hd)}</b>${aStat(hd)}</div>${many ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`
+      + (many ? `<div id="rAchAll" class="ach-all hide">${others.map(a => `<button type="button" class="ach panel" data-k="${a.k}" aria-label="See your ${DISTS[a.k].label} records"><span class="ach-m r${a.rank}">${achMedal(a.rank)}</span><div class="ach-t"><b>${aLine(a)}</b>${aStat(a)}</div></button>`).join('')}</div>` : '');
   }
   // Best efforts inside this run, ranked against all runs
   const all = list();
