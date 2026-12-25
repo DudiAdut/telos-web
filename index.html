@@ -777,7 +777,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .ach-d.up{background:#1F6B2E;color:#E9FBE9}
 .ach-n{flex:none;display:flex;align-items:center;gap:4px;font-size:20px;font-weight:700}
 .ach-ms{display:flex}.ach-ms i,.ach-cnt i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-left:-3px;box-shadow:0 0 0 2px var(--card,#181B21)}
-.ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:#0E1014!important}.ach-dot.r2{background:#B8C0CC}.ach-dot.r3{background:#D08A55}
+.ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:#0E1014!important}.ach-dot.r1{background:#F5C24B}.ach-dot.r2{background:#B8C0CC}.ach-dot.r3{background:#D08A55}
 .ach-cnt{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle}
 
 .tbrk{list-style:none;margin:10px 0 8px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -846,6 +846,8 @@ html.r3on body{overflow:hidden}
 .wxl{margin:2px 0 10px;font-size:14px}
 .fs.panel>.chips:first-child{margin-right:64px}
 #rChips{flex-wrap:wrap;overflow:visible}
+
+.ach-all .ach{margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -2730,10 +2732,14 @@ async function renderRun() {
   const ach = achievements(r), hd = achHead(ach);
   $('rAch').classList.toggle('hide', !hd);
   if (hd) {
-    const d = DISTS[hd.k], dl = hd.d != null && hd.d >= 1 ? fmtT(Math.round(hd.d)) : null;
-    const line = hd.rank === 1 ? (hd.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(hd.rank)} fastest ${d.label}`;
-    const delta = dl ? `<span class="ach-d up" title="Faster than your previous ${hd.rank === 1 ? 'best' : ORD(hd.rank) + ' fastest'}">▼ ${dl}</span>` : '';
-    $('rAch').innerHTML = (hd.rank === 1 ? `<button type="button" class="ach-big" data-k="${hd.k}" aria-label="See your ${d.label} records">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></button>` : '') + `<button type="button" class="ach panel" data-k="${hd.k}" aria-label="See your ${d.label} records"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${line}</b>${delta}</div>${ach.length > 1 ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`;
+    const aLine = a => { const d = DISTS[a.k]; return a.rank === 1 ? (a.first ? `Your first ${d.label}` : `Your fastest ${d.label} ever!`) : `Your ${ORD(a.rank)} fastest ${d.label}`; };
+    const aDelta = a => { const dl = a.d != null && a.d >= 1 ? fmtT(Math.round(a.d)) : null; return dl ? `<span class="ach-d up" title="Faster than your previous ${a.rank === 1 ? 'best' : ORD(a.rank) + ' fastest'}">▼ ${dl}</span>` : ''; };
+    const d = DISTS[hd.k], many = ach.length > 1;
+    const others = ach.filter(a => a !== hd).sort((x, y) => x.rank - y.rank || DISTS[y.k].m - DISTS[x.k].m);
+    // One record: the card opens Progress on that distance. Several: the card opens the list of all of them, and each row opens its distance.
+    $('rAch').innerHTML = (hd.rank === 1 ? `<button type="button" class="ach-big" data-k="${hd.k}" aria-label="See your ${d.label} records">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></button>` : '')
+      + `<button type="button" class="ach panel" ${many ? 'data-more aria-expanded="false" aria-controls="rAchAll"' : `data-k="${hd.k}"`} aria-label="${many ? `See all ${ach.length} records in this run` : `See your ${d.label} records`}"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${aLine(hd)}</b>${aDelta(hd)}</div>${many ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`
+      + (many ? `<div id="rAchAll" class="ach-all hide">${others.map(a => `<button type="button" class="ach panel" data-k="${a.k}" aria-label="See your ${DISTS[a.k].label} records"><span class="ach-m r${a.rank}">${achMedal(a.rank)}</span><div class="ach-t"><b>${aLine(a)}</b>${aDelta(a)}</div></button>`).join('')}</div>` : '');
   }
   // Best efforts inside this run, ranked against all runs
   const all = list();
@@ -3214,7 +3220,7 @@ $('resyncBtn').addEventListener('click', () => { if (TA && TA.resync) { TA.resyn
 
 
 // Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
-$('rAch').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; setTimeout(() => scrollTo({ top: 0 }), 0); });
+$('rAch').addEventListener('click', e => { const m = e.target.closest('[data-more]'); if (m) { const l = $('rAchAll'), open = l.classList.toggle('hide') === false; m.setAttribute('aria-expanded', open); return; } const b = e.target.closest('[data-k]'); if (!b) return; S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; setTimeout(() => scrollTo({ top: 0 }), 0); });
 // ---------- 3D replay (Strava-style flyover) ----------
 // MapLibre GL draws the same OpenStreetMap map tilted in 3D, with hills from free elevation tiles (AWS Terrain Tiles,
 // raised 1.8x so small hills show). The library loads from jsdelivr the first time 3D is opened (maps need the network anyway).
@@ -5449,6 +5455,8 @@ if (TA && TA.stravaStatus) {
   $('stravaOffBtn').addEventListener('click', () => { TA.stravaDisconnect(); stravaRender(); });
   READY.then(stravaRender);
 }
+// Telos is for running only: planned strength, cycling or other workouts from Garmin are left out.
+const planIsRun = (i, p) => { const w = p && p.w && p.w[i.id], k = i.sport || (w && w.sportType && w.sportType.sportTypeKey) || ''; return !k || /run/i.test(k); };
 // Planned workouts from the Garmin calendar (Android only). The phone saves them with the sync; this draws them in Training
 // and ticks a day off when you ran it.
 let PLAN = null, planAsked = 0;
@@ -5484,7 +5492,7 @@ function renderPlan() {
   const todayD = new Date(); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const today = iso(todayD), from = iso(new Date(todayD.getTime() - 3 * 86400000));
   const byDay = {}; for (const r of runs.values()) if (!r.x) (byDay[iso(new Date(r.start * 1000))] ||= []).push(r);
-  const items = (p.items || []).filter(i => i.d >= from).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, 14);
+  const items = (p.items || []).filter(i => i.d >= from && planIsRun(i, p)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).slice(0, 14);
   msg.textContent = p.err ? 'Could not read your Garmin calendar: ' + String(p.err).slice(0, 140) : (p.at ? 'Updated ' + new Date(p.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Read from your Garmin calendar at the next sync.');
   $('planBody').innerHTML = items.length ? items.map(i => {
     const w = (p.w || {})[i.id], segs = w && w.workoutSegments && w.workoutSegments[0] ? w.workoutSegments[0].workoutSteps || [] : [];
