@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:light-dark(#F4F4F1,#0E1014);--card:light-dark(#FFFFFF,#181B21);--card2:light-dark(#ECECE7,#20232A);--ink:light-dark(#101318,#F3F4F6);--mute:light-dark(#5B6270,#9CA3AF);--line:light-dark(#E3E3DD,#2A2E36);--track:light-dark(#3F6212,#B5F23D);--track2:light-dark(#365314,#9BD12E);--onacc:light-dark(#FFFFFF,#0D0E11);--volt:#B5F23D;--voltink:#0D0E11}
+:root{color-scheme:dark;--bg:light-dark(#F4F4F1,#0E1014);--card:light-dark(#FFFFFF,#181B21);--card2:light-dark(#ECECE7,#20232A);--ink:light-dark(#101318,#F3F4F6);--mute:light-dark(#5B6270,#9CA3AF);--line:light-dark(#E3E3DD,#2A2E36);--track:light-dark(#3F6212,#C8F03C);--track2:light-dark(#365314,#9BD12E);--onacc:light-dark(#FFFFFF,#0D0E11);--volt:#C8F03C;--voltink:#0D0E11}
 /* Colours by meaning. Lime (--track/--volt) is the brand and the main buttons only. */
 :root{
   --sel:var(--ink);                                   /* selected row / day */
@@ -24,6 +24,49 @@
   --z0:light-dark(#0369A1,#62B8FF);--z1:light-dark(#0F766E,#2DD4BF);--z2:light-dark(#047857,#34D399);
   --z3:light-dark(#B45309,#FBBF24);--z4:light-dark(#C2410C,#FF9F5A);--z5:light-dark(#B91C1C,#F87171);  /* zones, cool to hot */
   --m-pace:light-dark(#0F766E,#2DD4BF);--m-hr:light-dark(#DC2626,#F87171);--m-al:light-dark(#78716C,#B8A99A);--m-ca:light-dark(#6D28D9,#B99CFF);  /* run chart metrics */
+}
+/* Fixed colours, the same in light and dark. No colour literals below the palette: add a name here. */
+:root{
+  --late:#f0885a;
+  --done:#2f9e5b;
+  --black:#000;
+  --on-bright:#0D0E11;
+  --attr-ink-day:#333;
+  --white:#fff;
+  --bar-night:#1A1C22;
+  --gold-deep:#D4AF37;
+  --rail-day:#F3F4F1;
+  --rail-night:#121317;
+  --ink-fixed:#111;
+  --amber:#FBBF24;
+  --blue:#62B8FF;
+  --thumb-bg:#121620;
+  --night:#0E1014;
+  --attr-ink:#A1A7B3;
+  --gold:#F5C24B;
+  --silver:#B8C0CC;
+  --bronze:#D08A55;
+  --up-fill:#1F6B2E;
+  --up-ink:#E9FBE9;
+  --night-card:#181B21;
+  --gain-fill:#1f4d1f;
+  --gain-ink:#9ff09f;
+  --loss-fill:#4d2a1f;
+  --loss-ink:#ffb59f;
+  --sun-ink:#FFE9D6;
+  --art-rest:#1A1530;
+  --night-ink:#F2F2EE;
+  --art-rest-soft:#C9CCE0;
+  --art-rest-text:#DADCEB;
+  --lime:#C8F03C;
+  --art-paper:#F4EFE4;
+  --art-paper-ink:#1C1A16;
+  --art-paper-mute:#6B6458;
+  --art-paper-key:#4A453C;
+  --night-line:#2A2E36;
+  --night-soft:#C9CCD2;
+  --night-mute:#9AA0A8;
+  --strava:#FC6A2C;
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -66,7 +109,7 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .pod b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod small{color:var(--mute);font-size:13px}
 .pod .num{font-size:24px;text-align:right}
-.pill{display:inline-block;background:var(--best-fill);color:#0D0E11;font:600 12px "Inter Tight",sans-serif;padding:1px 7px;border-radius:9px;vertical-align:2px;margin-left:4px}
+.pill{display:inline-block;background:var(--best-fill);color:var(--on-bright);font:600 12px "Inter Tight",sans-serif;padding:1px 7px;border-radius:9px;vertical-align:2px;margin-left:4px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .stat{border-radius:14px}
 .stat .num{line-height:1.1;display:block}
@@ -102,7 +145,7 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px}
 .lrmode>.head,.lrmode>#pSub,.lrmode>.dc{display:none!important}
-#v-progress:not(.lrmode)>#lrView{display:none}
+#pgRec:not(.lrmode)>#lrView{display:none}
 .antb{width:100%;min-width:0}
 .antb{font-size:14px}
 .antb th.num{text-align:right}
@@ -164,7 +207,7 @@ th,td{min-width:max-content;padding:10px 8px;text-align:right;border-bottom:1px 
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
 thead th{font-weight:600;color:var(--mute);font-size:13px}
 td.num{font-size:18px;font-weight:600}
-td.pb{background:color-mix(in srgb,var(--best-fill) 55%,var(--card));color:#0D0E11}
+td.pb{background:color-mix(in srgb,var(--best-fill) 55%,var(--card));color:var(--on-bright)}
 td.nil{color:var(--mute)}
 .search{width:100%;min-height:48px;font-size:16px;padding:0 14px;color:var(--ink);margin-bottom:12px}
 .run{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -185,7 +228,7 @@ td.nil{color:var(--mute)}
 .map{position:relative;height:280px;border-radius:16px;overflow:hidden;margin:14px 0;background:var(--card);border:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px}
 .map img.tile{position:absolute;width:256px;height:256px;user-select:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
-.map .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
+.map .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:var(--attr-ink-day);padding:1px 6px;border-radius:6px;text-decoration:none}
 :root[data-theme=dark] .map img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]) .map img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
@@ -269,14 +312,14 @@ input.sin{width:5.5em}
 .mapv .tiles{position:absolute;inset:0}
 .mapv img.tile{position:absolute;width:256px;height:256px;user-select:none}
 .mapv canvas{position:absolute;inset:0;pointer-events:none}
-.mapv .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:#333;padding:1px 6px;border-radius:6px;text-decoration:none}
+.mapv .attr{position:absolute;right:6px;bottom:4px;font-size:11px;background:rgba(255,255,255,.8);color:var(--attr-ink-day);padding:1px 6px;border-radius:6px;text-decoration:none}
 .mz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mz button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:600}
 :root[data-theme=dark] .mapv img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme=light]) .mapv img.tile{filter:brightness(.58) saturate(.85) contrast(1.05)}
 }
-.map .hud{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 16px);background:rgba(18,16,16,.78);color:#fff;border-radius:12px;padding:6px 10px;font:600 14px/1.3 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.map .hud{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 16px);background:rgba(18,16,16,.78);color:var(--white);border-radius:12px;padding:6px 10px;font:600 14px/1.3 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
 .map .hud b{font-size:20px}
 .map .hud span{white-space:nowrap}
 .replay{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:-4px 0 14px}
@@ -342,14 +385,12 @@ h3{font:700 18px/1.2 "Inter Tight",sans-serif;letter-spacing:-.3px}
 .lane .t small{color:var(--mute);opacity:1}
 .lane:active{background:var(--card2)}
 .lane .t{font-size:clamp(22px,6.6vw,30px)}
-.tabs{left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;height:68px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;padding:0 6px;background:light-dark(#FFFFFF,#1A1C22);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tabs{left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;height:68px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;padding:0 6px;background:light-dark(var(--white),var(--bar-night));border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .tabs a{min-height:56px;min-width:58px;font-size:11px;gap:1px;color:var(--mute)}
 .tabs a[aria-current=page]{color:var(--ink)}
 .tabs a[aria-current=page] span{position:relative}
 .tabs a[aria-current=page] span::after{content:"";position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--track)}
-.tsync{width:58px;height:58px;flex:none;border-radius:29px;border:0;background:var(--track);color:var(--onacc);margin-top:-30px;display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--track) 35%,transparent)}
-.tsync svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tsync.busy svg{animation:tspin 1s linear infinite}
+.sync.ibtn.busy svg{animation:tspin 1s linear infinite}
 @keyframes tspin{to{transform:rotate(360deg)}}
 .bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
 .bt{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;border:0;text-align:left;color:var(--ink);font:inherit;min-height:112px}
@@ -372,7 +413,7 @@ button.bt:active{background:var(--card2)}
 .pbs{grid-column:span 2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pbs .bt{min-height:92px}
 .pbs .tv{font-size:20px}
-.pbs .dot{width:10px;height:10px;border-radius:5px;background:#D4AF37;align-self:flex-end;margin-top:-14px}
+.pbs .dot{width:10px;height:10px;border-radius:5px;background:var(--gold-deep);align-self:flex-end;margin-top:-14px}
 .heatp{margin-bottom:12px}
 .hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
 .hm i{aspect-ratio:1;border-radius:6px;background:var(--card2)}
@@ -406,7 +447,7 @@ button.bt:active{background:var(--card2)}
 @media (min-width:1024px){
   :root{--sb:248px}
   body{padding-left:var(--sb)}
-  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--sb);background:light-dark(#F3F4F1,#121317);border-right:1px solid var(--line);z-index:4}
+  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--sb);background:light-dark(var(--rail-day),var(--rail-night));border-right:1px solid var(--line);z-index:4}
   .top{position:fixed;top:0;left:0;width:var(--sb);z-index:6;background:transparent;display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;gap:14px 10px;padding:26px 20px 0;box-sizing:border-box}
   .top .tau{width:40px;height:40px}
   .top h1{font-size:26px;align-self:center}
@@ -415,8 +456,8 @@ button.bt:active{background:var(--card2)}
   .top{grid-template-areas:"logo title" "btns btns"}
   .top .tau{grid-area:logo}
   .top h1{grid-area:title}
-  #themeBtn,#setBtn,#addBtn{position:fixed;bottom:22px;width:56px;height:44px}
-  #themeBtn{left:20px}
+  #tabSync,#themeBtn,#setBtn,#addBtn{position:fixed;bottom:22px;width:56px;height:44px}
+  #tabSync,#themeBtn{left:20px}
   #setBtn{left:calc(20px + 64px)}
   #addBtn{left:calc(20px + 128px)}
   .tabs{position:fixed;left:0;right:auto;top:118px;bottom:auto;width:var(--sb);max-width:none;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;padding:0 14px;z-index:6;box-sizing:border-box;transform:none}
@@ -426,9 +467,6 @@ button.bt:active{background:var(--card2)}
   .tabs a[aria-current=page] span::after{display:none}
   .tabs a[aria-current=page] svg{color:var(--track)}
   .tabs a svg{width:20px;height:20px}
-  .tsync{order:-1;width:100%;height:48px;border-radius:14px;margin:0 0 14px;box-shadow:none;display:flex;gap:10px;justify-content:center}
-  .tsync::after{content:"Sync now";font:700 15px "Inter Tight",sans-serif}
-  .tsync svg{width:20px;height:20px}
   main{max-width:1240px;padding:36px 48px 64px;box-sizing:border-box}
   h2{font-size:40px}
   section[data-d~=dcols]:not(.hide){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 32px;align-items:start}
@@ -437,7 +475,7 @@ button.bt:active{background:var(--card2)}
   section[data-d~=prog] .fig{height:440px}
   section[data-d~=run]:not(.hide){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
   .dc>h3:first-child,.dc>div:first-child>h3:first-child{margin-top:22px}
-  #v-progress .dB>h3:first-child{margin-top:0}
+  #pgRec .dB>h3:first-child{margin-top:0}
   section[data-d~=dgrid]:not(.hide){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px;align-items:start}
   section[data-d~=dgrid]>:not(.blk){grid-column:1/-1}
   .blk>h3:first-child{margin-top:8px}
@@ -488,7 +526,7 @@ html.authon,html.authon body{overflow:hidden}
 .auth h1 em{font-style:normal;color:var(--track)}
 .asub{margin:0 0 8px;color:var(--mute);font-size:15px}
 .abtn{height:54px;border-radius:27px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 16px "Inter Tight",sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;cursor:pointer}
-.abtn.g{background:#fff;color:#111;border-color:#fff}
+.abtn.g{background:var(--white);color:var(--ink-fixed);border-color:var(--white)}
 .abtn.p{background:var(--track);color:var(--onacc);border:0;font-weight:700}
 .abtn:disabled{opacity:.6}
 .anote{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
@@ -530,21 +568,20 @@ html.authon,html.authon body{overflow:hidden}
 @media (min-width:600px) and (max-width:1023px){
   :root{--sb:96px}
   body{padding-left:var(--sb)}
-  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--sb);background:light-dark(#F3F4F1,#121317);border-right:1px solid var(--line);z-index:4}
+  body::before{content:"";position:fixed;inset:0 auto 0 0;width:var(--sb);background:light-dark(var(--rail-day),var(--rail-night));border-right:1px solid var(--line);z-index:4}
   .top{position:fixed;top:0;left:0;width:var(--sb);z-index:6;background:transparent;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 0 0;box-sizing:border-box}
   .top .tau{width:40px;height:40px}
   .top h1{display:none}
-  #themeBtn,#setBtn,#addBtn{position:fixed;left:calc((var(--sb) - 52px) / 2);width:52px;height:52px;border-radius:16px}
+  #tabSync,#themeBtn,#setBtn,#addBtn{position:fixed;left:calc((var(--sb) - 52px) / 2);width:52px;height:52px;border-radius:16px}
   #addBtn{bottom:calc(18px + env(safe-area-inset-bottom))}
   #setBtn{bottom:calc(18px + 60px + env(safe-area-inset-bottom))}
-  #themeBtn{bottom:calc(18px + 120px + env(safe-area-inset-bottom))}
+  #tabSync,#themeBtn{bottom:calc(18px + 120px + env(safe-area-inset-bottom))}
   .tabs{position:fixed;left:0;right:auto;top:calc(env(safe-area-inset-top) + 78px);bottom:auto;width:var(--sb);max-width:none;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:0 8px;z-index:6;box-sizing:border-box;transform:none}
   .tabs a{width:100%;min-width:0;min-height:68px;border-radius:16px;font-size:12px;gap:3px}
   .tabs a[aria-current=page]{background:var(--card);color:var(--ink)}
   .tabs a[aria-current=page] span::after{display:none}
   .tabs a[aria-current=page] svg{color:var(--track)}
   .tabs a svg{width:26px;height:26px}
-  .tsync{order:-1;width:56px;height:56px;border-radius:18px;margin:0 0 10px;box-shadow:none}
   main{max-width:none;padding:28px 32px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
   h2{font-size:36px}
   .bento{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
@@ -563,7 +600,7 @@ html.authon,html.authon body{overflow:hidden}
 }
 @media (min-width:1024px) and (hover:none) and (pointer:coarse){
   .tabs a{min-height:52px}
-  #themeBtn,#setBtn,#addBtn{height:48px}
+  #tabSync,#themeBtn,#setBtn,#addBtn{height:48px}
   .chip,.seg button,.eye,.more,summary{min-height:48px}
   #setSheet{align-items:stretch;justify-content:flex-end}
   #setSheet>div{max-width:480px;max-height:none;height:100%;border-radius:28px 0 0 28px!important;padding-top:calc(18px + env(safe-area-inset-top))}
@@ -587,11 +624,10 @@ button,a,.chip,.tabs a{touch-action:manipulation}
 button,.tabs a,.chip,.tpill{-webkit-user-select:none;user-select:none}
 html,body{overscroll-behavior-y:none}
 /* press feedback */
-.bt,.chip,.press,.tabs a,.tsync,.add,.hchip{transition:transform .12s ease-out}
+.bt,.chip,.press,.tabs a,.add,.hchip{transition:transform .12s ease-out}
 .bt:active,.chip:active,.press:active,.tabs a:active,.hchip:active{transform:scale(.97)}
 /* entrance: only the first time Home opens in a session (body.intro) */
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@keyframes fillring{from{stroke-dashoffset:var(--len)}}
 @keyframes fadein{from{opacity:0}}
 body.intro .bento>*{animation:rise .45s var(--ease-out) both}
 body.intro .bento>*:nth-child(2){animation-delay:50ms}body.intro .bento>*:nth-child(3){animation-delay:100ms}body.intro .bento>*:nth-child(4){animation-delay:150ms}body.intro .bento>*:nth-child(5){animation-delay:200ms}
@@ -658,15 +694,15 @@ main>section:not(.hide){animation:fadein .2s ease-out}
 /* update banner (Android app) */
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:20px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px;font-weight:600;animation:rise .35s var(--ease-out) both}
 .updbar span{flex:1}
-.updbar button{min-height:40px;padding:0 16px;border:0;border-radius:14px;background:var(--track);color:#0D0E11;font:800 14px "Inter Tight",sans-serif}
+.updbar button{min-height:40px;padding:0 16px;border:0;border-radius:14px;background:var(--track);color:var(--on-bright);font:800 14px "Inter Tight",sans-serif}
 .updbar button.x{background:transparent;color:var(--bg);padding:0 10px;font-size:20px}
 @media (min-width:600px){.updbar{left:auto;right:24px;bottom:24px;max-width:420px}}
 
-  .mo-hero{position:relative;border-radius:24px;overflow:hidden;margin:4px 0 14px;height:236px;color:#fff;isolation:isolate}
+  .mo-hero{position:relative;border-radius:24px;overflow:hidden;margin:4px 0 14px;height:236px;color:var(--white);isolation:isolate}
   .mo-hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
   .mo-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,9,12,.05) 30%,rgba(8,9,12,.78))}
   .mo-hero .mo-k{position:absolute;top:14px;left:16px;font:600 12px/1 "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.45);padding:6px 10px;border-radius:10px}
-  .mo-hero .mo-btn{position:absolute;top:10px;right:10px;border:0;border-radius:14px;min-height:36px;padding:0 12px;font:600 13px "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.55);color:#fff;display:flex;align-items:center;gap:6px}
+  .mo-hero .mo-btn{position:absolute;top:10px;right:10px;border:0;border-radius:14px;min-height:36px;padding:0 12px;font:600 13px "Inter Tight",system-ui,sans-serif;background:rgba(8,9,12,.55);color:var(--white);display:flex;align-items:center;gap:6px}
   .mo-hero .mo-txt{position:absolute;left:18px;right:18px;bottom:16px;display:flex;align-items:flex-end;gap:12px}
   .mo-hero .mo-txt>div{flex:1;min-width:0}
   .mo-hero small{display:block;font:500 13px "Inter Tight",system-ui,sans-serif;opacity:.9}
@@ -678,21 +714,21 @@ main>section:not(.hide){animation:fadein .2s ease-out}
   .mo-card b{display:block;font:800 17px/1.2 "Inter Tight",system-ui,sans-serif}.mo-card small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
   .mo-card .mo-x{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font:600 12px "Inter Tight",system-ui,sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
   .mo-dots{display:flex;gap:6px;justify-content:center;margin:-6px 0 14px}.mo-dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.mo-dots i.on{width:18px;background:var(--ink)}
-  .mo-head{position:relative;border-radius:22px;overflow:hidden;height:150px;margin:0 0 14px;color:#fff;isolation:isolate}
+  .mo-head{position:relative;border-radius:22px;overflow:hidden;height:150px;margin:0 0 14px;color:var(--white);isolation:isolate}
   .mo-head>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.mo-head::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,9,12,.7),rgba(8,9,12,.05) 70%)}
   .mo-head .mo-txt{position:absolute;left:16px;top:50%;transform:translateY(-50%);max-width:62%}
   .mo-head small{display:block;font:600 12px "Inter Tight",system-ui,sans-serif;opacity:.85}.mo-head b{display:block;font:800 24px/1.1 "Inter Tight",system-ui,sans-serif;letter-spacing:-.01em}.mo-head span{display:block;font:500 13px "Inter Tight",system-ui,sans-serif;opacity:.9;margin-top:4px}
-  .mo-head .mo-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.mo-head .mo-bar i{display:block;height:100%;background:#FBBF24}
-  .mo-head .mo-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:16px;background:rgba(8,9,12,.45);color:#fff;font:600 16px "Inter Tight",system-ui,sans-serif}
+  .mo-head .mo-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.mo-head .mo-bar i{display:block;height:100%;background:var(--amber)}
+  .mo-head .mo-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:16px;background:rgba(8,9,12,.45);color:var(--white);font:600 16px "Inter Tight",system-ui,sans-serif}
   .mo-thumb{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none;position:relative;margin-right:2px}.mo-thumb svg{width:100%;height:100%}
   #runList .run.mo-has{grid-template-columns:46px minmax(0,1fr) auto 44px}.mo-pbi{display:inline-block;vertical-align:-4px;margin-left:4px}
 .mo-wrap{grid-column:1/-1}
 a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:left;text-decoration:none;font:inherit;cursor:pointer}
 .mo-hero.mo-run{cursor:default}
-.mo-card{cursor:pointer}.mo-card:focus-visible,.mo-hero:focus-visible{outline:3px solid var(--sel,#62B8FF);outline-offset:2px}
+.mo-card{cursor:pointer}.mo-card:focus-visible,.mo-hero:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
 .mo-head .mo-txt span{display:block}.mo-head .mo-x{cursor:pointer}
 #moRun{margin:0 0 14px}#moRun .mo-hero{margin:0}
-.mo-thumb{background:#121620}
+.mo-thumb{background:var(--thumb-bg)}
 @media (min-width:1024px){.mo-row>.mo-card{flex-basis:46%}}
 @media (prefers-reduced-motion:no-preference){.mo-row{scroll-behavior:smooth}}
 
@@ -702,7 +738,7 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .mo-hero>.mo-pic.on{opacity:1}
 .mo-pic img{width:100%;height:100%;object-fit:cover;display:block}
 /* 3.12.3: a race photo is shown whole (fitted), the same picture blurred fills the sides */
-.mo-hero>.mo-pic{overflow:hidden;background:#0E1014}
+.mo-hero>.mo-pic{overflow:hidden;background:var(--night)}
 .mo-hero>.mo-pic::before{content:'';position:absolute;inset:-24px;background:var(--pu) center/cover no-repeat;filter:blur(22px) brightness(.62) saturate(1.1)}
 .mo-hero>.mo-pic img{position:relative;object-fit:contain}
 .mo-hero .mo-btns{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:1}
@@ -714,8 +750,8 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 
 /* 3.9: map attribution holds two links; quieter in dark mode */
 .attr a{color:inherit;text-decoration:none}
-:root[data-theme=dark] .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .attr{background:rgba(14,16,20,.7)!important;color:#A1A7B3!important}}
+:root[data-theme=dark] .attr{background:rgba(14,16,20,.7)!important;color:var(--attr-ink)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .attr{background:rgba(14,16,20,.7)!important;color:var(--attr-ink)!important}}
 
 /* 3.10: run map zoom buttons, bottom left (the stats bar sits on top) */
 .map .mzr{top:auto;right:auto;left:8px;bottom:8px;z-index:3}
@@ -767,17 +803,17 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .tsum{margin:2px 0 14px}.tsum .tcap{font-size:13px;font-weight:600;margin-bottom:8px}.tsum .tcap em{font-style:normal;font-weight:400;color:var(--mute)}
 .tsum .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px 14px}
 .tsum .tc{display:flex;flex-direction:column;gap:1px}.tsum .tl{font-size:12px;color:var(--mute)}.tsum .tc b{font-size:20px;line-height:1.15}
-.tsum .dl{font-size:12px;color:var(--mute)}.tsum .dl.gd{color:var(--good,#6fcf6f)}.tsum .dl.bd{color:var(--bad,#f0885a)}
+.tsum .dl{font-size:12px;color:var(--mute)}.tsum .dl.gd{color:var(--good)}.tsum .dl.bd{color:var(--late)}
 
 /* 3.14.0: achievements on a run, Strava style */
 .ach{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:14px 0 4px}
-.ach-m{flex:none;display:flex}.ach-m.r1,.ach-dot.r1,.ach-ms i.r1,.ach-cnt i.r1{color:#F5C24B}.ach-m.r2,.ach-dot.r2,.ach-ms i.r2,.ach-cnt i.r2{color:#B8C0CC}.ach-m.r3,.ach-dot.r3,.ach-ms i.r3,.ach-cnt i.r3{color:#D08A55}
+.ach-m{flex:none;display:flex}.ach-m.r1,.ach-dot.r1,.ach-ms i.r1,.ach-cnt i.r1{color:var(--gold)}.ach-m.r2,.ach-dot.r2,.ach-ms i.r2,.ach-cnt i.r2{color:var(--silver)}.ach-m.r3,.ach-dot.r3,.ach-ms i.r3,.ach-cnt i.r3{color:var(--bronze)}
 .ach-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.ach-t b{font-size:17px;line-height:1.25}
-.ach-d{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--line,#2A2F38);color:var(--ink)}
-.ach-d.up{background:#1F6B2E;color:#E9FBE9}
+.ach-d{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--line);color:var(--ink)}
+.ach-d.up{background:var(--up-fill);color:var(--up-ink)}
 .ach-n{flex:none;display:flex;align-items:center;gap:4px;font-size:20px;font-weight:700}
-.ach-ms{display:flex}.ach-ms i,.ach-cnt i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-left:-3px;box-shadow:0 0 0 2px var(--card,#181B21)}
-.ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:#0E1014!important}.ach-dot.r1{background:#F5C24B}.ach-dot.r2{background:#B8C0CC}.ach-dot.r3{background:#D08A55}
+.ach-ms{display:flex}.ach-ms i,.ach-cnt i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-left:-3px;box-shadow:0 0 0 2px var(--card)}
+.ach-dot{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;color:var(--night)!important}.ach-dot.r1{background:var(--gold)}.ach-dot.r2{background:var(--silver)}.ach-dot.r3{background:var(--bronze)}
 .ach-cnt{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;margin-left:4px;vertical-align:middle}
 
 .tbrk{list-style:none;margin:10px 0 8px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -788,16 +824,17 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 .tbrk small{grid-column:1/3;color:var(--mute);font-size:12px}
 .map .hud{z-index:3}.map .attr{z-index:2}
 
-.plan{padding:12px 0;border-top:1px solid var(--line)}.plan:first-child{border-top:0}
-.plan .ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.plan .ph b{font-size:17px}.plan .pd{font-size:13px;color:var(--mute);min-width:74px}.plan small{color:var(--mute);font-size:13px}
-.plan .ps{margin:6px 0 0 84px;padding:0 0 0 16px;font-size:14px;color:var(--ink2,var(--ink));display:grid;gap:3px}
-.plan .pk{display:inline-block;margin:6px 0 0 84px;font-size:13px;font-weight:700;color:var(--ok,#2f9e5b);text-decoration:none}.plan .pk.miss{color:var(--mute);font-weight:500}
-.plan.done .ph b{opacity:.7}
-@media(max-width:480px){.plan .ps,.plan .pk{margin-left:0}}
+.plan{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 12px;padding:12px 0;border-top:1px solid var(--line)}.plan:first-child{border-top:0}
+.plan .pd{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:12px;color:var(--mute);text-transform:uppercase}.plan .pd b{font:800 20px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
+.plan.today .pd,.plan.today .pd b{color:var(--track)}
+.plan .pbody{display:flex;flex-direction:column;gap:2px}.plan .pbody>b{font-size:16px}.plan small{color:var(--mute);font-size:13px}
+.plan .ps{margin:4px 0 0;padding:0 0 0 16px;font-size:14px;color:var(--mute);display:grid;gap:2px}
+.plan .pk{margin-top:4px;font-size:13px;font-weight:700;color:var(--done);text-decoration:none}.plan .pk.miss{color:var(--mute);font-weight:500}
+.plan.done .pbody>b{opacity:.7}
 
 .pimp h3{margin:0 0 4px}.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
 .pt{display:grid;gap:2px;justify-items:center;text-align:center;padding:6px 0}.pt .pl{font-size:13px;font-weight:700;color:var(--mute)}.pt b{font-size:26px}.pt small{color:var(--mute);font-size:13px}
-.pc{margin-top:4px;padding:2px 9px;border-radius:7px;font-size:13px;font-weight:700;background:var(--card2)}.pc.up{background:#1f4d1f;color:#9ff09f}.pc.dn{background:#4d2a1f;color:#ffb59f}.pc.new{color:var(--mute)}
+.pc{margin-top:4px;padding:2px 9px;border-radius:7px;font-size:13px;font-weight:700;background:var(--card2)}.pc.up{background:var(--gain-fill);color:var(--gain-ink)}.pc.dn{background:var(--loss-fill);color:var(--loss-ink)}.pc.new{color:var(--mute)}
 
 .latest{grid-column:1/-1;gap:10px;min-height:0}.latest .lh{display:grid;gap:2px}.latest .lh small{opacity:.7;font-size:13px}.latest .lh b{font-size:19px;line-height:1.2}
 .latest .ls{display:flex;gap:18px;flex-wrap:wrap}.latest .ls span{display:grid}.latest .ls b{font-size:22px}.latest .ls small{opacity:.7;font-size:12px}.latest .lt{font-size:13px;font-weight:700;opacity:.8}
@@ -805,41 +842,41 @@ a.mo-hero,button.mo-hero{display:block;width:100%;padding:0;border:0;text-align:
 
 /* drawings (3.20) */
 .hhead{position:relative;grid-column:1/-1;border-radius:22px;overflow:hidden;height:190px}.hhead>svg{position:absolute;inset:0;width:100%;height:100%}
-.hhead .hello{position:absolute;left:18px;bottom:14px;right:18px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}.hhead .hello small{color:#FFE9D6;opacity:1}.hhead.art-day .hello small{color:#fff}
+.hhead .hello{position:absolute;left:18px;bottom:14px;right:18px;color:var(--white);text-shadow:0 1px 8px rgba(0,0,0,.35)}.hhead .hello small{color:var(--sun-ink);opacity:1}.hhead.art-day .hello small{color:var(--white)}
 .art-card{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px}.art-card p{margin:4px 0 0;color:var(--mute);font-size:14px}.art-card .art-empty{flex:0 0 auto;width:120px;height:66px;color:var(--ink)}
 .welcome .art-empty{display:block;margin:0 auto 8px;color:var(--ink)}.welcome.art-card{flex-direction:column;text-align:center}.welcome.art-card .art-empty{width:220px;height:120px}
 .art-dots circle{animation:artdot 1.2s infinite}.art-dots circle:nth-child(2){animation-delay:.2s}.art-dots circle:nth-child(3){animation-delay:.4s}.art-dots circle:nth-child(4){animation-delay:.6s}
 @keyframes artdot{0%,100%{opacity:.25}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.art-dots circle{animation:none}}
-.art-rest{border-radius:18px;overflow:hidden;background:#1A1530;display:flex;flex-direction:column}.art-rest>svg{display:block;width:100%;height:170px}.art-rest .ar-t{padding:12px 16px 16px;color:#F2F2EE}.art-rest small{color:#C9CCE0}.art-rest b{display:block;font-size:22px;margin-top:2px}.art-rest p{margin:4px 0 0;color:#DADCEB;font-size:14px}
-.ach-big{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.ach-big b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--volt,#C8F03C)}
+.art-rest{border-radius:18px;overflow:hidden;background:var(--art-rest);display:flex;flex-direction:column}.art-rest>svg{display:block;width:100%;height:170px}.art-rest .ar-t{padding:12px 16px 16px;color:var(--night-ink)}.art-rest small{color:var(--art-rest-soft)}.art-rest b{display:block;font-size:22px;margin-top:2px}.art-rest p{margin:4px 0 0;color:var(--art-rest-text);font-size:14px}
+.ach-big{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.ach-big b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--volt)}
 .ach-m svg{display:block}
 .marks{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0}.marks li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:6px 12px 6px 6px;max-width:100%}.marks li svg{flex:0 0 auto;display:block}.marks b{display:block;font-size:13px}.marks small{display:block;font-size:12px;color:var(--mute)}
-.art-route{margin:12px 0}.art-paper{background:#F4EFE4;color:#1C1A16;border-radius:20px;padding:16px 18px;position:relative}.ap-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B6458;margin-bottom:8px}
-.ap-f{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}.ap-f b{font-size:26px;display:block}.ap-f small{color:#6B6458;font-size:13px}.ap-f ul{list-style:none;margin:0;padding:0;font-size:11px;color:#4A453C;display:grid;gap:3px}.ap-f li{display:flex;align-items:center;gap:6px;white-space:nowrap}.ap-f i{width:16px;height:5px;border-radius:3px;display:inline-block}
+.art-route{margin:12px 0}.art-paper{background:var(--art-paper);color:var(--art-paper-ink);border-radius:20px;padding:16px 18px;position:relative}.ap-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--art-paper-mute);margin-bottom:8px}
+.ap-f{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}.ap-f b{font-size:26px;display:block}.ap-f small{color:var(--art-paper-mute);font-size:13px}.ap-f ul{list-style:none;margin:0;padding:0;font-size:11px;color:var(--art-paper-key);display:grid;gap:3px}.ap-f li{display:flex;align-items:center;gap:6px;white-space:nowrap}.ap-f i{width:16px;height:5px;border-radius:3px;display:inline-block}
 .ap-by{position:absolute;right:16px;bottom:-1px;font-size:0}
 #artSave{margin-top:10px}
 
 /* recent records (3.21) */
 .recs li{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.recs .rec-m{flex:0 0 auto;margin-top:2px}.recs .rec-b{display:grid;gap:2px;min-width:0}.recs .rec-b>small{color:var(--mute)}
-.rec-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rec-p{font-size:13px;background:var(--card2);border-radius:8px;padding:3px 8px;white-space:nowrap}.rec-p em{font-style:normal;color:var(--volt,#C8F03C);font-weight:700}
-.recs-h{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:default}.recs-h .rh{display:flex;justify-content:space-between;align-items:center}.recs-h .rh b{font-size:17px}.recs-h .link{background:none;border:0;color:var(--volt,#C8F03C);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
+.rec-c{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rec-p{font-size:13px;background:var(--card2);border-radius:8px;padding:3px 8px;white-space:nowrap}.rec-p em{font-style:normal;color:var(--volt);font-weight:700}
+.recs-h{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:default}.recs-h .rh{display:flex;justify-content:space-between;align-items:center}.recs-h .rh b{font-size:17px}.recs-h .link{background:none;border:0;color:var(--volt);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer}
 .rec-p{font-size:13px;padding:4px 9px}.rec-p b{font-weight:600;color:var(--mute)}.rec-p .rt{font-weight:700;font-variant-numeric:tabular-nums}.rec-p.rec-more{color:var(--mute);font-weight:600}.recs .rec-b>b{font-size:15px}
 button.ach-big,button.ach.panel{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;border:0}button.ach-big{background:none;padding:0;text-align:center}button.ach.panel{display:flex}button.ach-big:active,button.ach.panel:active{opacity:.8}
 
 /* 3D replay (3.22) */
 .r3btn{font:inherit;font-size:14px;font-weight:800;letter-spacing:.02em}
-.r3d{position:fixed;inset:0;z-index:60;background:#0E1014;color:#F2F2EE}#r3Map.r3map{position:absolute;inset:0}
+.r3d{position:fixed;inset:0;z-index:60;background:var(--night);color:var(--night-ink)}#r3Map.r3map{position:absolute;inset:0}
 html.r3on body{overflow:hidden}
-.r3top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;z-index:2}.r3top b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
-.r3chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #2A2E36;background:rgba(14,16,20,.82);color:#F2F2EE;font:inherit;font-size:14px;font-weight:600;display:grid;place-items:center}.r3chip[aria-pressed="true"]{background:#C8F03C;color:#0E1014;border-color:#C8F03C}
-.r3msg{position:absolute;left:0;right:0;top:45%;text-align:center;z-index:2;color:#C9CCD2;margin:0;padding:0 24px}
-.r3rec{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.45)}
-.r3hud{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;background:rgba(14,16,20,.88);border:1px solid #2A2E36;border-radius:20px;padding:14px 16px;display:grid;gap:10px}
-.r3stats{display:flex;justify-content:space-between;gap:8px}.r3stats div{display:grid}.r3stats b{font-size:21px;font-variant-numeric:tabular-nums}.r3stats small{color:#9AA0A8;font-size:12px}
-.r3row{display:flex;gap:10px;align-items:center}.r3play{width:48px;height:48px;border-radius:50%;border:0;background:#C8F03C;color:#0E1014;display:grid;place-items:center;flex:0 0 auto}.r3play svg{width:22px;height:22px;fill:currentColor}
-#r3Seek{flex:1;accent-color:#C8F03C;height:28px}
+.r3top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;z-index:2}.r3top b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px var(--black)}
+.r3chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--night-line);background:rgba(14,16,20,.82);color:var(--night-ink);font:inherit;font-size:14px;font-weight:600;display:grid;place-items:center}.r3chip[aria-pressed="true"]{background:var(--lime);color:var(--night);border-color:var(--lime)}
+.r3msg{position:absolute;left:0;right:0;top:45%;text-align:center;z-index:2;color:var(--night-soft);margin:0;padding:0 24px}
+.r3rec{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;align-items:center;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--lime);color:var(--night);font:inherit;font-size:15px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.r3hud{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;background:rgba(14,16,20,.88);border:1px solid var(--night-line);border-radius:20px;padding:14px 16px;display:grid;gap:10px}
+.r3stats{display:flex;justify-content:space-between;gap:8px}.r3stats div{display:grid}.r3stats b{font-size:21px;font-variant-numeric:tabular-nums}.r3stats small{color:var(--night-mute);font-size:12px}
+.r3row{display:flex;gap:10px;align-items:center}.r3play{width:48px;height:48px;border-radius:50%;border:0;background:var(--lime);color:var(--night);display:grid;place-items:center;flex:0 0 auto}.r3play svg{width:22px;height:22px;fill:currentColor}
+#r3Seek{flex:1;accent-color:var(--lime);height:28px}
 .r3d .maplibregl-ctrl-bottom-right,.r3d .maplibregl-ctrl-bottom-left{bottom:calc(150px + env(safe-area-inset-bottom))}.r3d .maplibregl-ctrl-attrib{font-size:10px}
-#rMapW{position:relative}.map3d{position:absolute;top:12px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:#C8F03C;color:#0E1014;font:inherit;font-size:15px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35)}.fs .map3d{top:calc(12px + env(safe-area-inset-top))}
+#rMapW{position:relative}.map3d{position:absolute;top:12px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--lime);color:var(--night);font:inherit;font-size:15px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35)}.fs .map3d{top:calc(12px + env(safe-area-inset-top))}
 /* 3.23: full-screen buttons no longer cover controls */
 #rMapW>.fsbtn{top:12px!important;right:12px!important;bottom:auto!important}
 .panel.fsable>.chips:first-child,.panel.fsable>.head:first-child{margin-right:52px}
@@ -849,7 +886,47 @@ html.r3on body{overflow:hidden}
 
 .ach-all .ach{margin:8px 0 0}
 .ach-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.ach-v .num{font-size:20px;font-weight:700}.ach-v .muted{font-size:15px}.ach-v .ach-d{align-self:center}
-.stv{color:#FC6A2C!important;font-weight:600}.stv .muted{font-weight:400}
+.stv{color:var(--strava)!important;font-weight:600}.stv .muted{font-weight:400}
+
+/* ---------- 4.0 "Coach": race first ---------- */
+.a-h{margin:6px 0 10px}
+#bento{display:flex;flex-direction:column;gap:14px}
+.a-hero{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;border:0;background:none;padding:2px 2px 0;text-align:left}
+.a-hero .a-kicker{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--track)}
+.a-hero>b{font:800 40px/1.02 "Inter Tight",sans-serif;letter-spacing:-1.2px;overflow-wrap:anywhere}
+.a-hero>span:last-child{font-size:15px;color:var(--mute)}.a-hero strong{color:var(--ink)}
+.a-card{display:flex;flex-direction:column;gap:8px;width:100%;border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:16px 18px;text-align:left}
+.a-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.a-row small,.a-card small{font-size:13px;color:var(--mute)}
+.a-row.end{align-items:flex-end}.a-row.end>span{display:flex;flex-direction:column}.a-row.end .r{text-align:right}.a-row.end .num{font-size:22px}
+.a-bar{position:relative;display:block;height:30px}.a-bar::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:var(--line)}
+.a-bar i{position:absolute;display:block}.a-bar .span{top:12px;height:6px;background:var(--track)}.a-bar .span.behind{background:var(--mute)}
+.a-bar .p,.a-bar .b{top:4px;width:3px;height:22px;margin-left:-1px;border-radius:2px}.a-bar .p{background:var(--track)}.a-bar .b{background:var(--mute)}
+.a-week{display:flex;flex-direction:column;gap:10px;padding:0 2px}.a-week .a-t{border:0;background:none;padding:0;font:700 17px "Inter Tight",sans-serif;min-height:32px}
+.a-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.a-day{display:flex;flex-direction:column;align-items:center;gap:6px}.a-day small{font-size:12px;color:var(--mute)}.a-day.now small{color:var(--ink);font-weight:700}
+.a-dot{width:38px;height:38px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--line);color:var(--mute)}
+.a-dot.ran{background:var(--c,var(--track));color:var(--bg)}
+.a-dot.ahead{background:none;border:1.5px dashed var(--line)}.a-day.now .a-dot.ahead{border-color:var(--track)}
+.a-say{font-size:17px;line-height:1.4}
+.a-nums{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute)}.a-nums b{color:var(--ink)}.a-nums b.fat{color:var(--eff)}
+.a-nums i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.a-nums i.fit{background:var(--fit)}.a-nums i.fat{background:var(--fat)}
+.a-last{flex-direction:row;align-items:center;justify-content:space-between}.a-last>span:first-child{display:flex;flex-direction:column;gap:2px}.a-last b{font-size:16px;overflow-wrap:anywhere}.a-go{font-size:24px;color:var(--mute)}
+.a-ff svg{width:100%;height:90px}.a-ff path{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}.a-ff path.fit{stroke:var(--fit)}.a-ff path.fat{stroke:var(--fat)}
+#predHero,#predMini{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.a-big{display:flex;flex-direction:column;padding:0 2px}.a-big small{font-size:14px;color:var(--mute)}.a-big>span{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px}.a-big b{font-size:52px;line-height:1.05}
+.a-big .gd{color:var(--good);font-weight:700}.a-big .bd{color:var(--eff);font-weight:700}
+.a-prace{gap:4px;margin:12px 0}.a-prace span{font-size:14px;color:var(--mute)}
+.a-verdict{font-size:18px;line-height:1.45;margin:0 0 14px}.a-verdict b{color:var(--track)}
+.a-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}.a-key>span{display:flex;flex-direction:column}.a-key b{font-size:34px;line-height:1.05}.a-key small{font-size:13px;color:var(--mute)}
+.tabs{left:0;right:0;bottom:0;max-width:none;margin:0;height:calc(66px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--bg)}
+.tabs a{flex:1}.tabs a[aria-current=page]{color:var(--track)}.tabs a[aria-current=page] span::after{display:none}
+@media (min-width:1024px){
+  .tabs{right:auto;height:auto;border:0;background:transparent}
+  .tabs a{flex:none}
+}
+.ibtn[hidden]{display:none}
+.hhead{height:128px}.hhead>svg{width:100%;height:100%}.hhead .hello{bottom:10px}
+#rType{margin:0 0 12px!important}#rType>.muted{font-size:13px;margin-left:8px}#rNameBtn{margin-bottom:10px!important}
 </style>
 </head>
 <body>
@@ -866,42 +943,26 @@ html.r3on body{overflow:hidden}
 <header class="top">
   <svg class="tau" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 32H84M58 32C56 52 52 66 52 74C52 82 60 84 68 80" fill="none" stroke="var(--track)" stroke-width="12" stroke-linecap="round"/><path d="M10 52H30M16 66H34" fill="none" stroke="var(--track)" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg>
   <h1>Telos<small id="status">Your fastest efforts at every distance</small></h1>
-  <button class="ibtn" id="themeBtn" type="button" aria-label="Dark mode"></button>
+  <button class="ibtn syncbtn" id="tabSync" type="button" aria-label="Sync with Garmin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+  <button class="ibtn" id="themeBtn" type="button" hidden aria-label="Dark mode"></button>
   <button class="ibtn" id="setBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="ibtn" id="addBtn" type="button" aria-label="Add runs and import settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </header>
 <main>
 <div class="sync hide" id="syncBar" aria-live="polite"><span id="syncT">Garmin</span><button id="syncBtn" type="button">Sync now</button></div>
 
-<section data-d="dcols" id="v-bests">
+<section id="v-bests">
   <div class="bento" id="bento"></div>
+  <p class="ver" id="verFoot"></p>
+</section>
+
+<section id="v-progress" class="hide">
+  <h2 class="a-h">Progress</h2>
+  <div class="chips a-seg" id="pSeg" role="group" aria-label="Progress section"><button type="button" class="chip" data-s="pred">Predictions</button><button type="button" class="chip" data-s="rec">Records</button><button type="button" class="chip" data-s="train">Training</button></div>
+  <section data-d="dcols" id="pgPred">
   <div class="dc dA">
-  <h3 id="bestsTitle" style="margin-top:22px">Personal bests</h3>
-  <p class="sub" id="bestsSub">Fastest stretch of each distance found inside any of your runs, not just whole-run times.</p>
-  <p class="sync hide" id="bkRemind"><span>It has been a while since your last backup. It keeps your labels, notes and races safe.</span><button class="ghost" type="button" id="bkGo">Back up</button></p>
-  <div class="track" id="lanes"></div>
-  <div class="stats" id="stats"></div>
-  </div>
-  <div class="dc dB">
-  <div id="raceBox"><h3>My races <button type="button" class="iicon" data-info="race" aria-label="About target race predictions">i</button></h3>
-  <div class="panel">
-    <div id="raceListBox"></div>
-    <details id="raceFind" style="margin:0 0 10px"><summary style="font-weight:600;cursor:pointer">Find a race</summary><input id="raceQ" type="search" placeholder="Search by name or city" style="width:100%;margin:8px 0;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><div id="raceFound"></div><p class="muted" style="font-size:12px;margin:6px 0 0">From the Telos race calendar, refreshed weekly from public sources. Check the organiser before you register.</p></details>
-    <p style="margin:0 0 10px"><button type="button" class="ghost" id="raceNew">+ New race</button></p>
-    <div class="rgrid">
-      <label>Race name<input id="raceName" type="text" list="raceDL" placeholder="Type to search" maxlength="60" autocomplete="off"><datalist id="raceDL"></datalist></label>
-      <label>Date<input id="raceDate" type="date"></label>
-      <label>Distance<select id="raceDist"></select></label>
-      <label id="raceCustom" class="hide">Distance (km)<input id="raceCustomKm" type="number" inputmode="decimal" min="1" max="250" step="0.1"></label>
-      <div class="gt"><span>Goal time <small class="muted">(optional)</small></span><div class="gtr"><input id="raceGH" type="number" inputmode="numeric" min="0" max="99" placeholder="h" aria-label="Goal hours"><b>:</b><input id="raceGM" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="Goal minutes"><b>:</b><input id="raceGS" type="number" inputmode="numeric" min="0" max="59" placeholder="sec" aria-label="Goal seconds"></div></div>
-    </div>
-    <p class="rv hide" id="raceVerify"></p>
-    <div id="raceOut"></div>
-    <p style="margin:10px 0 0;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="ghost hide" id="raceDel">Delete race</button><button type="button" class="add" id="raceSave" style="background:var(--track);color:var(--onacc)">Save race</button></p>
-  </div></div>
-  <div id="predW"><h3>Race predictions <button type="button" class="iicon" data-info="formula" aria-label="How predictions are made">i</button></h3>
-  <div class="panel"><div class="chips" id="predF" role="group" aria-label="Prediction formula"></div><p id="telosI" style="margin:0 0 4px"><button type="button" class="ilink" data-info="telos"><span class="ii" aria-hidden="true">i</span>How the Telos model predicts</button></p><ul class="list" id="preds"></ul><div id="predNote" style="margin:8px 0 0;font-size:14px;color:var(--mute)"></div></div>
-  <h3>Prediction progress <button type="button" class="iicon" data-info="progressP" aria-label="About prediction progress">i</button></h3>
+  <div id="predHero"></div>
+  <div id="predProg"><h3>Prediction progress <button type="button" class="iicon" data-info="progressP" aria-label="About prediction progress">i</button></h3>
   <p class="sub" id="predSum"></p>
   <div class="panel">
     <div class="chips" id="predK" role="group" aria-label="Race distance"></div>
@@ -910,11 +971,15 @@ html.r3on body{overflow:hidden}
     <div class="pick" id="predPick"></div>
   </div></div>
   </div>
-  <p class="ver" id="verFoot"></p>
-</section>
-
-<section data-d="dcols prog" id="v-progress" class="hide">
-  <div id="recBlk" class="hide"><div class="head"><h2>Recent records</h2></div><ul class="list recs" id="recList"></ul></div>
+  <div class="dc dB">
+  <div id="predW"><h3>Race predictions <button type="button" class="iicon" data-info="formula" aria-label="How predictions are made">i</button></h3>
+  <div class="panel"><div class="chips" id="predF" role="group" aria-label="Prediction formula"></div><p id="telosI" style="margin:0 0 4px"><button type="button" class="ilink" data-info="telos"><span class="ii" aria-hidden="true">i</span>How the Telos model predicts</button></p><ul class="list" id="preds"></ul><div id="predNote" style="margin:8px 0 0;font-size:14px;color:var(--mute)"></div></div>
+  </div>
+  <div id="roomW"></div>
+  <div id="predMini"></div>
+  </div>
+  </section>
+  <section data-d="dcols prog" id="pgRec" class="hide">
   <div class="chips" id="distChips" role="group" aria-label="Distance"></div>
   <div id="lrView">
     <div class="head"><h2>Longest run</h2><span class="num" id="lrBest"></span></div>
@@ -940,10 +1005,17 @@ html.r3on body{overflow:hidden}
   <h3>Top 10</h3>
   <div class="panel"><ul class="list" id="top10"></ul></div>
 
-  </div></section>
-
-<section data-d="dgrid" id="v-train" class="hide">
-  <h2>Training</h2>
+  </div>
+  <div class="dc dA">
+  <h3 id="bestsTitle" style="margin-top:22px">Personal bests</h3>
+  <p class="sub" id="bestsSub">Fastest stretch of each distance found inside any of your runs, not just whole-run times.</p>
+  <p class="sync hide" id="bkRemind"><span>It has been a while since your last backup. It keeps your labels, notes and races safe.</span><button class="ghost" type="button" id="bkGo">Back up</button></p>
+  <div class="track" id="lanes"></div>
+  <div class="stats" id="stats"></div>
+  </div>
+  <div id="recBlk" class="hide"><div class="head"><h2>Recent records</h2></div><ul class="list recs" id="recList"></ul></div>
+  </section>
+  <section data-d="dgrid" id="pgTrain" class="hide">
   <div id="moTrain"></div>
   <div class="blk">
   <div class="panel heatp" id="heatTile"></div>
@@ -993,11 +1065,30 @@ html.r3on body{overflow:hidden}
     <div class="fig" style="height:180px"><svg id="eChart" role="img" aria-label="Weekly effort"></svg></div>
   </div>
   </div>
+  
+  
+  <div class="blk">
+  <h3>Goals</h3>
+  <div class="panel">
+    <div id="goalRings"></div>
+    <div class="frow"><label>Weekly goal <span><input id="goalW" type="number" inputmode="numeric" min="1" placeholder="e.g. 40"> km</span></label><label>Yearly goal <span><input id="goalY" type="number" inputmode="numeric" min="1" placeholder="e.g. 2000"> km</span></label></div>
+  </div>
+  </div>
+  </section>
+</section>
+
+<section data-d="dcols" id="v-train" class="hide">
+  <h2 class="a-h">Plan</h2>
+  <p class="sub" id="planIntro"></p>
+  <div class="dc dA">
   <div class="blk hide" id="planBlk">
   <h3>Planned workouts</h3>
   <div class="panel" id="planBody"></div>
   <p class="muted" id="planMsg" style="font-size:13px;margin:6px 4px 0"></p>
   </div>
+  <div id="planRace"></div>
+  </div>
+  <div class="dc dB">
   <div class="blk">
   <h3>Calendar</h3>
   <div class="panel">
@@ -1007,12 +1098,24 @@ html.r3on body{overflow:hidden}
     <div id="calDay"></div>
   </div>
   </div>
-  <div class="blk">
-  <h3>Goals</h3>
-  <div class="panel">
-    <div id="goalRings"></div>
-    <div class="frow"><label>Weekly goal <span><input id="goalW" type="number" inputmode="numeric" min="1" placeholder="e.g. 40"> km</span></label><label>Yearly goal <span><input id="goalY" type="number" inputmode="numeric" min="1" placeholder="e.g. 2000"> km</span></label></div>
   </div>
+  <div class="dc dA">
+  <div id="raceBox"><h3>My races <button type="button" class="iicon" data-info="race" aria-label="About target race predictions">i</button></h3>
+  <div class="panel">
+    <div id="raceListBox"></div>
+    <details id="raceFind" style="margin:0 0 10px"><summary style="font-weight:600;cursor:pointer">Find a race</summary><input id="raceQ" type="search" placeholder="Search by name or city" style="width:100%;margin:8px 0;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><div id="raceFound"></div><p class="muted" style="font-size:12px;margin:6px 0 0">From the Telos race calendar, refreshed weekly from public sources. Check the organiser before you register.</p></details>
+    <p style="margin:0 0 10px"><button type="button" class="ghost" id="raceNew">+ New race</button></p>
+    <div class="rgrid">
+      <label>Race name<input id="raceName" type="text" list="raceDL" placeholder="Type to search" maxlength="60" autocomplete="off"><datalist id="raceDL"></datalist></label>
+      <label>Date<input id="raceDate" type="date"></label>
+      <label>Distance<select id="raceDist"></select></label>
+      <label id="raceCustom" class="hide">Distance (km)<input id="raceCustomKm" type="number" inputmode="decimal" min="1" max="250" step="0.1"></label>
+      <div class="gt"><span>Goal time <small class="muted">(optional)</small></span><div class="gtr"><input id="raceGH" type="number" inputmode="numeric" min="0" max="99" placeholder="h" aria-label="Goal hours"><b>:</b><input id="raceGM" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="Goal minutes"><b>:</b><input id="raceGS" type="number" inputmode="numeric" min="0" max="59" placeholder="sec" aria-label="Goal seconds"></div></div>
+    </div>
+    <p class="rv hide" id="raceVerify"></p>
+    <div id="raceOut"></div>
+    <p style="margin:10px 0 0;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="ghost hide" id="raceDel">Delete race</button><button type="button" class="add" id="raceSave" style="background:var(--track);color:var(--onacc)">Save race</button></p>
+  </div></div>
   </div>
 </section>
 
@@ -1053,24 +1156,20 @@ html.r3on body{overflow:hidden}
 
 <section data-d="dcols run" id="v-run" class="hide">
   <a class="back" href="#runs">‹ All runs</a>
-  <h2 id="rTitle"></h2><button type="button" class="ghost" id="rNameBtn" style="margin:-4px 0 8px;min-height:36px">Rename</button>
-  <form id="rNameF" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rNameIn" maxlength="120" autocomplete="off" placeholder="Run name" aria-label="Run name" style="flex:1 1 200px;min-width:0"><button class="pbtn" type="submit" style="width:auto;padding:0 14px">Save</button><button class="ghost" type="button" id="rNameX">Cancel</button><button class="ghost" type="button" id="rNameR" title="Back to the Garmin name">Garmin name</button></form>
   <p class="sub" id="rSub"></p>
   <p class="muted wxl hide" id="rWx"></p>
+  <h2 id="rTitle"></h2><button type="button" class="ghost" id="rNameBtn" style="margin:-4px 0 8px;min-height:36px">Rename</button>
+  <form id="rNameF" class="hide" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><input id="rNameIn" maxlength="120" autocomplete="off" placeholder="Run name" aria-label="Run name" style="flex:1 1 200px;min-width:0"><button class="pbtn" type="submit" style="width:auto;padding:0 14px">Save</button><button class="ghost" type="button" id="rNameX">Cancel</button><button class="ghost" type="button" id="rNameR" title="Back to the Garmin name">Garmin name</button></form>
   <p id="rType" style="margin:-6px 0 12px"></p>
   <p id="rRemW" class="hide" style="margin:-4px 0 12px"><button type="button" class="ghost" id="rRemBtn">Re-download this run</button> <span class="muted" id="rRemMsg"></span></p>
-  <ul id="rMarks" class="marks hide" aria-label="What stood out in this run"></ul>
+  <div id="rVerdict" class="a-verdict hide"></div>
+  <div id="rKey" class="a-key"></div>
   <div id="moRun" class="hide"></div>
   <input id="picFile" type="file" accept="image/*" hidden>
-  <div class="stats rstats" id="rStats"></div>
-  <div id="rAch" class="hide"></div>
-  <div id="rPred" class="hide"></div>
-  <div id="rArt" class="hide art-route"></div>
-  <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
   <div class="dc dA">
   <div id="rMapW" class="fsable">
   <div class="map hide" id="rMap"></div>
-  <button class="map3d hide" id="rMap3d" type="button" aria-label="3D replay"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>3D</button>
+  <button class="map3d hide" id="rMap3d" type="button" aria-label="3D replay"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>3D replay</button>
   <div class="replay hide" id="rReplay">
     <div class="rprow">
       <button class="pbtn" id="rpBack" type="button" aria-label="Back 30 seconds"><svg viewBox="0 0 24 24"><path d="M11 6 5 12l6 6M19 6l-6 6 6 6"/></svg></button>
@@ -1090,6 +1189,13 @@ html.r3on body{overflow:hidden}
   </div>
   <div class="empty hide" id="rNoDet"><p style="margin:0">The route, splits and laps weren't saved for this run because it was added with an earlier version of Telos. Runs added from now on include them. To add them for this one, add its file again.</p><button class="ghost hide" id="resyncBtn" type="button" style="margin-top:10px">Re-download all runs from Garmin</button></div>
   </div>
+  <ul id="rMarks" class="marks hide" aria-label="What stood out in this run"></ul>
+  <div id="rAch" class="hide"></div>
+  <div id="rPred" class="hide"></div>
+  <h3>All numbers</h3>
+  <div class="stats rstats" id="rStats"></div>
+  <div class="panel hide" id="rEffort" style="margin-bottom:14px"></div>
+  <div id="rArt" class="hide art-route"></div>
   <div class="panel" id="rChartP">
     <div class="chips" id="rChips" role="group" aria-label="Chart"></div>
     <div class="fig" style="height:240px"><svg id="rChart" role="img" aria-label="Run chart by distance"></svg></div>
@@ -1167,11 +1273,10 @@ html.r3on body{overflow:hidden}
 </main>
 
 <nav class="tabs" aria-label="Views">
-  <a href="#bests" data-v="bests"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/></svg><span>Home</span></a>
-  <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-9"/></svg><span>Progress</span></a>
-  <button type="button" class="tsync" id="tabSync" aria-label="Sync with Garmin"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
-  <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Training</span></a>
-  <a href="#runs" data-v="runs"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Runs</span></a>
+  <a href="#bests" data-v="bests"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg><span>Today</span></a>
+  <a href="#runs" data-v="runs"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span>Runs</span></a>
+  <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg><span>Progress</span></a>
+  <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Plan</span></a>
 </nav>
 <div id="r3" class="r3d hide" role="dialog" aria-modal="true" aria-label="3D replay">
   <div id="r3Map" class="r3map"></div>
@@ -1726,6 +1831,28 @@ function sunTimes(t, lat, lon) {
 }
 const HOME_LL = [32.08, 34.78]; // Tel Aviv: used when a run has no GPS
 const runLL = r => r && r.sig && r.sig.length ? r.sig[0] : HOME_LL;
+// ---------- Shared building blocks: each is drawn here once and used by every screen ----------
+// A number with its caption (Home totals, training periods, a run's figures). value is escaped by the caller.
+const uiStat = (value, caption) => `<div class="stat"><span class="num">${value}</span><span>${caption}</span></div>`;
+// A large figure with a small unit under it, inside a card.
+const uiFigure = (value, unit) => `<span><b class="num">${value}</b><small>${unit}</small></span>`;
+// A card title with a link on the right.
+const uiHead = (title, link, go) => `<div class="rh"><b>${title}</b><button type="button" class="link" data-go="${go}">${link}</button></div>`;
+// A record card: the medal, what was won, and its figures. attrs carries the data- and aria- attributes of the button.
+const uiAch = (rank, medal, title, figures, attrs, extra) => `<button type="button" class="ach panel" ${attrs}><span class="ach-m r${rank}">${medal}</span><div class="ach-t"><b>${title}</b>${figures}</div>${extra || ''}</button>`;
+
+// A run with the records set in it (Home and Progress).
+function recRow(x, max) {
+  const ago = Math.floor((Date.now() / 1000 - x.r.start) / 86400), when = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? ago + ' days ago' : dfmt(x.r.start);
+  const recs = x.recs.slice().sort((a, b) => DISTS[b.k].m - DISTS[a.k].m);
+  return `<li data-id="${esc(x.r.id)}" tabindex="0"><span class="rec-m">${MO.medal(30)}</span><span class="rec-b"><b>${esc(x.r.name && !isDefName(x.r.name) ? x.r.name : dfmt(x.r.start))}</b><small>${when}${x.r.name && !isDefName(x.r.name) ? '' : ' · ' + (x.r.dist / 1000).toFixed(1) + ' km'}</small><span class="rec-c">${recs.slice(0, max || 99).map(q => `<span class="rec-p"><b>${DISTS[q.k].label}</b> <span class="rt">${fmtT(q.t)}</span> <em>−${fmtT(q.d)}</em></span>`).join('')}${max && recs.length > max ? `<span class="rec-p rec-more">+${recs.length - max} more</span>` : ''}</span></span></li>`;
+}
+// A run in a short list (training period, heatmap day).
+function runRowHtml(r, tag) {
+  let ty = ''; try { ty = RT[runType(r).k] || ''; } catch (e) { report('run type label', e); }
+  const t0 = new Date(r.start * 1000);
+  return `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${esc(tag || '')}</span><span>${esc(runLabel(r))}<small>${t0.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · ${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}${ty ? ' · ' + esc(ty) : ''}${r.hr ? ' · ' + r.hr + ' bpm' : ''}</small></span><span class="num">${fmtT(Math.round(r.mt || r.time))}</span></li>`;
+}
 const $ = id => document.getElementById(id);
 // Errors that used to be swallowed are recorded here (last 30, kept on this device) and shown in Settings -> Diagnostics.
 const reported = (() => { try { const a = JSON.parse(localStorage.getItem('pbl.errs') || '[]'); return Array.isArray(a) ? a.slice(-30) : []; } catch (e) { return []; } })();
@@ -1900,9 +2027,7 @@ function renderBests(rs) {
   const km = rs.reduce((s, r) => s + r.dist, 0) / 1000;
   const yr = new Date().getFullYear();
   const pbYr = B.filter(r => r && new Date(r.start * 1000).getFullYear() === yr).length;
-  $('stats').innerHTML = `<div class="stat"><span class="num">${rs.length}</span><span>runs</span></div>
-    <div class="stat"><span class="num">${Math.round(km).toLocaleString()}</span><span>km total</span></div>
-    <div class="stat"><span class="num">${pbYr}</span><span>PBs set in ${yr}</span></div>`;
+  $('stats').innerHTML = uiStat(rs.length, 'runs') + uiStat(Math.round(km).toLocaleString(), 'km total') + uiStat(pbYr, `PBs set in ${yr}`);
   const first = rs[0], last = rs[rs.length - 1];
   const indoor = [...runs.values()].filter(r => r.tread && !r.x).length;
   $('bestsSub').textContent = (first ? `From ${dfmt(first.start)} to ${dfmt(last.start)}. Each time is the fastest stretch of that distance inside any run, not just whole-run times. Stops and pauses count, as on Strava.` : 'Fastest stretch of each distance found inside any of your runs.') +
@@ -1945,11 +2070,6 @@ function trendSmooth(pts, pv) {
   }
   return out;
 }
-function recRow(x, max) {
-  const ago = Math.floor((Date.now() / 1000 - x.r.start) / 86400), when = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? ago + ' days ago' : dfmt(x.r.start);
-  const recs = x.recs.slice().sort((a, b) => DISTS[b.k].m - DISTS[a.k].m);
-  return `<li data-id="${esc(x.r.id)}" tabindex="0"><span class="rec-m">${MO.medal(30)}</span><span class="rec-b"><b>${esc(x.r.name && !isDefName(x.r.name) ? x.r.name : dfmt(x.r.start))}</b><small>${when}${x.r.name && !isDefName(x.r.name) ? '' : ' · ' + (x.r.dist / 1000).toFixed(1) + ' km'}</small><span class="rec-c">${recs.slice(0, max || 99).map(q => `<span class="rec-p"><b>${DISTS[q.k].label}</b> <span class="rt">${fmtT(q.t)}</span> <em>−${fmtT(q.d)}</em></span>`).join('')}${max && recs.length > max ? `<span class="rec-p rec-more">+${recs.length - max} more</span>` : ''}</span></span></li>`;
-}
 function renderRecent(rs) {
   const list = recentRecords(rs, 10);
   $('recBlk').classList.toggle('hide', !list.length);
@@ -1962,7 +2082,7 @@ function renderProgress(rs) {
   try { moProgress(rs, Date.now() / 1000); } catch (e) { report('moments', e); }
   try { renderRecent(rs); } catch (e) { report('recent records', e); }
   $('distChips').innerHTML = DORD.map(i => `<button class="chip" type="button" data-k="${i}" aria-pressed="${!S.lrMode && i === k}">${DISTS[i].label}</button>`).join('') + `<button class="chip" type="button" data-k="L" aria-pressed="${!!S.lrMode}">Longest run</button>`;
-  $('v-progress').classList.toggle('lrmode', !!S.lrMode);
+  $('pgRec').classList.toggle('lrmode', !!S.lrMode);
   { const on = $('distChips').querySelector('[aria-pressed=true]'); if (on && on.scrollIntoView && S.lrMode) try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
   $('lrRange').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
   $('rangeChips').innerHTML = RANGES.map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.range}">${l}</button>`).join('');
@@ -2156,17 +2276,17 @@ function render() {
   const split = SPLIT.matches && runs.size > 0 && S.view === 'run';
   document.body.classList.toggle('split', split);
   $('emptyState').classList.toggle('hide', runs.size > 0);
-  for (const v of ['bests', 'progress', 'train', 'seasons', 'routes', 'runs', 'run']) $('v-' + v).classList.toggle('hide', (v === 'seasons' ? S.view !== 'progress' : (v !== S.view && !(split && v === 'runs'))) || (!runs.size && v !== 'bests'));
-  $('predW').classList.toggle('hide', !runs.size);
+  for (const v of ['bests', 'progress', 'train', 'seasons', 'routes', 'runs', 'run']) $('v-' + v).classList.toggle('hide', (v === 'seasons' ? S.view !== 'progress' || S.pseg !== 'rec' : (v !== S.view && !(split && v === 'runs'))) || (!runs.size && v !== 'bests'));
+  $('predW').classList.toggle('hide', !runs.size); $('predProg').classList.toggle('hide', !runs.size);
   const tabV = S.view === 'run' || S.view === 'routes' ? 'runs' : S.view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.v === tabV) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('stats').classList.toggle('hide', !runs.size);
   $('tread').checked = S.tread;
-  if (S.view === 'bests') { renderHome(rs); renderBests(rs); renderPreds(); renderRace(); backupReminder(); }
-  if (S.view === 'progress') { renderProgress(rs); renderSeasons(rs); }
+  if (S.view === 'bests') { renderHome(rs); backupReminder(); }
+  if (S.view === 'progress') renderProgressTab(rs);
   if (S.view === 'routes') renderRoutes();
   if (S.view === 'runs' || split) renderRuns();
-  if (S.view === 'train') { renderHeat(); renderTrain(); renderFitness(); renderEffort(); renderCal(); renderGoals(); }
+  if (S.view === 'train') { renderPlanTab(rs); renderCal(); }
   renderHRSet();
   if (S.view === 'run') renderRun();
   status();
@@ -2176,6 +2296,7 @@ if (SPLIT.addEventListener) SPLIT.addEventListener('change', () => { try { route
 // ---------- events ----------
 function route() {
   const h = location.hash.slice(1);
+  if (h === 'seasons') S.pseg = 'rec';
   if (h.startsWith('run-') && runs.has(h.slice(4))) { S.view = 'run'; S.runId = h.slice(4); }
   else S.view = h === 'seasons' ? 'progress' : ['bests', 'progress', 'train', 'routes', 'runs'].includes(h) ? h : 'bests';
   render();
@@ -2183,7 +2304,7 @@ function route() {
   if (h === 'seasons') $('v-seasons').scrollIntoView();
 }
 window.addEventListener('hashchange', route);
-$('lanes').addEventListener('click', e => { const b = e.target.closest('.lane'); if (!b || !runs.size) return; if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; } S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; });
+$('lanes').addEventListener('click', e => { const b = e.target.closest('.lane'); if (!b || !runs.size) return; if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; } goProgress('rec', +b.dataset.k); $('distChips').scrollIntoView({ block: 'start' }); });
 $('distChips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { if (b.dataset.k === 'L') S.lrMode = true; else { S.lrMode = false; S.k = +b.dataset.k; } render(); } });
 $('cbPB').addEventListener('change', e => { S.showPB = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
 $('cbTrend').addEventListener('change', e => { S.showTrend = e.target.checked; try { localStorage.setItem('pbl.lines', JSON.stringify([S.showPB, S.showTrend])); } catch (x) {} draw(); });
@@ -2390,7 +2511,7 @@ function renderTrain() {
   $('tRange').innerHTML = [['12w', '12 weeks'], ['6m', '6 months'], ['1y', '12 months'], ['all', 'By year']].map(([v, l]) => `<button class="chip" type="button" data-r="${v}" aria-pressed="${v === S.tr}">${l}</button>`).join('');
   const now = Date.now() / 1000;
   const wk = aggregate(buckets('12w')), mo = aggregate(buckets('1y')), yr = aggregate(buckets('all'));
-  const tile = (g, l) => `<div class="stat"><span class="num">${g ? (g.d / 1000).toFixed(g.d >= 100000 ? 0 : 1) : 0}</span><span>km ${l}<br>${g ? g.n : 0} runs · ${g ? hm(g.mt / 3600) : '0h'}</span></div>`;
+  const tile = (g, l) => uiStat(g ? (g.d / 1000).toFixed(g.d >= 100000 ? 0 : 1) : 0, `km ${l}<br>${g ? g.n : 0} runs · ${g ? hm(g.mt / 3600) : '0h'}`);
   $('tStats').innerHTML = compareCard(wk, mo, yr);
   const lw = wk[wk.length - 2], tw = wk[wk.length - 1];
   const avg = wk.slice(0, -1).reduce((s, g) => s + g.d, 0) / 11 / 1000;
@@ -2433,11 +2554,6 @@ function tSummary() {
     + cell('Runs', String(cur.n), dl(cur.n, prev && prev.n, 'pct')) + '</div>';
 }
 // One compact run row: tag, name, date · distance · pace · type · heart rate, time. Used by week lists and the heatmap.
-function runRowHtml(r, tag) {
-  let ty = ''; try { ty = RT[runType(r).k] || ''; } catch (e) { report('run type label', e); }
-  const t0 = new Date(r.start * 1000);
-  return `<li class="tap" data-id="${esc(r.id)}"><span class="rk">${esc(tag || '')}</span><span>${esc(runLabel(r))}<small>${t0.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · ${(r.dist / 1000).toFixed(2)} km · ${pace(r.mt || r.time, r.dist)}${ty ? ' · ' + esc(ty) : ''}${r.hr ? ' · ' + r.hr + ' bpm' : ''}</small></span><span class="num">${fmtT(Math.round(r.mt || r.time))}</span></li>`;
-}
 function tPickInfo() {
   const g = S.tB && S.tB[S.tSel];
   if (!g) { $('tPick').innerHTML = ''; return; }
@@ -2578,7 +2694,7 @@ ySvg.addEventListener('click', ev => {
   drawYTD();
 });
 zoomable(ySvg, 'ytd', drawYTD, 46, 44);
-const trainRO = new ResizeObserver(() => { if (S.view === 'train') { drawTrain(); drawYTD(); } });
+const trainRO = new ResizeObserver(() => { if (S.view === 'progress' && S.pseg === 'train') { drawTrain(); drawYTD(); } });
 trainRO.observe(tSvg); trainRO.observe(ySvg);
 
 
@@ -2722,7 +2838,8 @@ async function renderRun() {
     ['Cadence', det && det.ca ? avg(det.ca) + ' spm' : null],
     ['Calories', sess.cal ? sess.cal + ' kcal' : null],
   ].filter(x => x[1]);
-  $('rStats').innerHTML = st.map(([l, v]) => `<div class="stat"><span class="num">${esc(v)}</span><span>${l}</span></div>`).join('');
+  renderRunTop(r, det);
+  $('rStats').innerHTML = st.map(([l, v]) => uiStat(esc(v), l)).join('');
 
   // Prediction impact: did this run move your 5 km / 10 km / half / marathon predictions?
   { let pi = []; try { pi = predImpact(r); } catch (e) { report('prediction impact', e); }
@@ -2741,8 +2858,9 @@ async function renderRun() {
     const others = ach.filter(a => a !== hd).sort((x, y) => x.rank - y.rank || DISTS[y.k].m - DISTS[x.k].m);
     // One record: the card opens Progress on that distance. Several: the card opens the list of all of them, and each row opens its distance.
     $('rAch').innerHTML = (hd.rank === 1 ? `<button type="button" class="ach-big" data-k="${hd.k}" aria-label="See your ${d.label} records">${ART.medal(1, 200, d.label, fmtT(Math.round(r.e[hd.k])))}<b>New best</b></button>` : '')
-      + `<button type="button" class="ach panel" ${many ? 'data-more aria-expanded="false" aria-controls="rAchAll"' : `data-k="${hd.k}"`} aria-label="${many ? `See all ${ach.length} records in this run` : `See your ${d.label} records`}"><span class="ach-m r${hd.rank}">${achMedal(hd.rank)}</span><div class="ach-t"><b>${aLine(hd)}</b>${aStat(hd)}</div>${many ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : ''}</button>`
-      + (many ? `<div id="rAchAll" class="ach-all hide">${others.map(a => `<button type="button" class="ach panel" data-k="${a.k}" aria-label="See your ${DISTS[a.k].label} records"><span class="ach-m r${a.rank}">${achMedal(a.rank)}</span><div class="ach-t"><b>${aLine(a)}</b>${aStat(a)}</div></button>`).join('')}</div>` : '');
+      + uiAch(hd.rank, achMedal(hd.rank), aLine(hd), aStat(hd), `${many ? 'data-more aria-expanded="false" aria-controls="rAchAll"' : `data-k="${hd.k}"`} aria-label="${many ? `See all ${ach.length} records in this run` : `See your ${d.label} records`}"`,
+        many ? `<span class="ach-n" title="Records set in this run"><span class="ach-ms">${[1, 2, 3].filter(n => ach.some(a => a.rank === n)).map(n => `<i class="r${n}"></i>`).join('')}</span>${ach.length}</span>` : '')
+      + (many ? `<div id="rAchAll" class="ach-all hide">${others.map(a => uiAch(a.rank, achMedal(a.rank), aLine(a), aStat(a), `data-k="${a.k}" aria-label="See your ${DISTS[a.k].label} records"`)).join('')}</div>` : '');
   }
   // Best efforts inside this run, ranked against all runs
   const all = list();
@@ -2805,6 +2923,8 @@ async function renderRun() {
   drawMap();
   S.anSel = null; S.anMode = null; drawAn();
 }
+// Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
+$('rAch').addEventListener('click', e => { const m = e.target.closest('[data-more]'); if (m) { const l = $('rAchAll'), open = l.classList.toggle('hide') === false; m.setAttribute('aria-expanded', open); return; } const b = e.target.closest('[data-k]'); if (!b) return; goProgress('rec', +b.dataset.k); setTimeout(() => scrollTo({ top: 0 }), 0); });
 // ---------- Split analysis: one bar per lap (or km), as wide as it is long, as tall as it is fast ----------
 function eleRange(det, a, b) {
   let up = 0, dn = 0, pa = null;
@@ -2993,7 +3113,6 @@ rSvg.addEventListener('pointerup', ev => {
 zoomable(rSvg, 'run', () => drawRunChart(), 46, 10, { scrub: true });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) rSvg.addEventListener(t, () => { scrubbing = false; });
 $('rChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { S.rc = b.dataset.c; S.rPick = null; $('rChips').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); drawRunChart(); } });
-
 // Map: OpenStreetMap tiles under the route (the route alone shows where tiles can't load)
 const curLayer = () => { const l = mapEl.querySelectorAll('.ml'); return l[l.length - 1]; };
 const MV = { id: null, z: null, cx: 0, cy: 0 }; // run map view: zoom (may be between whole levels) and centre
@@ -3220,10 +3339,6 @@ const runRO = new ResizeObserver(() => { if (S.view === 'run') { drawRunChart();
 runRO.observe(rSvg); runRO.observe(mapEl);
 $('rRemBtn').addEventListener('click', () => { const r = runs.get(S.runId); if (!r || !(TA && TA.resyncOne)) return; if (REM.busy) { $('rRemMsg').textContent = 'Telos is re-measuring runs in the background. Try again in a minute.'; return; } S.remeasure = r.id; $('rRemBtn').disabled = true; $('rRemMsg').textContent = 'Downloading this run from Garmin…'; TA.resyncOne(r.start, r.file || ''); });
 $('resyncBtn').addEventListener('click', () => { if (TA && TA.resync) { TA.resync(); $('rNoDet').textContent = 'Re-downloading your runs from Garmin. Details appear as each run arrives; keep the app open.'; } });
-
-
-// Tapping a run's record (the big medal or the record card) opens Progress on that distance: its chart and Top 10.
-$('rAch').addEventListener('click', e => { const m = e.target.closest('[data-more]'); if (m) { const l = $('rAchAll'), open = l.classList.toggle('hide') === false; m.setAttribute('aria-expanded', open); return; } const b = e.target.closest('[data-k]'); if (!b) return; S.lrMode = false; S.k = +b.dataset.k; location.hash = 'progress'; setTimeout(() => scrollTo({ top: 0 }), 0); });
 // ---------- 3D replay (Strava-style flyover) ----------
 // MapLibre GL draws the same OpenStreetMap map tilted in 3D, with hills from free elevation tiles (AWS Terrain Tiles,
 // raised 1.8x so small hills show). The library loads from jsdelivr the first time 3D is opened (maps need the network anyway).
@@ -3616,7 +3731,6 @@ const riegel = (t, d1, d2) => t * (d2 / d1) ** (d2 > 21100 && d1 < 21000 ? 1.08 
 const camA = d => 13.49681 - 0.000030363 * d + 835.7114 / d ** 0.7905;
 const cameron = (t, d1, d2) => t / d1 * (camA(d1) / camA(d2)) * d2;
 const PF = { riegel: 'Riegel', cameron: 'Cameron', avg: 'average of Riegel and Cameron', telos: 'Cameron' };
-
 // ---------- Run type: race, intervals, tempo, long, easy, recovery ----------
 const RT = { race: 'Race', intervals: 'Intervals', hills: 'Hills', fartlek: 'Fartlek', tempo: 'Tempo', long: 'Long run', easy: 'Easy' };
 const FARTLEK_RE = /fartlek|פארטלק|פרטלק/i;
@@ -3685,7 +3799,43 @@ function classify(r) {
   if (r.hr && r.hr < 0.65 * mx) return { k: 'easy', why: `average heart rate ${r.hr} bpm, below 65% of max` };
   return { k: 'easy', why: 'mostly easy pace and heart rate' };
 }
-
+// 3.5: Fartlek became its own type. Once per device, every run named fartlek moves to it, including runs whose
+// type was set by hand before the option existed (the name now decides, so the hand-set type is cleared).
+function migFartlek() {
+  try {
+    if (localStorage.getItem('pbl.migFartlek') || !runs.size) return 0;
+    let n = 0;
+    for (const r of runs.values()) if (FARTLEK_RE.test(r.name || '') && r.rt && r.rt !== 'fartlek') { delete r.rt; n++; }
+    localStorage.setItem('pbl.migFartlek', '1');
+    if (n) { RT_CACHE.clear(); saveLocal(); render(); }
+    return n;
+  } catch (e) { report('fartlek type update', e); return 0; }
+}
+READY.then(migFartlek);
+// 3.16.1: a title that names the type decides it (fartlek, hills, intervals, LSD / long run). Types set by hand or by an older version
+// before the run had its name are cleared once the names are here; after that your own choice stays.
+const RACE_NAME_RE = /race|parkrun|מרוץ|מירוץ|תחרות/i;
+function titleType(nm) {
+  nm = nm || ''; if (!nm || RACE_NAME_RE.test(nm)) return null;
+  if (FARTLEK_RE.test(nm)) return 'fartlek';
+  if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return 'hills';
+  if (/interval|אינטרוול/i.test(nm)) return 'intervals';
+  if (/\blsd\b|\blong\s*run\b|ריצה\s*ארוכה/i.test(nm)) return 'long';
+  return null;
+}
+function migTitles() {
+  try {
+    if (localStorage.getItem('pbl.migTitles') || !runs.size) return 0;
+    let named = 0, n = 0; const ch = [];
+    for (const r of runs.values()) { if (r.name) named++; const k = titleType(r.name); if (k && r.rt && r.rt !== k && !(r.rt === 'recovery' && k === 'easy')) { ch.push(r); } }
+    if (named < 20) return 0; // names not loaded yet: try again next time
+    for (const r of ch) { delete r.rt; n++; }
+    localStorage.setItem('pbl.migTitles', '1');
+    if (n) { RT_CACHE.clear(); saveLocal(); render(); S.titleMig = n; }
+    return n;
+  } catch (e) { report('title types', e); return 0; }
+}
+READY.then(migTitles);
 // ---------- Telos model: hard efforts + heart-rate model + training volume ----------
 const RACE_RE = /race|parkrun|marathon|half|10k|5k|tempo|interval|threshold|fartlek|track|repeat|מרוץ|מירוץ|מרתון|אינטרוול|טמפו|תחרות/i;
 function isHard(r) {
@@ -3839,6 +3989,7 @@ function paceExplain(t) {
     <p>3. Every second you were moving counts toward the zone matching your pace at that moment; stops don't count.</p>
     <p class="muted">${now ? "The zones move with you. In this 4-week total, each run is counted with the zones it had on its own date, so these ranges are today's and may differ slightly from older runs'." : "Each run keeps the zones it had on its own date, so later improvements don't change how this run is counted."}</p></div>`;
 }
+// ---------- Predictions on screen: history chart, explanation and list ----------
 // Weekly history of one prediction (k = distance index)
 const PHC = new Map();
 function predHistory(k) {
@@ -3923,7 +4074,7 @@ $('predK').addEventListener('click', e => { const b = e.target.closest('[data-k]
 $('predR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.pr = b.dataset.r; S.pro = 0; renderPredChart(); } });
 $('preds').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) { S.pk = +li.dataset.k; renderPredChart(); } });
 zoomable(pSvg, 'pred', drawPredChart, 52, 10);
-const predRO = new ResizeObserver(() => { if (S.view === 'bests') drawPredChart(); }); predRO.observe(pSvg);
+const predRO = new ResizeObserver(() => { if (S.view === 'progress') drawPredChart(); }); predRO.observe(pSvg);
 function telosExplain(P) {
   const any = P.find(p => p.info) || {}, inf = any.info || {}, hm = inf.hm, vol = inf.vol, mx = hrMax();
   const z2 = hm ? hm.a + hm.b * 0.65 * mx : null;
@@ -3951,45 +4102,6 @@ function renderPreds() {
   $('telosI').classList.toggle('hide', S.cfg.pf !== 'telos');
   $('predF').innerHTML = Object.entries({ telos: 'Telos model', cameron: 'Cameron', riegel: 'Riegel', avg: 'Average' }).map(([v, l]) => `<button class="chip" type="button" data-f="${v}" aria-pressed="${v === (S.cfg.pf || 'riegel')}">${l}</button>`).join('');
 }
-
-
-// 3.5: Fartlek became its own type. Once per device, every run named fartlek moves to it, including runs whose
-// type was set by hand before the option existed (the name now decides, so the hand-set type is cleared).
-function migFartlek() {
-  try {
-    if (localStorage.getItem('pbl.migFartlek') || !runs.size) return 0;
-    let n = 0;
-    for (const r of runs.values()) if (FARTLEK_RE.test(r.name || '') && r.rt && r.rt !== 'fartlek') { delete r.rt; n++; }
-    localStorage.setItem('pbl.migFartlek', '1');
-    if (n) { RT_CACHE.clear(); saveLocal(); render(); }
-    return n;
-  } catch (e) { report('fartlek type update', e); return 0; }
-}
-READY.then(migFartlek);
-// 3.16.1: a title that names the type decides it (fartlek, hills, intervals, LSD / long run). Types set by hand or by an older version
-// before the run had its name are cleared once the names are here; after that your own choice stays.
-const RACE_NAME_RE = /race|parkrun|מרוץ|מירוץ|תחרות/i;
-function titleType(nm) {
-  nm = nm || ''; if (!nm || RACE_NAME_RE.test(nm)) return null;
-  if (FARTLEK_RE.test(nm)) return 'fartlek';
-  if (/\bhills?\b|גבע(ה|ות)/i.test(nm)) return 'hills';
-  if (/interval|אינטרוול/i.test(nm)) return 'intervals';
-  if (/\blsd\b|\blong\s*run\b|ריצה\s*ארוכה/i.test(nm)) return 'long';
-  return null;
-}
-function migTitles() {
-  try {
-    if (localStorage.getItem('pbl.migTitles') || !runs.size) return 0;
-    let named = 0, n = 0; const ch = [];
-    for (const r of runs.values()) { if (r.name) named++; const k = titleType(r.name); if (k && r.rt && r.rt !== k && !(r.rt === 'recovery' && k === 'easy')) { ch.push(r); } }
-    if (named < 20) return 0; // names not loaded yet: try again next time
-    for (const r of ch) { delete r.rt; n++; }
-    localStorage.setItem('pbl.migTitles', '1');
-    if (n) { RT_CACHE.clear(); saveLocal(); render(); S.titleMig = n; }
-    return n;
-  } catch (e) { report('title types', e); return 0; }
-}
-READY.then(migTitles);
 // Strava-style estimate: what Strava's Performance Predictions would likely say, without a Strava subscription.
 // Strava's numbers for this athlete (read off its prediction charts, Oct–Dec 2026) show they follow the best efforts
 // of the last 24 weeks: the day the 30 May run left that window (14 Nov), the 5K and half predictions jumped slower.
@@ -4243,7 +4355,7 @@ $('calDay').addEventListener('click', e => {
     if (k) r.rt = k; else delete r.rt;
     S.calMenu = null; saveLocal(); renderCal(); return;
   }
-  const b = e.target.closest('[data-rid]'); if (b) { S.raceSel = b.dataset.rid; S.raceOther = false; location.hash = 'bests'; setTimeout(() => { if (typeof renderRace === 'function') renderRace(); const bx = $('raceBox'); if (bx) bx.scrollIntoView(); }, 120); } });
+  const b = e.target.closest('[data-rid]'); if (b) { S.raceSel = b.dataset.rid; S.raceOther = false; location.hash = 'train'; setTimeout(() => { if (typeof renderRace === 'function') renderRace(); const bx = $('raceBox'); if (bx) bx.scrollIntoView(); }, 120); } });
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { S.calSel = +b.dataset.d; S.calMenu = null; renderCal(); } });
 $('calToday').addEventListener('click', () => { const n = new Date(); S.cal = { y: n.getFullYear(), m: n.getMonth() }; S.calSel = null; S.calMenu = null; renderCal(); });
 $('calPrev').addEventListener('click', () => { S.cal.m--; if (S.cal.m < 0) { S.cal.m = 11; S.cal.y--; } S.calSel = null; S.calMenu = null; renderCal(); });
@@ -4856,8 +4968,116 @@ $('raceFound').addEventListener('click', e => {
 });
 document.addEventListener('click', e => { const b = e.target.closest('#calUse'); if (!b) return; $('raceDate').value = b.dataset.d; saveRace(); });
 loadCalendar();
+// ---------- Progress and Plan screens, and the sentence at the top of a run ----------
+S.pseg = 'pred';
+function renderProgressTab(rs) {
+  for (const b of $('pSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === S.pseg);
+  for (const [id, s] of [['pgPred', 'pred'], ['pgRec', 'rec'], ['pgTrain', 'train']]) $(id).classList.toggle('hide', s !== S.pseg);
+  $('v-seasons').classList.toggle('hide', S.pseg !== 'rec' || !runs.size);
+  if (S.pseg === 'pred') { renderPredHero(); renderPreds(); renderRoom(rs); renderPredMini(rs); }
+  else if (S.pseg === 'rec') { renderBests(rs); renderProgress(rs); renderSeasons(rs); }
+  else { renderHeat(); renderTrain(); renderFitness(); renderEffort(); renderGoals(); }
+}
+$('pSeg').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { S.pseg = b.dataset.s; render(); } });
+
+// The chosen distance's prediction, how it moved over 8 weeks, and the coming races to pick from.
+function renderPredHero() {
+  const el = $('predHero');
+  if (!runs.size) { el.innerHTML = '<p class="muted">Add your runs to see predictions.</p>'; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  const races = raceList().filter(x => x.date >= today && distIndex(x.m) >= 0 && [2, 3, 5, 7].includes(distIndex(x.m))).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 3);
+  if (!S.pkSet && races.length) { S.pk = distIndex(races[0].m); }
+  S.pkSet = true;
+  const H = predHistory(S.pk), now = H[H.length - 1], then = now && [...H].reverse().find(p => p.t <= now.t - 56 * 86400);
+  let delta = '';
+  if (now && then) { const d = Math.round(now.v - then.v); delta = d ? `<span class="${d < 0 ? 'gd' : 'bd'}">${d < 0 ? '▼' : '▲'} ${fmtT(Math.abs(d))} in 8 weeks</span>` : '<span>no change in 8 weeks</span>'; }
+  el.innerHTML = (races.length ? `<div class="chips a-races" role="group" aria-label="Your races">${races.map(x => `<button type="button" class="chip" data-pk="${distIndex(x.m)}" aria-pressed="${distIndex(x.m) === S.pk}">${esc(DISTS[distIndex(x.m)].label.replace(' marathon', ''))} · ${esc(x.name || raceDay(x))}</button>`).join('')}</div>` : '')
+    + (now ? `<div class="a-big"><small>Predicted ${esc(DISTS[S.pk].label)}</small><span><b class="num">${fmtT(Math.round(now.v))}</b>${delta}</span></div>` : '');
+}
+$('predHero').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (b) { S.pk = +b.dataset.pk; render(); } });
+
+// Your best against today's prediction, distance by distance.
+const ROOM = [1, 2, 3, 5, 7];
+function renderRoom(rs) {
+  const now = Date.now() / 1000, B = bests(rs.filter(ok)), rows = [];
+  for (const k of ROOM) {
+    const r = B[k]; if (!r) continue;
+    const pr = raceModels(DISTS[k].m, now), p = pr && pr.telos ? Math.round(pr.telos) : null, b = r.e[k];
+    rows.push({ k, p, gap: p ? b - p : 0, rel: p ? (b - p) / b : 0 });
+  }
+  const topK = rows.filter(x => x.gap > 0).sort((a, b) => b.rel - a.rel)[0];
+  $('roomW').innerHTML = rows.length ? `<div class="room"><div class="rh"><b>Room to improve</b><span>best vs today's prediction</span></div>${rows.map(x => `<button type="button" data-k="${x.k}" class="${topK && topK.k === x.k ? 'best' : ''}"><b>${DISTS[x.k].label.replace(' marathon', '')}</b><span class="rs">best ${timeOf(B[x.k], x.k)}${x.p ? ' · today ' + fmtT(x.p) : ''}</span><span class="gap${x.gap > 0 ? '' : ' even'}">${x.gap > 0 ? '−' + fmtT(Math.round(x.gap)) : x.p ? 'at your best' : ''}</span></button>`).join('')}</div>` : '';
+}
+$('roomW').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) goProgress('rec', +b.dataset.k); });
+
+// Six weeks of fitness and fatigue, and the latest records.
+function renderPredMini(rs) {
+  const f = fitnessNow(); let h = '';
+  if (f) {
+    const s = f.series.slice(-42), top = Math.max(...s.map(x => Math.max(x.ctl, x.atl)), 1);
+    const line = key => s.map((x, i) => (i ? 'L' : 'M') + (i / (s.length - 1) * 314).toFixed(1) + ' ' + (86 - x[key] / top * 80).toFixed(1)).join('');
+    h += `<button type="button" class="a-card a-ff" data-go="fit"><span class="a-row"><b>Fitness and fatigue</b><small>6 weeks</small></span><svg viewBox="0 0 314 90" preserveAspectRatio="none" aria-hidden="true"><path class="fit" d="${line('ctl')}"/><path class="fat" d="${line('atl')}"/></svg><span class="a-nums"><span><i class="fit"></i>Fitness <b class="num">${f.fit}</b></span><span><i class="fat"></i>Fatigue <b class="num">${f.fat}</b></span><span>Form <b class="num">${sign(f.form)}</b></span></span></button>`;
+  }
+  const rec = recentRecords(rs, 3);
+  if (rec.length) h += `<div class="a-card recs-h">${uiHead('Recent records', 'See all', 'rec')}<ul class="list recs">${rec.map(x => recRow(x, 2)).join('')}</ul></div>`;
+  $('predMini').innerHTML = h;
+}
+$('predMini').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (li) { location.hash = 'run-' + li.dataset.id; return; }
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  if (b.dataset.go === 'rec') { goProgress('rec'); setTimeout(() => $('recBlk').scrollIntoView({ behavior: 'smooth' }), 60); }
+  else { goProgress('train'); setTimeout(() => $('sec-fit').scrollIntoView({ block: 'start' }), 60); }
+});
+
+// Plan: the workouts from your Garmin calendar, as they are, and the race they lead to.
+function renderPlanTab(rs) {
+  const R = nextRace(), d = R ? daysTo(R) : 0;
+  $('planIntro').textContent = (TA && TA.plan ? 'Your plan from Garmin, as you set it.' : 'Your races and your calendar.') + (R ? ` ${R.name || 'Your race'} is ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'}.` : '');
+  renderPlan();
+  let h = '';
+  if (R) {
+    const k = distIndex(R.m), pr = raceModels(R.m, Date.now() / 1000), B = k >= 0 ? bests(rs.filter(ok))[k] : null;
+    h = `<div class="a-card a-prace"><b>${esc(R.name || 'Your race')} · ${esc(raceDay(R))}</b><span>${pr && pr.telos ? `Predicted ${fmtT(Math.round(pr.telos))} (${paceS(pr.telos / (R.m / 1000))}). ` : ''}${B ? `Your best so far is ${timeOf(B, k)}.` : ''}</span></div>`;
+  }
+  $('planRace').innerHTML = h;
+  renderRace();
+}
+
+// One or two plain sentences about what happened in this run. Facts only.
+function runVerdict(r, det) {
+  const out = [], ty = runType(r).k;
+  let ach = []; try { ach = achievements(r); } catch (e) { report('verdict records', e); }
+  const first = ach.filter(a => a.rank === 1 && !a.first).sort((a, b) => DISTS[b.k].m - DISTS[a.k].m)[0];
+  if (det && !['intervals', 'hills', 'fartlek', 'race'].includes(ty) && r.dist >= 3000) {
+    const sp = splits(det), half = det.d[det.d.length - 1] / 2;
+    let a = [0, 0], b = [0, 0], at = 0;
+    for (const s of sp) { const mid = at + s.len / 2; at += s.len; const h = mid < half ? a : b; h[0] += s.tm; h[1] += s.len; }
+    if (a[1] && b[1]) {
+      const p1 = a[0] / a[1] * 1000, p2 = b[0] / b[1] * 1000;
+      if (p1 - p2 >= 3) out.push(`A <b>negative split</b>: ${paceS(p1)} for the first half, ${paceS(p2)} for the second.`);
+      else if (p2 - p1 >= 10) out.push(`The second half was ${Math.round(p2 - p1)} s/km slower than the first.`);
+    }
+  }
+  if (first) out.push(`Your fastest ${DISTS[first.k].label} so far.`);
+  const before = [...runs.values()].filter(o => ok(o) && o.start < r.start);
+  const longer = before.filter(o => o.dist >= r.dist);
+  if (ok(r) && before.length >= 10 && !longer.length) out.push('Your longest run so far.');
+  else if (ok(r) && longer.length) { const wk = Math.floor((r.start - Math.max(...longer.map(o => o.start))) / (7 * 86400)); if (wk >= 8 && r.dist >= 10000) out.push(`Your longest run in ${wk} weeks.`); }
+  if (!out.length && ty !== 'race') {
+    const same = before.filter(o => o.start > r.start - 56 * 86400 && runType(o).k === ty).map(o => (o.mt || o.time) / o.dist * 1000).sort((x, y) => x - y);
+    if (same.length >= 3) {
+      const d = Math.round((r.mt || r.time) / r.dist * 1000 - same[Math.floor(same.length / 2)]), what = RT[ty].toLowerCase().replace(' run', '');
+      out.push(Math.abs(d) < 4 ? `Right at your usual pace for ${what} runs.` : `${Math.abs(d)} s/km ${d < 0 ? 'faster' : 'slower'} than your usual ${what} run of the last 8 weeks.`);
+    }
+  }
+  return out.slice(0, 2).join(' ');
+}
+function renderRunTop(r, det) {
+  const v = runVerdict(r, det);
+  $('rVerdict').innerHTML = v; $('rVerdict').classList.toggle('hide', !v);
+  $('rKey').innerHTML = uiFigure((r.dist / 1000).toFixed(2), 'km') + uiFigure(pace(r.mt || r.time, r.dist).replace('/km', ''), '/km') + (r.hr ? uiFigure(r.hr, 'bpm avg') : uiFigure(fmtT(r.time), 'time'));
+}
 // ---------- Telos 2.0 home (bento) and training heatmap ----------
-const HOME_PB = [2, 5, 7]; // 5 km, half, marathon
 const dayKey = t => { const d = new Date(t * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const weekStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }; // weeks start on Sunday
 
@@ -4866,11 +5086,6 @@ function nextRace() {
   return raceList().filter(x => x.date >= today).sort((a, b) => a.date < b.date ? -1 : 1)[0] || null;
 }
 
-const ROOM = [1, 2, 3, 5, 7]; // 1 km, 5 km, 10 km, half, marathon
-function ringSvg(frac, cls) {
-  const C = 2 * Math.PI * 56, L = Math.max(0, Math.min(1, frac)) * C;
-  return `<svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" fill="none" stroke="color-mix(in srgb,var(--ink) 10%,transparent)" stroke-width="13"/>${L > 0 ? `<circle class="arc" cx="66" cy="66" r="56" fill="none" stroke="var(${cls})" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L.toFixed(1)} ${C.toFixed(1)}" style="--len:${L.toFixed(1)}" transform="rotate(-90 66 66)"/>` : ''}</svg>`;
-}
 function greeting() {
   const h = new Date().getHours(), part = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const first = (S.runner || '').trim().split(/\s+/)[0];
@@ -4894,68 +5109,96 @@ function renderHome(rs) {
     el.innerHTML = homeHead() + offlineCard() + `<div class="welcome tint t-race">${ART.empty('start')}<b class="h">Bring in your running history</b><p>Telos reads every run and finds your fastest 400 m, 1 km, 5 km, 10 km, half and marathon inside them.</p><button type="button" class="add" data-go="add">Add your runs</button></div>`;
     return;
   }
-  const now = Date.now() / 1000, R = nextRace();
-  const days = R ? Math.max(0, Math.ceil((new Date(R.date + 'T23:59:59').getTime() / 1000 - now) / DAY)) : null;
-  let raceTile;
-  if (R) {
-    const pr = raceModels(R.m, now);
-    raceTile = `<button type="button" class="bt rt race tint t-race" data-go="race">${'<div class="ring">' + ringSvg(Math.max(0.04, 1 - days / 120), '--c-race') + `<div><b class="num" data-count="${days}">${days}</b><small>${days === 1 ? 'day to go' : 'days to go'}</small></div></div>`}<span class="rl">${esc(R.name || 'Your race')}</span><span class="ts">${pr && pr.telos ? 'On track for ' + fmtT(Math.round(pr.telos)) : new Date(R.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span></button>`;
-  } else raceTile = `<button type="button" class="bt rt norace" data-go="race"><span class="plus" aria-hidden="true">+</span><span class="rl">Set your next race</span><span class="ts">Get a countdown and predicted time</span></button>`;
-  // Latest run: a full card with the essentials
-  const lr = rs[rs.length - 1], lrT = runType(lr).k, lrAgo = Math.floor((now - lr.start) / DAY);
-  const lrWhen = lrAgo <= 0 ? 'Today' : lrAgo === 1 ? 'Yesterday' : dfmt(lr.start);
-  const lrTile = `<button type="button" class="bt latest tint t-${lrT}" data-run="${esc(lr.id)}"><span class="lh"><small>Latest run · ${lrWhen}</small><b>${esc(lr.name || (lr.dist / 1000).toFixed(1) + ' km run')}</b></span><span class="ls"><span><b class="num">${(lr.dist / 1000).toFixed(2)}</b><small>km</small></span><span><b class="num">${fmtT(lr.time)}</b><small>time</small></span><span><b class="num">${pace(lr.time, lr.dist).replace('/km', '')}</b><small>/km</small></span>${lr.hr ? `<span><b class="num">${lr.hr}</b><small>bpm</small></span>` : ''}</span><span class="lt">${RT[lrT]}</span></button>`;
-  const rec = recentRecords(rs, 3);
-  const recTile = rec.length ? `<div class="bt recs-h"><div class="rh"><b>Recent records</b><button type="button" class="link" data-go="records">See all</button></div><ul class="list recs">${rec.map(x => recRow(x, 2)).join('').replace(/<li data-id=/g, '<li data-run=')}</ul></div>` : '';
-  const wk = weekKm(rs), wv = wk.now;
-  const weekTile = `<button type="button" class="bt rt" data-go="train"><div class="ring">${ringSvg(wk.usual ? wv / wk.usual : 0, '--ink')}<div><b class="num" data-count="${Math.round(wv)}">${Math.round(wv)}</b><small>${wk.usual ? 'of ' + Math.round(wk.usual) + ' km' : 'km'}</small></div></div><span class="rl">This week</span><span class="ts">${wk.usual ? 'Your usual is ' + Math.round(wk.usual) + ' km' : 'km so far'}</span></button>`;
-  // room to improve: best vs today's prediction
-  const B = bests(rs), rows = [];
-  for (const k of ROOM) {
-    const r = B[k]; if (!r) continue;
-    const pr = raceModels(DISTS[k].m, now), p = pr && pr.telos ? Math.round(pr.telos) : null, b = r.e[k];
-    rows.push({ k, b, p, gap: p ? b - p : 0, rel: p ? (b - p) / b : 0 });
-  }
-  const topK = rows.filter(x => x.gap > 0).sort((a, b) => b.rel - a.rel)[0];
-  const room = rows.length ? `<div class="room"><div class="rh"><b>Room to improve</b><span>best vs today's prediction</span></div>${rows.map(x => `<button type="button" data-k="${x.k}" class="${topK && topK.k === x.k ? 'best' : ''}"><b>${DISTS[x.k].label.replace(' marathon', '')}</b><span class="rs">best ${timeOf(B[x.k], x.k)}${x.p ? ' · today ' + fmtT(x.p) : ''}</span><span class="gap${x.gap > 0 ? '' : ' even'}">${x.gap > 0 ? '−' + fmtT(Math.round(x.gap)) : x.p ? 'at your best' : ''}</span></button>`).join('')}</div>` : '';
-  // chips: last run, last long run, fitness
-  const last = rs[rs.length - 1], lt = runType(last).k;
-  let chips = '';
-  const lg = [...rs].reverse().find(r => runType(r).k === 'long');
-  if (lg) { const d = Math.floor((now - lg.start) / DAY); chips += `<button type="button" class="hchip tint t-long" data-run="${esc(lg.id)}"><span>Last long run</span><b>${d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}</b></button>`; }
-  const fs = typeof fitnessSeries === 'function' ? fitnessSeries() : [];
-  if (fs.length > 8) { const c = fs[fs.length - 1].ctl, c7 = fs[fs.length - 8].ctl, dir = c - c7 > 1 ? 'rising' : c7 - c > 1 ? 'easing' : 'steady'; chips += `<button type="button" class="hchip" data-go="train"><span>Fitness</span><b>${Math.round(c)} · ${dir}</b></button>`; }
+  const now = Date.now() / 1000;
   let mo = { hero: '', race: false }, car = '';
   try { mo = moHome(rs, now); car = moCarousel(rs, now); } catch (e) { report('moments', e); }
-  el.innerHTML = homeHead() + offlineCard() + (mo.race ? `<div class="mo-wrap">${mo.hero}${car}</div>` : raceTile) + lrTile + recTile + weekTile + room + `<div class="hchips">${chips}</div>`;
+  el.innerHTML = homeHead() + offlineCard() + raceHero(now)
+    + bestVsPred(rs, now) + weekDays(rs) + howYouAre() + lastRunCard(rs[rs.length - 1], now)
+    + (mo.hero || car ? `<div class="mo-wrap">${mo.hero}${car}</div>` : '');
   if (!S.homeIntro) { S.homeIntro = true; intro(el); }
 }
-// First Home view of a session: cards rise in, rings fill, numbers count up. Skipped when the phone asks for reduced motion.
+// The next race, big: days to go, its name, and what you are on track for.
+const daysTo = R => Math.max(0, Math.round((new Date(R.date + 'T12:00').getTime() - new Date().setHours(12, 0, 0, 0)) / 86400000));
+const raceDay = R => new Date(R.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+function raceHero(now) {
+  const R = nextRace();
+  if (!R) return `<button type="button" class="a-hero norace" data-go="race"><span class="a-kicker">NEXT RACE</span><b>Set your next race</b><span>Get a countdown and a predicted time</span></button>`;
+  const pr = raceModels(R.m, now), d = daysTo(R);
+  return `<button type="button" class="a-hero race" data-go="race"><span class="a-kicker">NEXT RACE · ${d === 0 ? 'TODAY' : d === 1 ? 'TOMORROW' : 'IN ' + d + ' DAYS'}</span><b>${esc(R.name || 'Your race')}</b><span>${esc(raceDay(R))}${pr && pr.telos ? ` · you're on track for <strong class="num">${fmtT(Math.round(pr.telos))}</strong>` : ''}</span></button>`;
+}
+// Where the prediction stands against your best at the race's distance. Faster is to the left.
+const distIndex = m => DISTS.findIndex(d => Math.abs(d.m - m) / m < 0.01);
+function bestVsPred(rs, now) {
+  const R = nextRace(); if (!R) return '';
+  const k = distIndex(R.m), pr = raceModels(R.m, now), B = k >= 0 ? bests(rs.filter(ok))[k] : null;
+  if (k < 0 || !B || !pr || !pr.telos) return '';
+  const p = Math.round(pr.telos), b = B.e[k], lo = Math.min(p, b), hi = Math.max(p, b), pad = Math.max(30, (hi - lo) * 0.9);
+  const at = t => ((t - (lo - pad)) / (hi - lo + 2 * pad) * 100).toFixed(1) + '%';
+  return `<button type="button" class="a-card a-vs" data-go="pred" data-pk="${k}"><span class="a-row"><b>Prediction vs your best</b><small>${DISTS[k].label}</small></span>`
+    + `<span class="a-bar" aria-hidden="true"><i class="span${p > b ? ' behind' : ''}" style="left:${at(lo)};right:calc(100% - ${at(hi)})"></i><i class="p" style="left:${at(p)}"></i><i class="b" style="left:${at(b)}"></i></span>`
+    + `<span class="a-row end"><span><b class="num">${fmtT(p)}</b><small>predicted</small></span><span class="r"><b class="num">${timeOf(B, k)}</b><small>best so far · ${esc(dfmt(B.start))}</small></span></span></button>`;
+}
+// Sunday to Saturday: what you ran each day, in the colour of the run's type.
+function weekDays(rs) {
+  const ws = weekStart(Date.now()), today = dayKey(Date.now() / 1000), w = weekKm(rs);
+  let cells = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(ws); d.setDate(d.getDate() + i); const t = d.getTime();
+    const day = rs.filter(r => dayKey(r.start) === t), km = day.reduce((s, r) => s + r.dist, 0) / 1000;
+    const main = day.slice().sort((a, b) => b.dist - a.dist)[0];
+    const name = d.toLocaleDateString(undefined, { weekday: 'long' });
+    const dot = main ? `<button type="button" class="a-dot ran t-${runType(main).k}" data-run="${esc(main.id)}" aria-label="${name}: ${km.toFixed(1)} km">${Math.round(km)}</button>`
+      : `<span class="a-dot${t >= today ? ' ahead' : ''}" role="img" aria-label="${name}: ${t < today ? 'no run' : 'not run yet'}">${t < today ? '–' : ''}</span>`;
+    cells += `<span class="a-day${t === today ? ' now' : ''}"><small aria-hidden="true">${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</small>${dot}</span>`;
+  }
+  return `<div class="a-week"><div class="a-row"><button type="button" class="a-t" data-go="train">This week</button><small>${w.now.toFixed(1)} km${w.usual ? ' · usually ' + Math.round(w.usual) : ''}</small></div><div class="a-days">${cells}</div></div>`;
+}
+// Fitness, fatigue and form as they stand: facts only, no advice.
+function fitnessNow() {
+  const fs = fitnessSeries(); if (fs.length < 15) return null;
+  const x = fs[fs.length - 1], form = x.ctl - x.atl;
+  return { fit: Math.round(x.ctl), fat: Math.round(x.atl), form: Math.round(form), series: fs };
+}
+const sign = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+function howYouAre() {
+  const f = fitnessNow(); if (!f) return '';
+  const gap = f.fat - f.fit;
+  let t = gap > 2 ? 'Fatigue is above fitness.' : gap < -2 ? 'Fatigue is below fitness.' : 'Fatigue and fitness are level.';
+  const past = f.series.slice(-22, -1).map(s => s.ctl - s.atl), form = f.series[f.series.length - 1].ctl - f.series[f.series.length - 1].atl;
+  t += ` Form is ${sign(f.form)}${form < Math.min(...past) ? ', the lowest in 3 weeks' : form > Math.max(...past) ? ', the highest in 3 weeks' : ''}.`;
+  return `<button type="button" class="a-card a-how" data-go="fit"><small>How you are today</small><span class="a-say">${t}</span><span class="a-nums"><span>Fitness <b class="num">${f.fit}</b></span><span>Fatigue <b class="num fat">${f.fat}</b></span><span>Form <b class="num${f.form < 0 ? ' fat' : ''}">${sign(f.form)}</b></span></span></button>`;
+}
+function lastRunCard(r, now) {
+  const ago = Math.round((dayKey(now) - dayKey(r.start)) / 86400000);
+  const when = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : ago < 7 ? new Date(r.start * 1000).toLocaleDateString(undefined, { weekday: 'long' }) : dfmt(r.start);
+  return `<button type="button" class="a-card a-last latest" data-run="${esc(r.id)}"><span><small>Last run · ${when}</small><b>${esc(r.name || RT[runType(r).k])} · ${(r.dist / 1000).toFixed(2)} km</b><small class="num">${fmtT(r.time)} · ${pace(r.mt || r.time, r.dist)}</small></span><span class="a-go" aria-hidden="true">›</span></button>`;
+}
+// First Home view of a session: cards rise in. Skipped when the phone asks for reduced motion.
 function intro(el) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.body.classList.add('intro');
   setTimeout(() => document.body.classList.remove('intro'), 1300);
-  el.querySelectorAll('[data-count]').forEach(n => {
-    const to = +n.dataset.count; if (!(to > 1)) return;
-    const t0 = performance.now() + 150, ease = x => 1 - Math.pow(1 - x, 3);
-    const step = t => { const x = Math.max(0, Math.min(1, (t - t0) / 900)); n.textContent = Math.round(to * ease(x)); if (x < 1) requestAnimationFrame(step); };
-    n.textContent = '0'; requestAnimationFrame(step);
-  });
 }
 
+// Progress has three parts; a link from elsewhere opens the right one.
+function goProgress(part, k) {
+  S.pseg = part;
+  if (k != null) { if (part === 'rec') { S.lrMode = false; S.k = k; } else S.pk = k; }
+  if (location.hash === '#progress') { render(); scrollTo(0, 0); } else location.hash = 'progress';
+}
 $('bento').addEventListener('click', e => {
-  const b = e.target.closest('[data-k],[data-go],[data-run]');
+  const b = e.target.closest('[data-go],[data-run]');
   if (!b) return;
-  if (b.dataset.k) { S.k = +b.dataset.k; location.hash = 'progress'; return; }
   if (b.dataset.run) { location.hash = 'run-' + b.dataset.run; return; }
-  if (b.dataset.go === 'add') { $('addBtn').click(); return; }
-  if (b.dataset.go === 'train') { location.hash = 'train'; return; }
-  if (b.dataset.go === 'records') { location.hash = 'progress'; setTimeout(() => { const x = $('recBlk'); if (x) x.scrollIntoView({ behavior: 'smooth' }); }, 60); return; }
+  const go = b.dataset.go;
+  if (go === 'add') { $('addBtn').click(); return; }
+  if (go === 'train') { location.hash = 'train'; return; }
+  if (go === 'fit') { goProgress('train'); setTimeout(() => $('sec-fit').scrollIntoView({ block: 'start' }), 60); return; }
+  if (go === 'pred') { goProgress('pred', +b.dataset.pk); return; }
   const R = nextRace();
-  if (R) S.raceSel = R.id; else S.raceSel = null;
-  if (typeof renderRace === 'function') renderRace();
-  const bx = $('raceBox'); if (bx) bx.scrollIntoView({ behavior: 'smooth' });
-  if (!R) { const n = $('raceNew'); if (n) n.click(); }
+  S.raceSel = R ? R.id : null;
+  location.hash = 'train';
+  setTimeout(() => { if (!R) $('raceNew').click(); $('raceBox').scrollIntoView({ behavior: 'smooth' }); }, 60);
 });
 
 function renderHeat() {
@@ -5179,7 +5422,7 @@ document.addEventListener('click', e => {
   const h = e.target.closest('.mo-hero[data-href]'); if (h) { location.hash = h.dataset.href; return; }
   const c = e.target.closest('.mo-card'); if (!c) return;
   const g = c.dataset.mg;
-  if (g === 'prog') { S.lrMode = false; S.k = +c.dataset.mk; location.hash = 'progress'; } else location.hash = g;
+  if (g === 'prog') goProgress('rec', +c.dataset.mk); else if (g === 'train') goProgress('train'); else location.hash = g;
 });
 document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('.mo-card,.mo-hero[tabindex]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 document.addEventListener('scroll', e => { const row = e.target; if (!row || row.id !== 'moRow') return; const i = Math.round(row.scrollLeft / (row.firstElementChild.offsetWidth + 10)); const dots = row.nextElementSibling; if (dots) dots.querySelectorAll('i').forEach((d, j) => d.classList.toggle('on', j === i)); }, true);
@@ -5573,12 +5816,12 @@ function renderPlan() {
   msg.textContent = p.err ? 'Could not read your Garmin calendar: ' + String(p.err).slice(0, 140) : (p.at ? 'Updated ' + new Date(p.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Read from your Garmin calendar at the next sync.');
   $('planBody').innerHTML = items.length ? items.map(i => {
     const w = (p.w || {})[i.id], segs = w && w.workoutSegments && w.workoutSegments[0] ? w.workoutSegments[0].workoutSteps || [] : [];
-    const day = new Date(i.d + 'T12:00:00'), lab = i.d === today ? 'Today' : day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const day = new Date(i.d + 'T12:00:00'), isToday = i.d === today;
     const done = (byDay[i.d] || []).slice().sort((a, b) => b.dist - a.dist)[0];
     const dur = i.dur || (w && w.estimatedDurationInSecs) || 0;
-    return `<div class="plan${done ? ' done' : ''}"><div class="ph"><span class="pd">${esc(lab)}</span><b>${esc(i.t || 'Workout')}</b>${dur ? `<small>${planDur(dur)}</small>` : ''}</div>`
+    return `<div class="plan${done ? ' done' : ''}${isToday ? ' today' : ''}"><span class="pd">${isToday ? 'Today' : esc(day.toLocaleDateString(undefined, { weekday: 'short' }))}<b>${day.getDate()}</b></span><span class="pbody"><b>${esc(i.t || 'Workout')}</b>${dur ? `<small>${planDur(dur)}</small>` : ''}`
       + (segs.length ? `<ol class="ps">${segs.map(s => `<li>${esc(planStep(s))}</li>`).join('')}</ol>` : '')
-      + (done ? `<a class="pk" href="#run-${esc(done.id)}">✓ Done · ${(done.dist / 1000).toFixed(1)} km</a>` : i.d < today ? '<span class="pk miss">Not done</span>' : '') + '</div>';
+      + (done ? `<a class="pk" href="#run-${esc(done.id)}">✓ Done · ${(done.dist / 1000).toFixed(1)} km</a>` : i.d < today ? '<span class="pk miss">Not done</span>' : '') + '</span></div>';
   }).join('') : '<p class="muted" style="margin:6px 0">No planned workouts in your Garmin calendar.</p>';
 }
 // ===================== Telos account + cloud sync (Supabase) =====================
