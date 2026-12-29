@@ -3556,19 +3556,36 @@ function fixEfforts(r, det) {
   }
   r.ev = 2;
 }
+// Flat-equivalent speed factor on a slope (energy cost of running, Minetti 2002). Downhill credit is kept small.
+const gradeFactor = g => { g = Math.max(-0.2, Math.min(0.2, g)); return Math.max(0.88, (((((155.4 * g - 30.4) * g - 43.3) * g + 46.3) * g + 19.5) * g + 3.6) / 3.6); };
+// Seconds in each 10-s pace bucket, with hills turned into their flat equivalent (slope taken over about 80 m).
+function paceHist(det) {
+  const { t, d, al } = det, n = t.length, ph = new Array(PBN).fill(0);
+  for (let i = 1, a = 0, b = 0; i < n; i++) {
+    const dt = t[i] - t[i - 1];
+    if (dt <= 0 || dt > 30) continue;
+    let v = (d[i] - d[i - 1]) / dt;
+    if (v < 0.8) continue;
+    if (al) {
+      while (a < i - 1 && d[i] - d[a + 1] >= 40) a++;
+      while (b < n - 1 && (b < i || d[b] - d[i] < 40)) b++;
+      if (al[a] != null && al[b] != null && d[b] - d[a] >= 20) v *= gradeFactor((al[b] - al[a]) / (d[b] - d[a]));
+    }
+    ph[Math.max(0, Math.min(PBN - 1, Math.floor((1000 / v - PB0) / 10)))] += dt;
+  }
+  return ph;
+}
 function derive(r, det) {
   const { t, d } = det, n = t.length;
   fixEfforts(r, det);
-  const hh = new Array(HBN).fill(0), ph = new Array(PBN).fill(0);
+  const hh = new Array(HBN).fill(0);
   for (let i = 1; i < n; i++) {
     const dt = t[i] - t[i - 1];
     if (dt <= 0 || dt > 30) continue;
     if (det.hr && det.hr[i]) hh[Math.max(0, Math.min(HBN - 1, Math.floor((det.hr[i] - HB0) / 5)))] += dt;
-    const v = (d[i] - d[i - 1]) / dt;
-    if (v >= 0.8) ph[Math.max(0, Math.min(PBN - 1, Math.floor((1000 / v - PB0) / 10)))] += dt;
   }
   r.hh = det.hr ? hh : null;
-  r.ph = ph;
+  r.ph = paceHist(det); r.pv = 2;
   if (det.hr) { const s = det.hr.filter(x => x).sort((a, b) => a - b); r.mhr = s[Math.floor(s.length * 0.995)] || null; }
   const gi = [];
   if (det.la && det.lo) for (let i = 0; i < n; i++) if (det.la[i] != null && det.lo[i] != null) gi.push(i);
@@ -3662,12 +3679,12 @@ let backfilling = false;
 async function backfill() {
   if (backfilling) return;
   backfilling = true;
-  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 7 || r.ev !== 2 || (r.e && r.e.length < DISTS.length)));
+  const todo = [...runs.values()].filter(r => r.dt && (r.v !== 7 || r.ev !== 2 || r.pv !== 2 || (r.e && r.e.length < DISTS.length)));
   let n = 0;
   for (const r of todo) {
     try {
       const det = await IDB.get(r.id);
-      if (det) { if (r.v !== 7) derive(r, det); else fixEfforts(r, det); n++; }
+      if (det) { if (r.v !== 7 || r.pv !== 2) derive(r, det); else fixEfforts(r, det); n++; }
       else { r.v = 7; if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     } catch (e) { report('re-measure run ' + r.id, e); if (r.e) while (r.e.length < DISTS.length) r.e.push(null); }
     if (n && n % 50 === 0) await new Promise(res => setTimeout(res, 0));
@@ -3954,6 +3971,8 @@ function predImpact(r) {
   return [2, 3, 5, 7].map(k => { const x = a.find(p => p.k === k), y = b.find(p => p.k === k); return { k, before: x && x.t ? x.t : null, after: y && y.t ? y.t : null }; })
     .filter(p => p.after && (p.before == null || Math.abs(p.after - p.before) >= 1));
 }
+// The pace you could hold for one hour, from a time over a distance (Riegel).
+const hourPace = (t, m) => 3600 / (m * Math.pow(3600 / t, 1 / 1.06) / 1000);
 function threshold() { return thresholdAt(Date.now() / 1000 + 1).T; }
 // Threshold pace as it stood just before time t (best efforts of the previous 120 days), cached per day.
 const TC = new Map(); let TCkey = '';
@@ -3963,9 +3982,9 @@ function thresholdAt(t) {
   const day = Math.floor(t / DAY);
   if (TC.has(day)) return TC.get(day);
   const at = day * DAY - 1; // efforts up to the end of the previous day
-  const p = predictAt(at, null, true).find(x => x.k === 3 && x.t);
+  const p = predictAt(at, null, true).find(x => x.k === 2 && x.t);
   let res;
-  if (p) res = { T: p.t / 10 * 1.03, p, at };
+  if (p) res = { T: hourPace(p.t, DISTS[2].m), p, at };
   else {
     const before = list().filter(r => r.start <= at);
     const pool = before.length >= 3 ? before : list();
@@ -3979,21 +3998,16 @@ function thresholdAt(t) {
 function paceExplain(t) {
   const now = t == null;
   const th = thresholdAt(now ? Date.now() / 1000 + 1 : t), T = th.T, p = th.p;
-  let src;
-  if (p && p.s) {
-    const win = now ? 'the last 120 days' : 'the 120 days before this run';
-    const s = p.s, from = s.k === 3 ? `your fastest 10 km of ${win}: ${fmtT(Math.round(s.t))} on ${dfmt(s.r.start)}` :
-      `your ${DISTS[s.k].label} of ${fmtT(Math.round(s.t))} on ${dfmt(s.r.start)} (the best predictor among your efforts of ${win}), converted to 10 km with the ${PF[S.cfg.pf] || 'Riegel'} formula`;
-    src = `${now ? 'Your' : 'On that day, your'} predicted 10 km time was <b>${fmtT(Math.round(p.t))}</b> (${paceS(p.t / 10)}), based on ${esc(from)}. Threshold pace is that 10 km pace plus 3%.`;
-  } else src = `There were no best efforts in the 120 days before${now ? ' today' : ' this run'}, so it is estimated as 88% of your typical running pace.`;
+  const src = p ? `Telos predicted your 5 km at <b>${fmtT(Math.round(p.t))}</b>${now ? '' : ' on that day'}, and worked out from it the pace you could keep for a full hour.`
+    : `There were no recent best efforts, so it is estimated from your typical running pace.`;
   const rows = [['Recovery', 'slower than 125%'], ['Endurance', '112–125%'], ['Tempo', '104–112%'], ['Threshold', '98–104%'], ['VO2 max', '92–98%'], ['Anaerobic', 'faster than 92%']];
   const rg = zoneRangesPace(T);
-  return `<div class="explain"><b>How ${now ? 'these' : "this run's"} pace zones are set</b>
-    <p>1. Telos estimates your <b>threshold pace${now ? '' : ' on ' + esc(dfmt(t))}: ${paceS(T)}</b>, about the fastest pace you could hold for an hour. ${src}</p>
-    <p>2. Each zone is a range of paces relative to it (a higher % means slower):</p>
-    <ul>${rows.map((r, i) => `<li><span>${r[0]}</span><span>${r[1]}</span><span class="num">${esc(rg[i])}</span></li>`).join('')}</ul>
-    <p>3. Every second you were moving counts toward the zone matching your pace at that moment; stops don't count.</p>
-    <p class="muted">${now ? "The zones move with you. In this 4-week total, each run is counted with the zones it had on its own date, so these ranges are today's and may differ slightly from older runs'." : "Each run keeps the zones it had on its own date, so later improvements don't change how this run is counted."}</p></div>`;
+  return `<div class="explain"><p>Your <b>1-hour pace${now ? '' : ' on ' + esc(dfmt(t))} is ${paceS(T)}</b>. Your zones are built on it.</p>
+    <ul>${rows.map((r, i) => `<li><span>${r[0]}</span><span class="num">${esc(rg[i])}</span></li>`).join('')}</ul>
+    <details><summary>How is this calculated?</summary><p>${src}</p>
+    <p>The zones are ${rows.map(r => `${r[0]} ${r[1]}`).join(', ')} of that pace (a higher % means slower).</p>
+    <p>Hills are turned into their flat equivalent, and stops don't count.</p>
+    <p class="muted">Each run uses the zones from its own date.</p></details></div>`;
 }
 // ---------- Predictions on screen: history chart, explanation and list ----------
 // Weekly history of one prediction (k = distance index)
@@ -4669,7 +4683,7 @@ const INFO = {
     <p><b>Form</b> = fitness minus fatigue. Positive means fresh (good before a race); a little negative is normal in training; below about −20 means a lot of accumulated fatigue.</p>`],
   effort: () => ['Effort & zones', `<p><b>Effort</b> adds up how hard each run was, mostly from heart rate. The yellow band is your usual weekly range (the last 3 weeks' average ±20%).</p>
     <p><b>Heart-rate zones</b> are shares of your max heart rate (${hrMax()} bpm): Z1 below 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90%. Change max heart rate in Settings.</p>
-    <p><b>Pace zones</b> are ranges around your threshold pace. ${infoBtn('paceNow', 'How pace zones are set')}</p>`],
+    <p><b>Pace zones</b> are ranges around your 1-hour pace. ${infoBtn('paceNow', 'How pace zones are set')}</p>`],
   types: () => ['Run types', `<p><b>Race</b>: a race name, marathon distance, a hard half, or close-to-max heart rate held steadily.</p>
     <p><b>Intervals</b>: fast repeats with real rests between them, standing or walking. Found from your watch's work and rest laps, from a name like intervals or repeats, or from very fast stretches with stops between.</p>
     <p><b>Hills</b>: a name like hills or hill repeats. Telos can't tell hill sessions from a hilly route by itself, so set it by hand when it matters.</p>
