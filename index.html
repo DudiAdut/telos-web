@@ -1210,7 +1210,7 @@ html.r3on body{overflow:hidden}
   <div class="dc dB">
   <div id="rAnW"><h3>Split analysis <button type="button" class="iicon" data-info="splitan" aria-label="About split analysis">i</button></h3><div class="panel"><div class="chips" id="rAnChips" role="group" aria-label="Split type"></div><div class="chips hide" id="rAnTypes" role="group" aria-label="Lap types shown"></div><div class="fig" style="height:230px"><svg id="rAn" role="img" aria-label="Pace of each lap or kilometre" style="touch-action:pan-y"></svg></div><div class="pick" id="rAnPick"></div><div id="rAnTblW" style="max-height:340px;overflow:auto;position:relative;margin-top:10px;border-top:1px solid var(--line)"><table id="rAnTbl"></table></div></div></div>
   <div id="rSplitsW"><h3>Splits</h3><div class="panel scroll" style="padding:6px 0"><table id="rSplits"></table></div></div>
-  <div id="rLapsW" class="hide"><h3>Laps &amp; intervals</h3><p class="lapsum" id="rLapSum"></p><div class="panel scroll" style="padding:6px 0"><table id="rLaps"></table></div></div>
+  <div id="rLapsW" class="hide"><h3>Laps &amp; intervals</h3><div class="chips hide" id="rLapTypes" role="group" aria-label="Lap types shown"></div><p class="lapsum" id="rLapSum"></p><div class="panel scroll" style="padding:6px 0"><table id="rLaps"></table></div></div>
   <div id="rSegsW" class="hide"><h3>Segments</h3><div class="panel"><ul class="list" id="rSegs"></ul></div></div>
   <div id="rMatchW" class="hide"><h3>Same route</h3><p class="sub" id="rMatchInfo"></p><div class="panel"><ul class="list" id="rMatch"></ul></div></div>
   <h3>Best efforts in this run</h3>
@@ -2814,6 +2814,48 @@ const fmtDist = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + '
 function achMedal(n) { // gold, silver or bronze in a laurel wreath, with PB or the rank on it
   return ART.medal(n, 44, n === 1 ? 'PB' : String(n));
 }
+// Lap types: which to show. None chosen means all. The choice is shared by both lap lists and kept for other runs.
+const lapKind = l => INT[l.int ?? 0] || 'Other';
+const lapOnly = kinds => (S.cfg.lapOnly || []).filter(k => kinds.includes(k));
+function lapChips(el, kinds) {
+  const only = lapOnly(kinds);
+  el.classList.toggle('hide', kinds.length < 2);
+  el.innerHTML = kinds.length < 2 ? '' : [['', 'All'], ...kinds.map(k => [k, k])].map(([k, l]) => `<button class="chip" type="button" data-kind="${esc(k)}" aria-pressed="${k ? only.includes(k) : !only.length}">${esc(l)}</button>`).join('');
+}
+function lapTap(e) {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  const k = b.dataset.kind, only = new Set(S.cfg.lapOnly || []);
+  if (!k) only.clear(); else only.has(k) ? only.delete(k) : only.add(k);
+  S.cfg.lapOnly = [...only]; saveCfg(); S.anSel = null;
+  if (curDet) { renderLaps(curDet); drawAn(); }
+}
+function renderLaps(det) {
+  // Laps & intervals from the watch
+  const laps = det.laps || [];
+  $('rLapsW').classList.toggle('hide', laps.length < 2);
+  const kinds = [...new Set(laps.map(lapKind))], only = lapOnly(kinds);
+  lapChips($('rLapTypes'), kinds);
+  if (laps.length >= 2) {
+    const work = laps.filter(l => l.int === 0 || l.int === 5), rest = laps.filter(l => l.int === 1 || l.int === 4);
+    let summary = '';
+    if (work.length >= 2 && rest.length) {
+      const wd = work.reduce((s, l) => s + (l.d || 0), 0), wt = work.reduce((s, l) => s + (l.tm || l.el), 0);
+      const same = work.every(l => Math.abs((l.d || 0) - (work[0].d || 0)) < 30);
+      const whr = work.filter(l => l.hr).map(l => l.hr);
+      summary = `${work.length} × ${same ? fmtDist(work[0].d) : 'reps'} at ${paceS(wt / (wd / 1000))} average${whr.length ? `, ${Math.round(whr.reduce((a, b) => a + b, 0) / whr.length)} bpm` : ''}`;
+    }
+    $('rLapSum').textContent = summary;
+    $('rLapSum').classList.toggle('hide', !summary);
+    $('rLaps').innerHTML = `<thead><tr><th>#</th><th>Type</th><th>Distance</th><th>Time</th><th>Pace</th><th>HR</th></tr></thead><tbody>` + laps.map((l, i) => {
+      if (only.length && !only.includes(lapKind(l))) return '';
+      const t = l.tm || l.el;
+      const isWork = l.int === 0 || l.int === 5;
+      return `<tr${isWork && rest.length ? ' class="work"' : ''}><td>${i + 1}</td><td>${INT[l.int] || '–'}</td><td>${l.d ? fmtDist(l.d) : '–'}</td><td class="num">${fmtT(Math.round(t))}</td><td class="num">${l.d > 20 ? fmtT(Math.round(t / l.d * 1000)) : '–'}</td><td>${l.hr || '–'}${l.mhr ? ` <small class="muted">/${l.mhr}</small>` : ''}</td></tr>`;
+    }).join('') + '</tbody>';
+  }
+}
+$('rLapTypes').addEventListener('click', lapTap);
+
 async function renderRun() {
   const r = runs.get(S.runId);
   if (!r) { location.hash = 'runs'; return; }
@@ -2895,26 +2937,7 @@ async function renderRun() {
     return `<tr${s.pace === fast && s.len >= 500 ? ' class="best"' : ''}><td>${s.len < 999 ? (s.len / 1000).toFixed(2) : s.k}</td><td class="num">${fmtT(Math.round(s.tm))}</td><td class="num">${fmtT(Math.round(s.pace))}</td><td class="barc"><i style="width:${Math.max(8, Math.min(100, w)).toFixed(0)}%"></i></td>${det.hr ? `<td>${s.hr || '–'}</td>` : ''}${det.al ? `<td>${s.up >= .5 || s.dn >= .5 ? '+' + Math.round(s.up) + ' / −' + Math.round(s.dn) : '0'}</td>` : ''}</tr>`;
   }).join('') + '</tbody>';
 
-  // Laps & intervals from the watch
-  const laps = det.laps || [];
-  $('rLapsW').classList.toggle('hide', laps.length < 2);
-  if (laps.length >= 2) {
-    const work = laps.filter(l => l.int === 0 || l.int === 5), rest = laps.filter(l => l.int === 1 || l.int === 4);
-    let summary = '';
-    if (work.length >= 2 && rest.length) {
-      const wd = work.reduce((s, l) => s + (l.d || 0), 0), wt = work.reduce((s, l) => s + (l.tm || l.el), 0);
-      const same = work.every(l => Math.abs((l.d || 0) - (work[0].d || 0)) < 30);
-      const whr = work.filter(l => l.hr).map(l => l.hr);
-      summary = `${work.length} × ${same ? fmtDist(work[0].d) : 'reps'} at ${paceS(wt / (wd / 1000))} average${whr.length ? `, ${Math.round(whr.reduce((a, b) => a + b, 0) / whr.length)} bpm` : ''}`;
-    }
-    $('rLapSum').textContent = summary;
-    $('rLapSum').classList.toggle('hide', !summary);
-    $('rLaps').innerHTML = `<thead><tr><th>#</th><th>Type</th><th>Distance</th><th>Time</th><th>Pace</th><th>HR</th></tr></thead><tbody>` + laps.map((l, i) => {
-      const t = l.tm || l.el;
-      const isWork = l.int === 0 || l.int === 5;
-      return `<tr${isWork && rest.length ? ' class="work"' : ''}><td>${i + 1}</td><td>${INT[l.int] || '–'}</td><td>${l.d ? fmtDist(l.d) : '–'}</td><td class="num">${fmtT(Math.round(t))}</td><td class="num">${l.d > 20 ? fmtT(Math.round(t / l.d * 1000)) : '–'}</td><td>${l.hr || '–'}${l.mhr ? ` <small class="muted">/${l.mhr}</small>` : ''}</td></tr>`;
-    }).join('') + '</tbody>';
-  }
+  renderLaps(det);
 
   // Chart chips
   const opts = [['pace', 'Pace'], ['hr', 'Heart rate', det.hr], ['al', 'Elevation', det.al], ['ca', 'Cadence', det.ca]].filter(o => o[0] === 'pace' || o[2]);
@@ -2978,15 +3001,13 @@ function drawAn(center) {
   $('rAnChips').innerHTML = modes.length > 1 ? modes.map(([k, l]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.anMode}">${l}</button>`).join('') : '';
   askLapTypes(det);
   const all = anSegs(det, S.anMode), W = anSvg.clientWidth, H = anSvg.clientHeight;
-  // lap types you can leave out; the choice is kept for other runs too
-  const kinds = S.anMode === 'laps' ? [...new Set(all.map(x => x.kind))] : [], off = S.cfg.lapHide || [];
-  $('rAnTypes').classList.toggle('hide', kinds.length < 2);
-  $('rAnTypes').innerHTML = kinds.length < 2 ? '' : kinds.map(k => `<button class="chip" type="button" data-kind="${esc(k)}" aria-pressed="${!off.includes(k)}">${off.includes(k) ? '' : '✓ '}${esc(k)}</button>`).join('');
-  let segs = kinds.length < 2 ? all : all.filter(x => !off.includes(x.kind));
+  const kinds = S.anMode === 'laps' ? [...new Set(all.map(x => x.kind))] : [], only = lapOnly(kinds);
+  lapChips($('rAnTypes'), kinds);
+  let segs = only.length ? all.filter(x => only.includes(x.kind)) : all;
   const filtered = segs.length < all.length;
   if (filtered) { let a = 0; segs = segs.map(x => { const y = { ...x, a, filtered: true }; a += x.len; return y; }); } // close the gaps
   if (!W || !H) return;
-  if (!segs.length) { S.anGeo = null; $('rAnPick').innerHTML = ''; $('rAnTbl').innerHTML = ''; return noData(anSvg, W, H, all.length ? 'All lap types are switched off' : 'No splits for this run'); }
+  if (!segs.length) { S.anGeo = null; $('rAnPick').innerHTML = ''; $('rAnTbl').innerHTML = ''; return noData(anSvg, W, H, 'No splits for this run'); }
   let Tz = 0; try { const rr = runs.get(S.runId); Tz = rr ? thresholdAt(rr.start).T : 0; } catch (e) { report('lap zones', e); }
   segs.forEach(x => { const k = PZ.findIndex(u => x.pace > u * Tz); x.z = Tz > 0 ? (k < 0 ? 5 : k) : null; });
   const L = 44, R = 8, T = 16, B = 26, base = H - B;
@@ -3052,12 +3073,7 @@ function anPick(ev) {
 }
 anSvg.addEventListener('pointerdown', anPick);
 anSvg.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'touch') anPick(ev); });
-$('rAnTypes').addEventListener('click', e => {
-  const b = e.target.closest('[data-kind]'); if (!b) return;
-  const off = new Set(S.cfg.lapHide || []), k = b.dataset.kind;
-  off.has(k) ? off.delete(k) : off.add(k);
-  S.cfg.lapHide = [...off]; saveCfg(); S.anSel = null; drawAn();
-});
+$('rAnTypes').addEventListener('click', lapTap);
 $('rAnChips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.anMode = b.dataset.m; S.anSel = null; drawAn(); } });
 new ResizeObserver(() => { if (curDet && S.view === 'run') drawAn(); }).observe(anSvg);
 const rSvg = $('rChart');
