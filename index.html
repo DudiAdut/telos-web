@@ -142,6 +142,7 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .rt .main td{font-size:17px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.chips.hide{display:none}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px}
 .lrmode>.head,.lrmode>#pSub,.lrmode>.dc{display:none!important}
 #pgRec:not(.lrmode)>#lrView{display:none}
@@ -1207,7 +1208,7 @@ html.r3on body{overflow:hidden}
   </div>
   </div>
   <div class="dc dB">
-  <div id="rAnW"><h3>Split analysis <button type="button" class="iicon" data-info="splitan" aria-label="About split analysis">i</button></h3><div class="panel"><div class="chips" id="rAnChips" role="group" aria-label="Split type"></div><div class="fig" style="height:230px"><svg id="rAn" role="img" aria-label="Pace of each lap or kilometre" style="touch-action:pan-y"></svg></div><div class="pick" id="rAnPick"></div><div id="rAnTblW" style="max-height:340px;overflow:auto;position:relative;margin-top:10px;border-top:1px solid var(--line)"><table id="rAnTbl"></table></div></div></div>
+  <div id="rAnW"><h3>Split analysis <button type="button" class="iicon" data-info="splitan" aria-label="About split analysis">i</button></h3><div class="panel"><div class="chips" id="rAnChips" role="group" aria-label="Split type"></div><div class="chips hide" id="rAnTypes" role="group" aria-label="Lap types shown"></div><div class="fig" style="height:230px"><svg id="rAn" role="img" aria-label="Pace of each lap or kilometre" style="touch-action:pan-y"></svg></div><div class="pick" id="rAnPick"></div><div id="rAnTblW" style="max-height:340px;overflow:auto;position:relative;margin-top:10px;border-top:1px solid var(--line)"><table id="rAnTbl"></table></div></div></div>
   <div id="rSplitsW"><h3>Splits</h3><div class="panel scroll" style="padding:6px 0"><table id="rSplits"></table></div></div>
   <div id="rLapsW" class="hide"><h3>Laps &amp; intervals</h3><p class="lapsum" id="rLapSum"></p><div class="panel scroll" style="padding:6px 0"><table id="rLaps"></table></div></div>
   <div id="rSegsW" class="hide"><h3>Segments</h3><div class="panel"><ul class="list" id="rSegs"></ul></div></div>
@@ -2946,13 +2947,22 @@ function anSegs(det, mode) {
     let a = 0;
     laps.forEach((l, i) => {
       const t = l.tm || l.el, e = eleRange(det, a, a + l.d);
-      out.push({ n: i + 1, a, len: l.d, tm: t, pace: t / l.d * 1000, hr: l.hr || null, up: e.up, dn: e.dn, type: l.int === 0 || l.int == null ? '' : (INT[l.int] || '') });
+      out.push({ n: i + 1, a, len: l.d, tm: t, pace: t / l.d * 1000, hr: l.hr || null, up: e.up, dn: e.dn, type: l.int === 0 || l.int == null ? '' : (INT[l.int] || ''), kind: INT[l.int ?? 0] || 'Other' });
       a += l.d;
     });
   } else {
     for (const sp of splits(det)) { const a = (sp.k - 1) * 1000; out.push({ n: sp.k, a, len: sp.len, tm: sp.tm, pace: sp.pace, hr: sp.hr, up: det.al ? sp.up : null, dn: det.al ? sp.dn : null, type: '' }); }
   }
   return out.filter(x => x.len > 0 && isFinite(x.pace));
+}
+// Garmin Connect's lap type names, as the numbers used in the run file.
+const GLAP = { ACTIVE: 0, REST: 1, WARMUP: 2, COOLDOWN: 3, RECOVERY: 4, INTERVAL: 5, OTHER: 6 };
+const lapAsked = new Set();
+// Ask Garmin once per visit for a run's lap types, so changes made in Garmin Connect show here.
+function askLapTypes(det) {
+  const r = runs.get(S.runId);
+  if (!TA || !TA.lapTypes || !r || lapAsked.has(r.id) || !det.laps || det.laps.length < 2) return;
+  lapAsked.add(r.id); TA.lapTypes(String(r.start));
 }
 const anSvg = $('rAn');
 function anModes(det) {
@@ -2966,9 +2976,17 @@ function drawAn(center) {
   const modes = anModes(det);
   if (!S.anMode || !modes.some(m => m[0] === S.anMode)) S.anMode = modes[0][0];
   $('rAnChips').innerHTML = modes.length > 1 ? modes.map(([k, l]) => `<button class="chip" type="button" data-m="${k}" aria-pressed="${k === S.anMode}">${l}</button>`).join('') : '';
-  const segs = anSegs(det, S.anMode), W = anSvg.clientWidth, H = anSvg.clientHeight;
+  askLapTypes(det);
+  const all = anSegs(det, S.anMode), W = anSvg.clientWidth, H = anSvg.clientHeight;
+  // lap types you can leave out; the choice is kept for other runs too
+  const kinds = S.anMode === 'laps' ? [...new Set(all.map(x => x.kind))] : [], off = S.cfg.lapHide || [];
+  $('rAnTypes').classList.toggle('hide', kinds.length < 2);
+  $('rAnTypes').innerHTML = kinds.length < 2 ? '' : kinds.map(k => `<button class="chip" type="button" data-kind="${esc(k)}" aria-pressed="${!off.includes(k)}">${off.includes(k) ? '' : '✓ '}${esc(k)}</button>`).join('');
+  let segs = kinds.length < 2 ? all : all.filter(x => !off.includes(x.kind));
+  const filtered = segs.length < all.length;
+  if (filtered) { let a = 0; segs = segs.map(x => { const y = { ...x, a, filtered: true }; a += x.len; return y; }); } // close the gaps
   if (!W || !H) return;
-  if (!segs.length) return noData(anSvg, W, H, 'No splits for this run');
+  if (!segs.length) { S.anGeo = null; $('rAnPick').innerHTML = ''; $('rAnTbl').innerHTML = ''; return noData(anSvg, W, H, all.length ? 'All lap types are switched off' : 'No splits for this run'); }
   let Tz = 0; try { const rr = runs.get(S.runId); Tz = rr ? thresholdAt(rr.start).T : 0; } catch (e) { report('lap zones', e); }
   segs.forEach(x => { const k = PZ.findIndex(u => x.pace > u * Tz); x.z = Tz > 0 ? (k < 0 ? 5 : k) : null; });
   const L = 44, R = 8, T = 16, B = 26, base = H - B;
@@ -2981,7 +2999,7 @@ function drawAn(center) {
   const step = p1 - p0 < 80 ? 15 : p1 - p0 < 200 ? 30 : 60;
   for (let v = Math.ceil(p0 / step) * step; v <= p1; v += step) g += CH.yLine(L, W - R, Y(v), fmtT(Math.round(v)));
   g += `<text x="${L}" y="${T - 4}" font-size="12" fill="var(--mute)">/km · faster ↑</text>`;
-  if (det.al) { // faint elevation profile behind the bars
+  if (det.al && !filtered) { // faint elevation profile behind the bars
     const al = det.al.map((v, i) => [det.d[i], v]).filter(x => x[1] != null), step2 = Math.max(1, Math.floor(al.length / 300));
     if (al.length > 2) {
       const lo = Math.min(...al.map(x => x[1])), hi = Math.max(...al.map(x => x[1])), AY = v => base - (v - lo) / Math.max(10, hi - lo) * (base - T) * .55;
@@ -3018,7 +3036,7 @@ function anTable(segs, center) {
   $('rAnTbl').className = 'antb';
   $('rAnTbl').innerHTML = `<thead><tr>${th('n', S.anMode === 'laps' ? 'Lap' : 'Km')}${th('len', 'Dist', 'num')}${th('tm', 'Time', 'num')}${th('pace', 'Pace', 'num')}${hasHR ? th('hr', 'HR', 'num') : ''}${hasEl ? th('up', 'Up m', 'num upc') : ''}${hasZ ? th('z', 'Zone') : ''}</tr></thead><tbody>` +
     order.map(i => { const x = segs[i]; return `<tr data-i="${i}" class="${S.anSel === i ? 'sel' : ''}"><td>${x.n}${x.type ? `<small class="muted"> ${esc(x.type)}</small>` : ''}</td><td class="num">${fmtDist(x.len)}</td><td class="num">${fmtT(Math.round(x.tm))}</td><td class="num">${fmtT(Math.round(x.pace))}${x.pace === fast && x.len >= 200 ? ' <span class="pill" title="Fastest">★</span>' : ''}</td>${hasHR ? `<td class="num">${x.hr || '–'}</td>` : ''}${hasEl ? `<td class="num upc">${x.up != null ? '+' + Math.round(x.up) : '–'}</td>` : ''}${hasZ ? `<td>${x.z != null ? `<span class="zc" style="background:color-mix(in srgb, var(--z${x.z}) 40%, transparent)">Z${x.z + 1}</span>` : '–'}</td>` : ''}</tr>`; }).join('') +
-    `<tr class="tot"><td>All</td><td class="num">${fmtDist(totD)}</td><td class="num">${fmtT(Math.round(totT))}</td><td class="num">${fmtT(Math.round(totT / totD * 1000))}</td>${hasHR ? `<td class="num">${avgHR || '–'}</td>` : ''}${hasEl ? `<td class="num upc">+${Math.round(segs.reduce((s, x) => s + (x.up || 0), 0))}</td>` : ''}${hasZ ? '<td></td>' : ''}</tr></tbody>`;
+    `<tr class="tot"><td>${segs.some(x => x.filtered) ? 'Shown' : 'All'}</td><td class="num">${fmtDist(totD)}</td><td class="num">${fmtT(Math.round(totT))}</td><td class="num">${fmtT(Math.round(totT / totD * 1000))}</td>${hasHR ? `<td class="num">${avgHR || '–'}</td>` : ''}${hasEl ? `<td class="num upc">+${Math.round(segs.reduce((s, x) => s + (x.up || 0), 0))}</td>` : ''}${hasZ ? '<td></td>' : ''}</tr></tbody>`;
   if (center) { const w = $('rAnTblW'), row = $('rAnTbl').querySelector('tr.sel'); if (row) w.scrollTop = Math.max(0, row.offsetTop - (w.clientHeight - row.offsetHeight) / 2); }
 }
 $('rAnTbl').addEventListener('click', e => {
@@ -3034,6 +3052,12 @@ function anPick(ev) {
 }
 anSvg.addEventListener('pointerdown', anPick);
 anSvg.addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'touch') anPick(ev); });
+$('rAnTypes').addEventListener('click', e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  const off = new Set(S.cfg.lapHide || []), k = b.dataset.kind;
+  off.has(k) ? off.delete(k) : off.add(k);
+  S.cfg.lapHide = [...off]; saveCfg(); S.anSel = null; drawAn();
+});
 $('rAnChips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.anMode = b.dataset.m; S.anSel = null; drawAn(); } });
 new ResizeObserver(() => { if (curDet && S.view === 'run') drawAn(); }).observe(anSvg);
 const rSvg = $('rChart');
@@ -6425,6 +6449,18 @@ function nWeather() {
   return n;
 }
 window.telosNative = {
+  async lapTypes(start, types) {
+    const r = [...runs.values()].find(x => String(x.start) === start);
+    if (!r) return;
+    if (!types) { lapAsked.delete(r.id); return; } // offline or not found: asked again next time
+    const det = await IDB.get(r.id);
+    if (!det || !det.laps || det.laps.length !== types.length) return;
+    let changed = false;
+    det.laps.forEach((l, i) => { const v = GLAP[types[i]]; if (v != null && v !== (l.int ?? 0)) { l.int = v; changed = true; } });
+    if (!changed) return;
+    await IDB.put(r.id, det); derive(r, det); saveLocal();
+    if (S.view === 'run' && S.runId === r.id) render();
+  },
   stravaDone(ok, n, err) {
     if (!ok) { stravaRender(); const h = $('stravaHelp'), w = $('stravaWho'); const t = 'Strava: ' + String(err).slice(0, 160); if (h) h.textContent = t; if (w) w.textContent = t; return; }
     const res = stravaApply(true); stravaRender();
