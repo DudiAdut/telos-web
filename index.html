@@ -143,6 +143,8 @@ h2{margin:4px 0 4px;text-wrap:balance}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips.hide{display:none}
+#preds li#predOdds{display:block;padding:8px 0 16px}
+#preds .odds{list-style:none;margin:8px 0;padding:0}#preds .odds li{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px}
 .lrmode>.head,.lrmode>#pSub,.lrmode>.dc{display:none!important}
 #pgRec:not(.lrmode)>#lrView{display:none}
@@ -4132,7 +4134,7 @@ pSvg.addEventListener('click', ev => {
 $('predF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.cfg.pf = b.dataset.f; S.cfg.pfSet = true; saveCfg(); render(); } });
 $('predK').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { S.pk = +b.dataset.k; renderPredChart(); } });
 $('predR').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { S.pr = b.dataset.r; S.pro = 0; renderPredChart(); } });
-$('preds').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) { S.pk = +li.dataset.k; renderPredChart(); } });
+$('preds').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) { S.pk = +li.dataset.k; renderPreds(); renderPredHero(); $('preds').querySelector('li.cur')?.scrollIntoView({ block: 'nearest' }); } });
 zoomable(pSvg, 'pred', drawPredChart, 52, 10);
 const predRO = new ResizeObserver(() => { if (S.view === 'progress') drawPredChart(); }); predRO.observe(pSvg);
 function telosExplain(P) {
@@ -4160,6 +4162,7 @@ function renderPreds() {
   }).join('');
   $('predNote').textContent = '';
   $('telosI').classList.toggle('hide', S.cfg.pf !== 'telos');
+  renderChance();
   $('predF').innerHTML = Object.entries({ telos: 'Telos model', cameron: 'Cameron', riegel: 'Riegel', avg: 'Average' }).map(([v, l]) => `<button class="chip" type="button" data-f="${v}" aria-pressed="${v === (S.cfg.pf || 'riegel')}">${l}</button>`).join('');
 }
 // ---------- Race-ready: the model learns from your races; race week; predicted against actual ----------
@@ -4231,6 +4234,67 @@ function raceWeek(now) {
   rows.push(`<li class="race"><span>${esc(new Date(R.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }))}</span><b>${esc(R.name || 'Race')}</b><small class="num">${pr && pr.telos ? fmtT(Math.round(pr.telos)) : ''}</small></li>`);
   return `<button type="button" class="a-card a-rweek" data-go="train"><span class="a-row"><b>Race week</b><small>from your Garmin calendar</small></span><ul>${rows.join('')}</ul></button>`;
 }
+// ---------- Chance of finishing: for the chosen distance, how likely each time (or faster) is ----------
+// Normal curve on the log of the time, centred on the prediction, with a longer tail on the slow side:
+// a bad day costs more than a good day gives.
+const SLOW_TAIL = 1.35;
+const phi = z => { const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x); const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return (1 + (z < 0 ? -e : e)) / 2; };
+const chanceBy = (t, pred, s) => { const x = Math.log(t / pred); return phi(x / (x < 0 ? s : s * SLOW_TAIL)); };
+const timeAt = (q, pred, s) => { let a = pred * 0.6, b = pred * 1.8; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; chanceBy(m, pred, s) < q ? a = m : b = m; } return (a + b) / 2; };
+// How uncertain the prediction is, as a fraction of the time: longer races vary more; so does a prediction
+// whose estimates disagree or rest on one of them. Your own races, once there are some, take over.
+function chanceSpread(p, m, races) {
+  let s = 0.025 * Math.pow(Math.max(5000, m) / 5000, 0.38);
+  if (races.length) s = Math.sqrt((3 * s * s + races.reduce((a, x) => a + x * x, 0)) / (3 + races.length));
+  const c = p.comp || {}, est = [c.hard, c.hr, c.vol].filter(Boolean);
+  if (est.length > 1) { const avg = est.reduce((a, b) => a + b, 0) / est.length, sd = Math.sqrt(est.reduce((a, x) => a + (x - avg) ** 2, 0) / est.length) / avg; s = Math.hypot(s, sd / 2); }
+  else s *= 1.25;
+  return Math.min(0.12, s);
+}
+// How far each of your past races ended from what was predicted for it.
+const raceMisses = () => list().filter(isRaceRun).map(r => { const x = raceResult(r); return x ? Math.log(x.actual / x.pred) : null; }).filter(x => x != null && Math.abs(x) <= 0.15);
+let ODDS = null;
+function renderChance() {
+  // It sits under the chosen distance's row in the list of predictions.
+  $('predOdds')?.remove();
+  const row = $('preds').querySelector('li.cur'); if (!row) { ODDS = null; return; }
+  let p = null; try { p = runs.size ? predictAt(Date.now() / 1000).find(x => x.k === S.pk && x.t) : null; } catch (e) { report('chance', e); }
+  if (!p) { ODDS = null; return; }
+  const el = document.createElement('li'); el.id = 'predOdds'; row.after(el);
+  const m = DISTS[S.pk].m, races = raceMisses(), s = chanceSpread(p, m, races);
+  ODDS = { pred: p.t, s, lo: timeAt(0.01, p.t, s), hi: timeAt(0.99, p.t, s) };
+  // round times around the prediction, about evenly spread in chance
+  const step = p.t < 600 ? 5 : p.t < 2400 ? 30 : p.t < 4500 ? 60 : p.t < 9000 ? 120 : 300;
+  const marks = [...new Set([0.1, 0.25, 0.5, 0.75, 0.9].map(q => Math.round(timeAt(q, p.t, s) / step) * step))];
+  el.innerHTML = `<b>Chance of finishing</b><p class="sub">${esc(DISTS[S.pk].label)}: in this time or faster. An estimate.</p><div>
+    <div class="fig" style="height:200px"><svg id="oddsChart" role="img" aria-label="Chance of finishing in each time or faster" style="touch-action:pan-y"></svg></div>
+    <div class="pick" id="oddsPick"></div>
+    <ul class="odds">${marks.map(t => `<li><span>${fmtT(t)} or faster</span><b class="num">${pct(chanceBy(t, p.t, s))}</b></li>`).join('')}</ul>
+    <details><summary>How is this calculated?</summary><p>The prediction is the 50% point. The curve is wider for longer races and when Telos's estimates disagree, and a slow day counts for more than a fast one. ${races.length ? `It also uses how far your ${races.length} past race${races.length === 1 ? '' : 's'} ended from their predictions.` : 'You have no past races to check it against yet.'}</p><p class="muted">It assumes a normal race day, not heat, hills or illness.</p></details></div>`;
+  drawChance();
+}
+const pct = q => q < 0.01 ? 'under 1%' : q > 0.99 ? 'over 99%' : Math.round(q * 100) + '%';
+function drawChance(at) {
+  const svg = $('oddsChart'); if (!svg || !ODDS) return;
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  const { pred, s, lo, hi } = ODDS, L = 40, R = 10, T = 8, B = 24;
+  const X = t => L + (t - lo) / (hi - lo) * (W - L - R), Y = q => T + (1 - q) * (H - T - B);
+  let g = [0, 0.25, 0.5, 0.75, 1].map(q => CH.yLine(L, W - R, Y(q), q * 100 + '%')).join('');
+  let d = ''; for (let i = 0; i <= 80; i++) { const t = lo + (hi - lo) * i / 80; d += (i ? 'L' : 'M') + X(t).toFixed(1) + ',' + Y(chanceBy(t, pred, s)).toFixed(1); }
+  g += `<path d="${d}L${X(hi)},${Y(0)}L${X(lo)},${Y(0)}Z" fill="var(--track)" opacity=".14"/><path d="${d}" fill="none" stroke="var(--track)" stroke-width="2.5"/>`;
+  for (const [t, a] of [[lo, 'start'], [pred, 'middle'], [hi, 'end']]) g += CH.xText(X(t), H, fmtT(Math.round(t)), a);
+  const t = at == null ? pred : Math.max(lo, Math.min(hi, at)), q = chanceBy(t, pred, s);
+  g += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/><circle cx="${X(t)}" cy="${Y(q)}" r="5" fill="var(--track)" stroke="var(--bg)" stroke-width="2"/>`;
+  svg.innerHTML = g;
+  ODDS.geo = { X0: L, X1: W - R };
+  $('oddsPick').innerHTML = at == null ? '<span class="muted">Drag along the curve to check any time.</span>' : `<b>${fmtT(Math.round(t))} or faster: ${pct(q)}</b>`;
+}
+function chancePick(ev) {
+  const svg = ev.target.closest('#oddsChart'); if (!svg || !ODDS || !ODDS.geo) return;
+  const { X0, X1 } = ODDS.geo; drawChance(ODDS.lo + (CH.X(svg, ev) - X0) / (X1 - X0) * (ODDS.hi - ODDS.lo));
+}
+$('preds').addEventListener('pointerdown', chancePick);
+$('preds').addEventListener('pointermove', ev => { if (ev.buttons || ev.pointerType === 'touch') chancePick(ev); });
 // ---------- Fitness & freshness ----------
 S.fr = '6m'; S.fro = 0;
 const fNav = winNav($('fRange'), d => { S.fro = Math.max(0, S.fro - d); S.fSel = null; $('fPick').innerHTML = ''; renderFitness(); });
